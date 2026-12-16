@@ -1,0 +1,33 @@
+# Builds the downloadable Mac app (Passbridge Helper). On every push that touches mac/ it is
+# uploaded as a workflow artifact; on a release tag it is attached to the GitHub release.
+name: Mac app
+on:
+  push:
+    branches: [main]
+    paths: ["mac/**", "scripts/build-mac-app.sh", ".github/workflows/mac-app.yml"]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: scripts/build-mac-app.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Passbridge-Helper
+          path: |
+            dist/Passbridge-Helper.zip
+            dist/Passbridge-Helper.zip.sha256
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "Passbridge $GITHUB_REF_NAME" --generate-notes || true
+          gh release upload "$GITHUB_REF_NAME" dist/Passbridge-Helper.zip dist/Passbridge-Helper.zip.sha256 --clobber

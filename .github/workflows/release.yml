@@ -1,0 +1,50 @@
+# Push a tag like v0.5.0 (matching "version" in manifest.json) to release:
+#   1. runs the tests
+#   2. builds the Web Store package and attaches it to a GitHub release
+#   3. uploads it to the Chrome Web Store and submits it, if the CWS_* secrets are set
+#      (Chrome then updates everyone's copy once Google approves it)
+name: Release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      HAS_CWS: ${{ secrets.CWS_EXTENSION_ID != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test
+        run: |
+          node test/session.test.mjs
+          node test/health.test.mjs
+      - name: Build
+        run: node scripts/build-release.mjs ${{ startsWith(github.ref, 'refs/tags/') && format('--tag {0}', github.ref_name) || '' }}
+      - name: GitHub release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/*.sha256 --title "Passbridge $GITHUB_REF_NAME" --generate-notes \
+            || gh release upload "$GITHUB_REF_NAME" dist/*.zip dist/*.sha256 --clobber
+      - name: Publish to Chrome Web Store
+        if: env.HAS_CWS == 'true'
+        env:
+          CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          CWS_EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+          CWS_SERVICE_ACCOUNT_JSON: ${{ secrets.CWS_SERVICE_ACCOUNT_JSON }}
+          CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+        run: node scripts/publish-cws.mjs dist/passbridge-*.zip
+      - name: Web Store not set up
+        if: env.HAS_CWS != 'true'
+        run: echo "::notice::CWS_* secrets not set, so this release was not sent to the Chrome Web Store. See RELEASING.md."

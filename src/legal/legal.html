@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Passbridge privacy and disclaimer</title>
+  <link rel="icon" href="../../icons/32.png" />
+  <link rel="stylesheet" href="../ui/base.css" />
+  <link rel="stylesheet" href="../ui/page.css" />
+  <style>
+    body { display: block; }
+    .doc { max-width: 760px; margin: 0 auto; padding: 64px 32px 96px; }
+    .doc .brand { margin-left: 0; }
+    .doc h1 { margin-bottom: 10px; }
+    .doc h2 { font-size: 20px; margin: 44px 0 10px; letter-spacing: -.01em; }
+    .doc p, .doc li { font-size: 16px; line-height: 1.6; color: var(--fg-2); }
+    .doc li { margin-bottom: 8px; } .doc ul { padding-left: 20px; }
+    .doc b { color: var(--fg); font-weight: 600; }
+    .doc .callout { margin: 28px 0 0; padding: 18px 20px; border-radius: 12px; background: var(--bg); box-shadow: 0 0 0 1px var(--line); }
+    .doc .callout p { margin: 0; color: var(--fg); }
+    .doc .updated { font-size: 14px; color: var(--fg-3); }
+  </style>
+</head>
+<body>
+  <article class="doc">
+    <div class="brand"><img src="../../icons/48.png" width="24" height="24" alt="" /> Passbridge</div>
+    <h1>Privacy and disclaimer</h1>
+    <p class="updated">Last updated 16 December 2026</p>
+
+    <div class="callout"><p>Passbridge is an independent, unofficial project. It is <b>not made, endorsed or supported by
+      Apple</b>, and it is provided <b>as is, without any warranty</b>. Use it at your own risk.</p></div>
+
+    <h2 id="disclaimer">Disclaimer</h2>
+    <ul>
+      <li><b>Not affiliated with Apple.</b> Apple, iCloud, iCloud Keychain and macOS are trademarks of Apple Inc.
+        They are named only to describe what Passbridge works with.</li>
+      <li><b>Unofficial interface.</b> Passbridge talks to Apple's password helper through an interface Apple hasn't
+        documented or published for other developers. Apple can change it at any time, and Passbridge may stop
+        working, partly or completely, without notice.</li>
+      <li><b>No warranty.</b> Passbridge is provided “as is” and “as available”, without warranties of any kind,
+        express or implied, including fitness for a particular purpose, accuracy and non-infringement. It may contain bugs.</li>
+      <li><b>Your responsibility.</b> You are responsible for the security of your computer, your Apple account and your
+        passwords, and for checking that Passbridge fills the right details into the right site. Keep your own way back
+        into important accounts (for example, recovery codes) in case Passbridge or a site misbehaves.</li>
+      <li><b>Code Helper and Accessibility.</b> The optional Code Helper needs macOS Accessibility access, a broad
+        permission that lets an app read text on screen. It is designed to read only Apple's pairing dialog, but you
+        grant that permission at your own discretion. The downloadable app is not signed or notarized by Apple.</li>
+      <li><b>Limitation of liability.</b> To the fullest extent the law allows, the people who make Passbridge are not
+        liable for any loss or damage arising from its use or inability to use it, including lost data, locked or
+        compromised accounts, or indirect or consequential loss. Nothing here limits rights you have that cannot be
+        limited by law.</li>
+      <li><b>Changes.</b> This notice may be updated. Continuing to use Passbridge after a change means you accept the
+        updated version.</li>
+    </ul>
+
+    <h2 id="autocode">Automatic code entry (Code Helper)</h2>
+    <p>The Code Helper is optional and off until you install it and turn on <b>Fill the code automatically</b>. If you use it:</p>
+    <ul>
+      <li><b>It reads your screen.</b> With the Accessibility permission you grant, it reads the text of Apple's
+        “Enable Password AutoFill” dialog and of Notification Center to find the 6-digit pairing code. It only looks
+        while Passbridge is waiting for a pairing it just started (at most 60 seconds), and only at system dialogs,
+        not at your browser, Messages or other apps.</li>
+      <li><b>It enters the code for you.</b> It hands the code to Passbridge, which types it in, and then it presses
+        the dialog's <b>Done</b> button for you.</li>
+      <li><b>It removes a human check.</b> Typing the code yourself proves a person approved the pairing. With
+        automatic entry, any pairing Passbridge starts on your Mac is approved without you reading the code. Passbridge
+        only starts a pairing when you open it or ask it to fill, and the Code Helper only answers Passbridge's own
+        host launched by Chrome, Edge or Brave, but you accept this trade-off by turning it on.</li>
+      <li><b>Nothing is kept.</b> The code is held in memory only long enough to pass it on. It isn't stored, logged or
+        sent anywhere else.</li>
+      <li><b>You can turn it off</b> at any time in Settings, switch off its Accessibility access in System Settings,
+        or remove it with the steps in Install help.</li>
+    </ul>
+
+    <h2 id="health">Password health and breach checks</h2>
+    <p>Password health is on by default and can be turned off in Settings › Password health.</p>
+    <ul>
+      <li><b>When it runs.</b> Only when Passbridge fills, copies or saves a password, or when you press
+        “Check this site”. It never scans your whole keychain.</li>
+      <li><b>Weak and reused passwords</b> are worked out on your computer. To spot reuse, Passbridge keeps a 32-bit
+        fingerprint of each password, made with a random key created on your computer. Millions of other passwords share
+        every fingerprint, so it can't be turned back into your password.</li>
+      <li><b>What is stored</b>, in this Chrome profile only and never synced: for each login checked, the site, the
+        username, whether the password looked weak and why, its breach count, the fingerprint and when it was checked.
+        Never the password itself.</li>
+      <li><b>Breach check.</b> If “Check for data breaches” is on, Passbridge sends the first 5 characters of the
+        password's SHA-1 hash to Have I Been Pwned (api.pwnedpasswords.com, a third-party service run by Troy Hunt and
+        served through Cloudflare). The password and the full hash never leave your computer, and the reply is padded so
+        its size doesn't give anything away. Like any website you visit, that service sees your IP address and the time
+        of the request. Its own privacy policy applies. Turn the breach check off to stop these requests.</li>
+      <li><b>No guarantee.</b> The results are a guide, not a security audit. A password that isn't flagged can still be
+        weak, reused elsewhere or leaked. The Change button just opens the site's own change-password page.</li>
+      <li><b>Clearing it.</b> Turning password health off deletes everything it stored.</li>
+    </ul>
+
+    <h2 id="filling">How passwords are filled and copied</h2>
+    <ul>
+      <li>Passbridge fills only on secure (https) pages and in frames whose address matches the site, and fetches a
+        password from Apple's helper only at the moment you fill or copy it.</li>
+      <li>Copied passwords and codes are cleared from the clipboard after 1 minute by default, but only if they're still
+        what's on it. Other apps can read the clipboard while it's there.</li>
+      <li>Once filled, a password is in the web page like one you typed, and the site handles it from there.</li>
+    </ul>
+
+    <h2 id="privacy">Privacy</h2>
+    <p><b>What Passbridge handles.</b> Usernames, passwords and verification codes from your iCloud Keychain, the email
+      addresses you enter in its settings, and the address of the page you're on.</p>
+    <ul>
+      <li>Passwords and codes come from Apple's password helper on your own computer and are only put into the page you
+        chose to fill, or onto your clipboard when you press Copy. Passbridge doesn't store them.</li>
+      <li>Passwords you choose to save are sent only to Apple's helper on your computer, which saves them to iCloud Keychain.</li>
+      <li>Settings and your email addresses are kept in Chrome's extension storage (synced by Chrome if you use Chrome sync).</li>
+      <li>Password health keeps, per login it has checked: the site, the username, whether the password looked weak, its
+        breach count and a short fingerprint to spot reuse. Never the password.</li>
+      <li>The breach check sends only the first 5 characters of the password's SHA-1 hash to Have I Been Pwned
+        (api.pwnedpasswords.com). You can turn it off in Settings.</li>
+    </ul>
+    <p><b>What it doesn't do.</b> No analytics, tracking or ads, and no servers of its own. Passbridge doesn't sell or
+      share your data or use it for anything except filling and saving your logins.</p>
+    <p><b>Removing data.</b> Removing the extension deletes everything it stored, including password health records. The Code Helper can be removed with the
+      steps in Install help.</p>
+  </article>
+</body>
+</html>

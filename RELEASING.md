@@ -1,0 +1,93 @@
+# Releasing Passbridge
+
+Releases go out through an **unlisted** Chrome Web Store listing. Only people with the link can
+find it, and Chrome keeps every install up to date by itself.
+
+## Every release (after the one-time setup)
+
+1. Bump `"version"` in `manifest.json` (for example 0.5.0 → 0.5.1) and commit.
+2. Tag and push: `git tag v0.5.1 && git push origin v0.5.1`
+3. GitHub Actions runs the tests, attaches the package to a GitHub release, uploads it to the
+   Web Store and submits it. Google reviews it (usually within a day), then Chrome updates
+   your copy within a few hours.
+
+## One-time setup (needs your accounts)
+
+### 1. Become a Chrome Web Store developer
+- Open the [Developer Dashboard](https://chrome.google.com/webstore/devconsole), sign in with
+  your Google account and pay the one-time $5 registration fee.
+
+### 2. Make the first upload by hand
+- Push the first tag (the workflow still makes a GitHub release without Web Store secrets).
+  Download `passbridge-<version>.zip` from the release.
+- In the dashboard: **New item** → upload the zip.
+- **Store listing:** use the description below, category *Productivity*, the 128 px icon
+  (`icons/128.png`) and at least one 1280×800 screenshot (`store/` in the project files).
+- **Privacy:** paste the permission reasons below. Under data usage, tick *Authentication
+  information* and *Personally identifiable information* (email addresses), and confirm the
+  three statements (no selling, no unrelated use, no creditworthiness). The privacy policy
+  needs a public URL: paste `PRIVACY.md` into a GitHub gist and use its link.
+- **Distribution:** set Visibility to **Unlisted**.
+- Submit for review.
+
+### 3. Let your Mac's helpers accept the Web Store copy
+The Web Store gives the extension its own ID (shown in the dashboard). Add it as a new line in
+`scripts/extension-ids.txt`, then run:
+```
+./scripts/install-macos.sh
+./mac/install.sh --hosts-only     # keeps the Code Helper's Accessibility permission
+```
+
+### 4. Switch over
+Once it's approved, install it from the unlisted link and remove the developer-mode copy from
+`chrome://extensions`. Settings don't carry across (they belong to the old ID), so set them again
+and enter the code once to pair.
+
+### 5. Let GitHub publish for you (service account)
+1. In [Google Cloud Console](https://console.cloud.google.com/), create a project, search for
+   **Chrome Web Store API** and enable it.
+2. **IAM & Admin → Service accounts → Create**. It needs no roles. Open it → **Keys → Add key →
+   JSON** and download the file.
+3. In the Web Store Developer Dashboard → **Account**, add the service account's email.
+4. In GitHub → the repo → **Settings → Secrets and variables → Actions**, add:
+   - `CWS_SERVICE_ACCOUNT_JSON`: the whole JSON key file
+   - `CWS_PUBLISHER_ID`: from the dashboard's Account page
+   - `CWS_EXTENSION_ID`: the Web Store ID from step 3
+   Then delete the downloaded key file.
+
+(OAuth instead of a service account also works: set `CWS_CLIENT_ID`, `CWS_CLIENT_SECRET` and
+`CWS_REFRESH_TOKEN`.)
+
+## Listing text
+
+**Summary (132 characters max):** Your iCloud Keychain passwords, codes and passkeys in Chrome,
+with a fast modern popup and fewer pairing codes.
+
+**Description:**
+Passbridge is an unofficial front end for iCloud Passwords in Chrome. It talks to Apple's own
+password helper on your Mac, so your passwords stay in iCloud Keychain.
+• Search popup with keyboard shortcuts, inline suggestions on login fields
+• Verification (2FA) codes, passkey sign-in, a strong password generator
+• Saves new and changed passwords to iCloud Keychain
+• Password health: weak, reused and breached passwords (breach check is privacy-safe)
+• Asks for Apple's pairing code about once per browser launch
+Requires macOS 14 or later (or iCloud for Windows) and a one-time helper registration script.
+Not affiliated with Apple.
+
+## Permission reasons (Privacy tab)
+
+- **Single purpose:** fill, save and manage the user's iCloud Keychain logins in Chrome.
+- **nativeMessaging:** talks to Apple's password helper installed on the computer, which holds the passwords.
+- **Host permission (all https sites):** shows login suggestions and fills credentials on the sites the user signs in to; also reaches api.pwnedpasswords.com for the k-anonymity breach check.
+- **scripting / content scripts:** finds login, verification-code and sign-up fields and fills them.
+- **tabs, webNavigation:** checks which site and frame a fill goes to, so credentials only go to the matching site.
+- **storage:** settings, the user's email addresses and password-health results (no passwords).
+- **clipboardWrite, clipboardRead, offscreen:** copy a password or code, then clear it from the clipboard after a set time if it hasn't changed.
+- **idle, alarms:** optional auto-lock after inactivity or when the screen locks; clipboard clearing timer.
+- **privacy:** turns off Chrome's own password-saving prompt (and, if chosen, address suggestions on login pages) so the two don't clash; Chrome restores them if Passbridge is removed.
+- **favicon:** site icons in the list.
+- **Remote code:** none. All code ships in the package.
+
+## Review risks
+- The name uses "iCloud". If review objects, rename to just "Passbridge" with "for iCloud
+  Keychain" in the description.

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Passbridge</title>
+  <link rel="stylesheet" href="../ui/base.css" />
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header>
+    <span id="siteIcon"></span>
+    <div class="site">
+      <div id="site" class="host">…</div>
+      <div id="sub" class="sub"></div>
+    </div>
+    <button id="health" class="icon-btn" title="Password health"></button>
+    <button id="gen" class="icon-btn" title="Generate a password (⌘G)"></button>
+    <button id="lock" class="icon-btn" title="Lock now"></button>
+    <button id="settings" class="icon-btn" title="Settings"></button>
+  </header>
+  <main id="main"></main>
+  <footer id="hints"><span><kbd>↵</kbd> Fill</span><span><kbd>⌘C</kbd> Password</span><span><kbd>⌘⇧C</kbd> Username</span><span><kbd>⌘⇧O</kbd> Code</span></footer>
+  <div id="toast" class="toast"></div>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

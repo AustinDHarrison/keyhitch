@@ -1,0 +1,5 @@
+# Extension IDs allowed to talk to the Passbridge native hosts. The installers read this file.
+# Developer build (pinned by the "key" in manifest.json):
+nafclhgdbmcmhnmhkdmmcilioojcbpjm
+# Chrome Web Store build (unlisted listing):
+cpadhoekiamjneflelmcdoieicpdelcf

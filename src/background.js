@@ -1,0 +1,677 @@
+// Service worker. Owns the single helper session and brokers every request.
+
+import { SessionManager } from "./lib/session.js";
+import { breachCount, fingerprint, strength, summarize } from "./lib/health.js";
+
+const session = new SessionManager();
+const DEFAULTS = {
+  inlineSuggestions: true, lockOnScreenLock: false, autoLockMinutes: 0, autoCode: false,
+  offerToSave: true, saveWithoutAsking: false, passkeys: true, replaceChromePasswords: true, hideChromeMenu: true, hideChromeAddresses: "login", clearClipboardSeconds: 60,
+  offerEmails: true, myEmails: [], learnEmails: true, passwordHealth: true, breachCheck: true,
+};
+const CODE_HOST = "dev.passbridge.code";
+const EXT_ORIGIN = `chrome-extension://${chrome.runtime.id}/`;
+const inlineTargets = new Map(); // token -> { tabId, frameId, hostname }
+let lastUsed = Date.now();
+
+const settings = async () => ({ ...DEFAULTS, ...(await chrome.storage.sync.get(DEFAULTS)) });
+
+// ---------- lifecycle ----------
+
+// Open the helper port as soon as the browser starts. This doesn't show a code; it just
+// means the session is ready to pair, and once paired it stays up for the browser's life.
+chrome.runtime.onStartup.addListener(() => session.ensure());
+chrome.runtime.onInstalled.addListener(({ reason }) => {
+  session.ensure();
+  applyChromePasswordSetting();
+  if (reason === "install") chrome.tabs.create({ url: chrome.runtime.getURL("src/welcome/welcome.html") });
+});
+
+// Turn Chrome's own "Save password?" prompt off while Passbridge handles saving. Chrome gives
+// the setting back automatically if Passbridge is turned off or removed.
+// Chrome's address autofill is what offers your email on login fields.
+//   "off": leave Chrome alone; "always": turn it off; "login" (default): turn it off only while
+//   the tab you're looking at has a login form, so shopping and delivery forms keep it.
+const loginTabs = new Set(); // tab ids whose page reported a login form
+let addressPrefOff = null;
+
+async function setPref(pref, off) {
+  if (!pref) return;
+  if (off) await pref.set({ value: false }).catch(() => {});
+  else await pref.clear({}).catch(() => {});
+}
+
+async function applyAddressSetting() {
+  const { hideChromeAddresses: mode } = await settings();
+  let off = mode === "always" || mode === true;
+  if (mode === "login") {
+    const tab = await activeTab().catch(() => null);
+    off = tab?.id !== undefined && loginTabs.has(tab.id);
+  }
+  if (off === addressPrefOff) return false;
+  addressPrefOff = off;
+  await setPref(chrome.privacy?.services?.autofillAddressEnabled, off);
+  return true;
+}
+
+async function applyChromePasswordSetting() {
+  const { replaceChromePasswords } = await settings();
+  await setPref(chrome.privacy?.services?.passwordSavingEnabled, replaceChromePasswords);
+  addressPrefOff = null;
+  await applyAddressSetting();
+}
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "sync" && ("replaceChromePasswords" in changes || "hideChromeAddresses" in changes)) applyChromePasswordSetting();
+});
+chrome.runtime.onStartup.addListener(applyChromePasswordSetting);
+chrome.tabs.onActivated.addListener(() => applyAddressSetting());
+chrome.windows.onFocusChanged.addListener(() => applyAddressSetting());
+chrome.tabs.onUpdated.addListener((tabId, info) => {
+  if (info.status === "loading" && info.url !== undefined) { loginTabs.delete(tabId); applyAddressSetting(); }
+});
+chrome.tabs.onRemoved.addListener((tabId) => { loginTabs.delete(tabId); applyAddressSetting(); });
+
+session.addEventListener("state", ({ detail: { state } }) => {
+  const badge = { ready: "", locked: "•", "awaiting-pin": "•", offline: "", error: "!" }[state] ?? "";
+  chrome.action.setBadgeText({ text: badge });
+  chrome.action.setBadgeBackgroundColor({ color: state === "error" ? "#ff453a" : "#ff9f0a" });
+  chrome.action.setTitle({ title: `Passbridge: ${labelFor(state)}` });
+  broadcast({ type: "state", ...session.status() });
+});
+
+const labelFor = (s) => ({
+  ready: "Unlocked", locked: "Locked (code needed)", "awaiting-pin": "Waiting for code",
+  offline: "Not connected", error: "Helper unavailable",
+}[s] ?? s);
+
+function broadcast(msg) {
+  chrome.runtime.sendMessage(msg).catch(() => {}); // popup / inline frames, if open
+}
+
+// Optional locks the user can turn on in Settings. Both are off by default.
+chrome.idle.onStateChanged.addListener(async (state) => {
+  if (state === "locked" && (await settings()).lockOnScreenLock) session.lock();
+});
+chrome.alarms.create("autolock", { periodInMinutes: 1 });
+chrome.alarms.onAlarm.addListener(async ({ name }) => {
+  if (name !== "autolock") return;
+  const { autoLockMinutes } = await settings();
+  if (autoLockMinutes > 0 && session.state === "ready" && Date.now() - lastUsed > autoLockMinutes * 60000) {
+    session.lock();
+  }
+});
+
+// ---------- helpers ----------
+
+function hostOf(url) {
+  try {
+    const u = new URL(url);
+    const secure = u.protocol === "https:" || ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname);
+    return u.protocol.startsWith("http") ? { hostname: u.hostname, secure } : null;
+  } catch { return null; }
+}
+
+async function activeTab() {
+  const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+  return tab;
+}
+
+// Send credentials only to frames whose own hostname matches the credential's site.
+async function fillTab(tabId, hostname, payload, onlyFrameId) {
+  let frames = await chrome.webNavigation.getAllFrames({ tabId });
+  frames = frames.filter((f) => hostOf(f.url)?.hostname === hostname &&
+    (onlyFrameId === undefined || f.frameId === onlyFrameId));
+  if (!frames.length) throw new Error(`No ${hostname} page in this tab to fill`);
+  const results = await Promise.all(frames.map((f) =>
+    chrome.tabs.sendMessage(tabId, { type: "fill", hostname, ...payload }, { frameId: f.frameId })
+      .catch(() => ({ filled: false }))));
+  if (!results.some((r) => r?.filled)) {
+    throw new Error(payload.code ? "Couldn't find a code field on this page" :
+      payload.newPassword ? "Couldn't find a new-password field on this page" :
+      payload.email ? "Couldn't find an email field on this page" : "Couldn't find a login form on this page");
+  }
+  return { filled: true };
+}
+
+// Optional: the Passbridge Code Helper Mac app reads the code from the notification and
+// hands it only to this extension (see mac/README.md). Runs in the background so it still
+// works if the popup closes when the notification appears. Typing the code by hand still
+// works at the same time; whichever arrives first wins.
+let autoCodeRunning = false;
+async function autoFillCode() {
+  let res;
+  autoCodeRunning = true;
+  try { res = await chrome.runtime.sendNativeMessage(CODE_HOST, { op: "waitForCode", timeoutMs: 30000 }); }
+  catch (e) { return broadcast({ type: "autoCode", error: "Code Helper isn't installed" }); }
+  finally { autoCodeRunning = false; }
+  if (session.state !== "awaiting-pin") return;
+  if (!res?.code) return broadcast({ type: "autoCode", error: codeHelperError(res?.error) });
+  try { await session.submitPin(res.code); }
+  catch (e) { broadcast({ type: "autoCode", error: e.message }); }
+}
+
+const codeHelperError = (e) => ({
+  "agent-not-running": "Code Helper isn't running",
+  "accessibility-not-granted": "Code Helper needs Accessibility access",
+  unauthorized: "Code Helper refused the request",
+  timeout: "Didn't see a code. Type it in.",
+}[e] ?? `Code Helper: ${e ?? "no reply"}`);
+
+// ---------- saving new and changed passwords ----------
+//
+// The content script reports a submitted login. The password stays here, in memory, for at
+// most 2 minutes; the prompt frame only ever sees the username and site.
+
+const pendingSaves = new Map(); // token -> { tabId, hostname, username, password, previous, at }
+const saveTokenTab = new Map(); // token -> tabId, so a prompt can still close itself after saving
+const NEVER_KEY = "neverSave";
+
+async function neverList() { return (await chrome.storage.local.get(NEVER_KEY))[NEVER_KEY] ?? []; }
+
+function prunePending() {
+  for (const [k, v] of pendingSaves) if (Date.now() - v.at > 120000) pendingSaves.delete(k);
+}
+
+// Logins Passbridge just filled, as hashes, so submitting them doesn't trigger a save prompt
+// (or a Touch ID check to compare passwords).
+const recentFills = new Map(); // hash -> time
+async function fillHash(hostname, username, password) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${hostname}\n${username}\n${password}`));
+  return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+// Email addresses Passbridge offers on sign-up and email fields: the ones you type into
+// Settings, plus (if allowed) usernames that look like emails from logins you fill or save.
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const LEARNED_KEY = "learnedEmails";
+async function learnEmail(username) {
+  const email = String(username ?? "").trim().toLowerCase();
+  if (!EMAIL_RE.test(email) || !(await settings()).learnEmails) return;
+  const { [LEARNED_KEY]: list = [] } = await chrome.storage.local.get(LEARNED_KEY);
+  const next = [{ email, at: Date.now() }, ...list.filter((e) => e.email !== email)].slice(0, 20);
+  await chrome.storage.local.set({ [LEARNED_KEY]: next });
+}
+async function myEmails() {
+  const cfg = await settings();
+  if (!cfg.offerEmails) return [];
+  const own = (cfg.myEmails ?? []).map((e) => String(e).trim()).filter((e) => EMAIL_RE.test(e));
+  const learned = cfg.learnEmails ? ((await chrome.storage.local.get(LEARNED_KEY))[LEARNED_KEY] ?? []).map((e) => e.email) : [];
+  const seen = new Set();
+  return [...own, ...learned].filter((e) => !seen.has(e.toLowerCase()) && seen.add(e.toLowerCase())).slice(0, 8);
+}
+
+// ---------- password health ----------
+// Checked whenever a password passes through Passbridge (fill, copy, save) or when you press
+// "Check this site". Records hold no passwords; see lib/health.js.
+const HEALTH_KEY = "health", HEALTH_SECRET = "healthKey";
+const TWO_PART_TLDS = /\.(co|com|org|net|ac|gov|ltd|me)\.[a-z]{2}$/;
+const siteOf = (hostname) => {
+  const parts = hostname.replace(/^www\./, "").split(".");
+  return parts.slice(TWO_PART_TLDS.test(hostname) ? -3 : -2).join(".");
+};
+async function healthKey() {
+  const { [HEALTH_SECRET]: b64 } = await chrome.storage.local.get(HEALTH_SECRET);
+  if (b64) return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  const key = crypto.getRandomValues(new Uint8Array(32));
+  await chrome.storage.local.set({ [HEALTH_SECRET]: btoa(String.fromCharCode(...key)) });
+  return key;
+}
+let healthQueue = Promise.resolve();
+function checkHealth(hostname, username, password) {
+  healthQueue = healthQueue.then(async () => {
+    const cfg = await settings();
+    if (!cfg.passwordHealth || !hostname || typeof password !== "string" || !password) return;
+    const { weak, reasons } = strength(password);
+    const fp = await fingerprint(await healthKey(), password);
+    let breached = null;
+    if (cfg.breachCheck) { try { breached = await breachCount(password); } catch { /* offline: try next time */ } }
+    const { [HEALTH_KEY]: all = {} } = await chrome.storage.local.get(HEALTH_KEY);
+    const id = `${hostname}|${username ?? ""}`;
+    const prev = all[id];
+    all[id] = { hostname, site: siteOf(hostname), username: username ?? "", weak, reasons, fp,
+      breached: breached ?? (prev?.fp === fp ? prev.breached : null), checkedAt: Date.now() };
+    const ids = Object.keys(all);
+    if (ids.length > 3000) ids.sort((a, b) => all[a].checkedAt - all[b].checkedAt).slice(0, ids.length - 3000).forEach((k) => delete all[k]);
+    await chrome.storage.local.set({ [HEALTH_KEY]: all });
+  }).catch(() => {});
+  return healthQueue;
+}
+async function healthSummary() {
+  const { [HEALTH_KEY]: all = {} } = await chrome.storage.local.get(HEALTH_KEY);
+  const records = Object.values(all);
+  // Reuse is judged by site (accounts.google.com and google.com count as one).
+  const issues = summarize(records.map((r) => ({ ...r, hostname: r.site ?? r.hostname, host: r.hostname })))
+    .map((r) => ({ ...r, hostname: r.host }));
+  return { issues, checked: records.length, enabled: (await settings()).passwordHealth };
+}
+
+async function rememberFill(hostname, creds) {
+  learnEmail(creds.username).catch(() => {});
+  checkHealth(hostname, creds.username, creds.password);
+  for (const [k, t] of recentFills) if (Date.now() - t > 30 * 60000) recentFills.delete(k);
+  recentFills.set(await fillHash(hostname, creds.username, creds.password), Date.now());
+}
+
+async function classify(hostname, username, password) {
+  if (recentFills.has(await fillHash(hostname, username, password))) return { kind: "same" };
+  const logins = await session.loginNames(hostname);
+  const existing = logins.find((l) => l.username === username);
+  if (!existing) return { kind: "new", previous: null };
+  const current = await session.password(hostname, existing);
+  if (current.password === password) return { kind: "same" };
+  return { kind: "update", previous: current };
+}
+
+async function showSavePrompt(tabId, token) {
+  await chrome.tabs.sendMessage(tabId, { type: "save:show", token }, { frameId: 0 }).catch(() => {});
+}
+
+const stage1 = new Map(); // `${tabId} ${hostname}` -> { username, at }
+
+async function onCapture({ username, password }, sender) {
+  const site = hostOf(sender.url);
+  const tabId = sender.tab?.id;
+  if (!site?.secure || tabId === undefined || !password) return {};
+  const cfg = await settings();
+  if (!cfg.offerToSave || (await neverList()).includes(site.hostname)) return {};
+  username = String(username ?? "").trim();
+  password = String(password);
+  const s1 = stage1.get(`${tabId} ${site.hostname}`);
+  if (!username && s1 && Date.now() - s1.at < 10 * 60000) username = s1.username;
+
+  prunePending();
+  for (const [k, v] of pendingSaves) if (v.tabId === tabId) pendingSaves.delete(k);
+  const entry = { tabId, hostname: site.hostname, username, password, previous: null, kind: "new", at: Date.now() };
+
+  if (session.state === "ready") {
+    try {
+      const c = await classify(site.hostname, username, password);
+      if (c.kind === "same") return {};
+      Object.assign(entry, c);
+    } catch { /* fall through and ask */ }
+    if (cfg.saveWithoutAsking) {
+      try {
+        await session.savePassword(entry.hostname, entry, entry.previous);
+        await rememberFill(entry.hostname, entry);
+        const token = crypto.randomUUID();
+        pendingSaves.set(token, { ...entry, password: null, done: true });
+        await showSavePrompt(tabId, token);
+        return {};
+      } catch { /* ask instead */ }
+    }
+  } else entry.kind = "locked";
+
+  const token = crypto.randomUUID();
+  pendingSaves.set(token, entry);
+  await showSavePrompt(tabId, token);
+  return {};
+}
+
+// ---------- clearing copied passwords and codes ----------
+
+const CLIP_KEY = "clipPending";
+async function sha256hex(text) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+async function ensureOffscreen() {
+  if (await chrome.offscreen.hasDocument?.()) return;
+  try {
+    await chrome.offscreen.createDocument({
+      url: "src/offscreen/clipboard.html", reasons: ["CLIPBOARD"],
+      justification: "Copy a password or code, and clear it from the clipboard later",
+    });
+  } catch (e) { if (!/single offscreen/i.test(e.message)) throw e; }
+}
+// Backup copy path: the popup can't write to the clipboard once it has lost focus (for example
+// while macOS asked for Touch ID), but the offscreen page can.
+async function offscreenCopy(text) {
+  await ensureOffscreen();
+  const r = await chrome.runtime.sendMessage({ type: "offscreen:copy", text });
+  if (!r?.copied) throw new Error("Couldn't copy to the clipboard");
+}
+chrome.alarms.onAlarm.addListener(async ({ name }) => {
+  if (name !== "clearClipboard") return;
+  const { [CLIP_KEY]: pending } = await chrome.storage.session.get(CLIP_KEY);
+  if (!pending) return;
+  await chrome.storage.session.remove(CLIP_KEY);
+  try {
+    await ensureOffscreen();
+    await chrome.runtime.sendMessage({ type: "offscreen:clearClipboard", hash: pending.hash });
+  } catch (e) {
+    console.info("[passbridge] clipboard clear failed:", e.message);
+  } finally {
+    chrome.offscreen.closeDocument().catch(() => {});
+  }
+});
+
+// Context for verification-code requests: Apple's helper only includes codes when the request
+// names the real tab and the page's URL, like Apple's own extension does.
+async function codeCtx(hostname, tabId, frameId = 0) {
+  const ctx = { tabId: tabId ?? -1, frameId };
+  const url = tabId !== undefined ? (await chrome.tabs.get(tabId).catch(() => null))?.url : null;
+  if (url && hostOf(url)?.hostname === hostname) ctx.frameURLs = [url];
+  return ctx;
+}
+
+// ---------- message API ----------
+
+// The Settings page itself, as its own tab: never a Passbridge frame embedded in a web page.
+const fromSettingsPage = (sender) => sender.url?.startsWith(`${EXT_ORIGIN}src/options/`) &&
+  (!sender.tab || (sender.frameId === 0 && sender.tab.url?.startsWith(EXT_ORIGIN)));
+const fromExtensionPage = (sender) => sender.id === chrome.runtime.id && sender.url?.startsWith(EXT_ORIGIN);
+
+const handlers = {
+  // Extension pages (popup, inline frame, options)
+  async status() { return session.ensure(); },
+  async requestPin({ force }) {
+    const autoCode = (await settings()).autoCode;
+    // Start watching before the dialog appears, so the helper app sees the code as new.
+    if (autoCode && !autoCodeRunning && (force || session.state !== "awaiting-pin")) autoFillCode();
+    await session.requestPin({ force: !!force });
+    return { ...session.status(), autoCode };
+  },
+  async codeHelperStatus() {
+    try { return await chrome.runtime.sendNativeMessage(CODE_HOST, { op: "ping" }); }
+    catch (e) { return { error: e.message }; }
+  },
+  async submitPin({ pin }) { await session.submitPin(String(pin)); return session.status(); },
+  async lock() { await session.lock(); return session.status(); },
+
+  async currentSite() {
+    const tab = await activeTab();
+    const site = tab?.url ? hostOf(tab.url) : null;
+    return { tabId: tab?.id, ...(site ?? { hostname: null, secure: false }) };
+  },
+  async logins({ hostname }) {
+    await session.ensure();
+    lastUsed = Date.now();
+    return { logins: await session.loginNames(hostname) };
+  },
+  // Separate from logins so a slow or unsupported code lookup never holds up the list.
+  async codes({ hostname, tabId, token }) {
+    await session.ensure();
+    const t = token ? inlineTargets.get(token) : null;
+    const ctx = await codeCtx(t?.hostname ?? hostname, t?.tabId ?? tabId, t?.frameId);
+    try {
+      const codes = await session.oneTimeCodeAccounts(t?.hostname ?? hostname, ctx);
+      return { codes: codes.map(({ code, ...rest }) => rest) }; // codes themselves only on request
+    } catch (e) {
+      console.info("[passbridge] code lookup failed:", e.message);
+      return { codes: [], error: e.message };
+    }
+  },
+  async otpCode({ hostname, username, tabId }) {
+    lastUsed = Date.now();
+    // Same request shape as the list (real tab and page URL): without them the helper lists
+    // the accounts but leaves their codes out.
+    const { code } = await session.oneTimeCode(hostname, username, await codeCtx(hostname, tabId));
+    return { code }; // only ever returned to our own pages
+  },
+  // All of a site's codes at once (popup "reveal"); only ever returned to our own popup.
+  async otpCodesAll({ hostname, tabId }) {
+    lastUsed = Date.now();
+    const { codes } = await session.oneTimeCodesAll(hostname, await codeCtx(hostname, tabId));
+    return { codes: codes.map(({ username, domain, code }) => ({ username, domain, code })) };
+  },
+  // `code`: one the popup already revealed this window (so no second Touch ID).
+  async fillCode({ tabId, hostname, username, code: revealedCode }) {
+    lastUsed = Date.now();
+    const site = hostOf((await chrome.tabs.get(tabId)).url);
+    if (site?.hostname !== hostname) throw new Error("The page changed. Reopen and try again.");
+    if (!site.secure) throw new Error("Not filling on an insecure (http) page");
+    const { code } = typeof revealedCode === "string" && /^\d{4,10}$/.test(revealedCode) ? { code: revealedCode }
+      : await session.oneTimeCode(hostname, username, await codeCtx(hostname, tabId));
+    return fillTab(tabId, hostname, { code });
+  },
+  async fill({ tabId, hostname, login }) {
+    lastUsed = Date.now();
+    const tab = await chrome.tabs.get(tabId);
+    const site = hostOf(tab.url);
+    if (site?.hostname !== hostname) throw new Error("The page changed. Reopen and try again.");
+    if (!site.secure) throw new Error("Not filling on an insecure (http) page");
+    const creds = await session.password(hostname, login, { tabId });
+    await rememberFill(hostname, creds);
+    return fillTab(tabId, hostname, creds);
+  },
+  async copy({ hostname, login, field }) {
+    lastUsed = Date.now();
+    if (field === "username") return { text: login.username };
+    const { password } = await session.password(hostname, login);
+    checkHealth(hostname, login.username, password);
+    return { text: password }; // only ever returned to our own popup
+  },
+
+  async healthSummary() { return healthSummary(); },
+  // Fetches each saved password for one site and checks it.
+  async healthCheckSite({ hostname }) {
+    if (typeof hostname !== "string" || !hostname) throw new Error("No site");
+    await session.ensure();
+    lastUsed = Date.now();
+    const logins = await session.loginNames(hostname);
+    for (const l of logins) {
+      try {
+        const { username, password } = await session.password(hostname, l);
+        await checkHealth(l.sites?.[0] ? hostOf(`https://${l.sites[0]}`)?.hostname ?? hostname : hostname, username, password);
+      } catch (e) { if (e.state === "locked") throw e; }
+    }
+    return { checkedNow: logins.length, ...(await healthSummary()) };
+  },
+  async healthForget({ hostname, username }) {
+    const { [HEALTH_KEY]: all = {} } = await chrome.storage.local.get(HEALTH_KEY);
+    delete all[`${hostname}|${username ?? ""}`];
+    await chrome.storage.local.set({ [HEALTH_KEY]: all });
+    return healthSummary();
+  },
+  async healthClear() {
+    await chrome.storage.local.remove([HEALTH_KEY, HEALTH_SECRET]);
+    return {};
+  },
+
+  async offscreenCopy({ text }) {
+    if (typeof text !== "string" || !text || text.length > 4096) throw new Error("Nothing to copy");
+    await offscreenCopy(text);
+    return { copied: true };
+  },
+  async clipboardCopied({ text }) {
+    const secs = Number((await settings()).clearClipboardSeconds) || 0;
+    if (!secs || typeof text !== "string" || !text) return { clearAfter: 0 };
+    await chrome.storage.session.set({ [CLIP_KEY]: { hash: await sha256hex(text) } });
+    await chrome.alarms.create("clearClipboard", { when: Date.now() + secs * 1000 });
+    return { clearAfter: secs };
+  },
+
+  // Save prompt frame
+  async saveContext({ token }) {
+    prunePending();
+    const p = pendingSaves.get(token);
+    if (!p) throw new Error("Expired");
+    if (p.kind === "locked" && session.state === "ready") {
+      try { const c = await classify(p.hostname, p.username, p.password); Object.assign(p, c); }
+      catch { p.kind = "new"; }
+      if (p.kind === "same") { pendingSaves.delete(token); return { kind: "same", hostname: p.hostname }; }
+    }
+    saveTokenTab.set(token, p.tabId);
+    if (saveTokenTab.size > 100) saveTokenTab.delete(saveTokenTab.keys().next().value);
+    if (p.done) pendingSaves.delete(token); // show "Saved" once
+    return { kind: p.done ? "saved" : p.kind, hostname: p.hostname, username: p.username, state: session.state };
+  },
+  async saveConfirm({ token, username }) {
+    const p = pendingSaves.get(token);
+    if (!p?.password) throw new Error("Expired");
+    const name = typeof username === "string" ? username.trim() : p.username;
+    const res = await session.savePassword(p.hostname, { username: name, password: p.password },
+      name === p.username ? p.previous : null);
+    await rememberFill(p.hostname, { username: name, password: p.password });
+    pendingSaves.delete(token);
+    return res;
+  },
+  async saveDismiss({ token, never }) {
+    const p = pendingSaves.get(token);
+    pendingSaves.delete(token);
+    if (never && p) {
+      const list = await neverList();
+      if (!list.includes(p.hostname)) await chrome.storage.local.set({ [NEVER_KEY]: [...list, p.hostname] });
+    }
+    const tabId = p?.tabId ?? saveTokenTab.get(token);
+    if (tabId !== undefined) chrome.tabs.sendMessage(tabId, { type: "save:close" }, { frameId: 0 }).catch(() => {});
+    return {};
+  },
+  async saveUi({ token, action, height }) {
+    const tabId = pendingSaves.get(token)?.tabId ?? saveTokenTab.get(token);
+    if (tabId !== undefined) chrome.tabs.sendMessage(tabId, { type: `save:${action}`, height }, { frameId: 0 }).catch(() => {});
+    return {};
+  },
+  async neverSaveList() { return { sites: await neverList() }; },
+  async neverSaveRemove({ hostname }) {
+    await chrome.storage.local.set({ [NEVER_KEY]: (await neverList()).filter((h) => h !== hostname) });
+    return {};
+  },
+  // Uninstall (Settings page only: never from a frame inside a web page).
+  async uninstallMacHelper(_msg, sender) {
+    if (!fromSettingsPage(sender)) throw new Error("Not allowed here");
+    try { return await chrome.runtime.sendNativeMessage(CODE_HOST, { op: "uninstall" }); }
+    catch (e) { return { error: e.message }; }
+  },
+  async restoreChromeSettings(_msg, sender) {
+    if (!fromSettingsPage(sender)) throw new Error("Not allowed here");
+    await chrome.storage.sync.set({ replaceChromePasswords: false, hideChromeMenu: false, hideChromeAddresses: "off" });
+    await applyChromePasswordSetting();
+    return { ok: true };
+  },
+
+  async chromePasswordStatus() {
+    const pref = chrome.privacy?.services?.passwordSavingEnabled;
+    if (!pref) return { available: false };
+    const d = await pref.get({});
+    return { available: true, value: d.value, levelOfControl: d.levelOfControl };
+  },
+
+  // Inline suggestion frame (extension page) acting for a content-script target
+  async inlineContext({ token }) {
+    const t = inlineTargets.get(token);
+    if (!t) throw new Error("Expired");
+    return { hostname: t.hostname, ...(await session.ensure()) };
+  },
+  async inlineFill({ token, login }) {
+    const t = inlineTargets.get(token);
+    if (!t) throw new Error("Expired");
+    lastUsed = Date.now();
+    const creds = await session.password(t.hostname, login, { tabId: t.tabId, frameId: t.frameId });
+    await rememberFill(t.hostname, creds);
+    await fillTab(t.tabId, t.hostname, creds, t.frameId);
+    chrome.tabs.sendMessage(t.tabId, { type: "inline:close" }, { frameId: t.frameId }).catch(() => {});
+    return { filled: true };
+  },
+  // Generated password into the field the chooser is attached to.
+  async inlinePasskey({ token }) {
+    const t = inlineTargets.get(token);
+    if (!t) throw new Error("Expired");
+    await chrome.tabs.sendMessage(t.tabId, { type: "passkey:use" }, { frameId: t.frameId });
+    return {};
+  },
+  async inlineEmails({ token }) {
+    if (!inlineTargets.has(token)) throw new Error("Expired");
+    return { emails: await myEmails() };
+  },
+  async inlineFillEmail({ token, email }) {
+    const t = inlineTargets.get(token);
+    if (!t) throw new Error("Expired");
+    // Only addresses from your own list, so a page can't get the frame to type arbitrary text.
+    if (!(await myEmails()).includes(email)) throw new Error("Not one of your email addresses");
+    await fillTab(t.tabId, t.hostname, { email }, t.frameId);
+    chrome.tabs.sendMessage(t.tabId, { type: "inline:close" }, { frameId: t.frameId }).catch(() => {});
+    return { filled: true };
+  },
+  async forgetLearnedEmail({ email }) {
+    const { [LEARNED_KEY]: list = [] } = await chrome.storage.local.get(LEARNED_KEY);
+    await chrome.storage.local.set({ [LEARNED_KEY]: list.filter((e) => e.email !== email) });
+    return {};
+  },
+  async learnedEmails() {
+    return { emails: ((await chrome.storage.local.get(LEARNED_KEY))[LEARNED_KEY] ?? []).map((e) => e.email) };
+  },
+  async inlineFillNew({ token, password }) {
+    const t = inlineTargets.get(token);
+    if (!t) throw new Error("Expired");
+    if (typeof password !== "string" || password.length < 8) throw new Error("Bad password");
+    await fillTab(t.tabId, t.hostname, { newPassword: password }, t.frameId);
+    chrome.tabs.sendMessage(t.tabId, { type: "inline:close" }, { frameId: t.frameId }).catch(() => {});
+    return { filled: true };
+  },
+  async fillNew({ tabId, hostname, password }) {
+    const site = hostOf((await chrome.tabs.get(tabId)).url);
+    if (site?.hostname !== hostname) throw new Error("The page changed. Reopen and try again.");
+    if (!site.secure) throw new Error("Not filling on an insecure (http) page");
+    return fillTab(tabId, hostname, { newPassword: password });
+  },
+  async inlineFillCode({ token, username }) {
+    const t = inlineTargets.get(token);
+    if (!t) throw new Error("Expired");
+    lastUsed = Date.now();
+    const { code } = await session.oneTimeCode(t.hostname, username, await codeCtx(t.hostname, t.tabId, t.frameId));
+    await fillTab(t.tabId, t.hostname, { code }, t.frameId);
+    chrome.tabs.sendMessage(t.tabId, { type: "inline:close" }, { frameId: t.frameId }).catch(() => {});
+    return { filled: true };
+  },
+  async inlineUi({ token, action, height }) {
+    const t = inlineTargets.get(token);
+    if (!t) return {};
+    chrome.tabs.sendMessage(t.tabId, { type: `inline:${action}`, height }, { frameId: t.frameId }).catch(() => {});
+    return {};
+  },
+};
+
+// Content scripts may only ask to open the inline UI for their own frame.
+const contentHandlers = {
+  async inlineOpen(_msg, sender) {
+    if (!(await settings()).inlineSuggestions) return { enabled: false };
+    const site = hostOf(sender.url);
+    if (!site?.secure || sender.tab?.id === undefined) return { enabled: false };
+    const token = crypto.randomUUID();
+    inlineTargets.set(token, { tabId: sender.tab.id, frameId: sender.frameId, hostname: site.hostname });
+    if (inlineTargets.size > 200) inlineTargets.delete(inlineTargets.keys().next().value);
+    return { enabled: true, token };
+  },
+  capture: onCapture,
+  async loginPage({ has }, sender) {
+    const tabId = sender.tab?.id;
+    if (tabId === undefined) return {};
+    if (has) loginTabs.add(tabId); else if (sender.frameId === 0) loginTabs.delete(tabId);
+    return { changed: await applyAddressSetting() };
+  },
+  // Username-only step of a multi-step login (e.g. email first, password on the next page).
+  async stage1({ username }, sender) {
+    const site = hostOf(sender.url);
+    if (site?.secure && sender.tab?.id !== undefined && username) {
+      stage1.set(`${sender.tab.id} ${site.hostname}`, { username: String(username).trim(), at: Date.now() });
+    }
+    return {};
+  },
+  // A pending prompt for this tab (e.g. after the login page navigated away).
+  async savePending(_msg, sender) {
+    prunePending();
+    if (sender.frameId !== 0) return {};
+    for (const [token, p] of pendingSaves) if (p.tabId === sender.tab?.id) return { token };
+    return {};
+  },
+  // Arrow keys / Enter typed in the page field, forwarded to the chooser frame.
+  async inlineKey({ token, key }, sender) {
+    const t = inlineTargets.get(token);
+    if (!t || t.tabId !== sender.tab?.id || t.frameId !== sender.frameId) return {};
+    if (!["ArrowDown", "ArrowUp", "Enter"].includes(key)) return {};
+    broadcast({ type: "inline:key", token, key });
+    return {};
+  },
+};
+
+chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  const table = fromExtensionPage(sender) ? handlers : sender.tab ? contentHandlers : null;
+  const fn = table?.[msg?.type];
+  if (!fn) return false;
+  Promise.resolve(fn(msg, sender))
+    .then((data) => reply({ ok: true, data }))
+    .catch((e) => reply({ ok: false, error: e.message, state: session.state }));
+  return true;
+});
+
+session.ensure();

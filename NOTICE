@@ -1,0 +1,16 @@
+Passbridge for iCloud Passwords
+Copyright 2026 The Passbridge authors
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes software derived from icloud-passwords-firefox
+(https://github.com/au2001/icloud-passwords-firefox), Copyright au2001,
+licensed under the Apache License, Version 2.0: the SRP pairing, message
+encryption and protocol constants in src/lib/srp.js, src/lib/bytes.js,
+src/lib/session.js and src/lib/protocol.js are a port of that work.
+
+Verification-code commands (16 and 17) and password saving (command 6) follow
+the protocol notes in bendews/apw (https://github.com/bendews/apw).
+
+Apple, iCloud, iCloud Keychain and macOS are trademarks of Apple Inc.
+Passbridge is not affiliated with, endorsed by or supported by Apple.

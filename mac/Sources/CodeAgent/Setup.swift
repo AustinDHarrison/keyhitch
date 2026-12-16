@@ -1,0 +1,170 @@
+// First-run setup when someone opens the downloaded app (rather than launchd starting the agent).
+// It does what scripts/install-macos.sh and mac/install.sh do, with no Terminal:
+//   1. copies the app to ~/Applications/PassbridgeCodeHelper.app (out of Downloads / translocation)
+//   2. registers Apple's password helper for Passbridge (dev.passbridge.helper)
+//   3. registers the Code Helper host (dev.passbridge.code) and starts the agent at login
+// The agent then asks macOS for Accessibility access itself.
+
+import Foundation
+
+enum Setup {
+  static let label = "dev.passbridge.codehelper"
+  // Developer build (pinned key) and Chrome Web Store build. Keep in sync with scripts/extension-ids.txt.
+  static let extensionIDs = ["nafclhgdbmcmhnmhkdmmcilioojcbpjm", "cpadhoekiamjneflelmcdoieicpdelcf"]
+  static let browsers: [(folder: String, name: String)] = [
+    ("Google/Chrome", "Chrome"), ("Google/Chrome Beta", "Chrome Beta"), ("Google/Chrome Canary", "Chrome Canary"),
+    ("Chromium", "Chromium"), ("BraveSoftware/Brave-Browser", "Brave"), ("Microsoft Edge", "Edge"),
+    ("Arc/User Data", "Arc"), ("Vivaldi", "Vivaldi"),
+  ]
+
+  static var home: URL { FileManager.default.homeDirectoryForCurrentUser }
+  static var installedApp: URL { home.appendingPathComponent("Applications/PassbridgeCodeHelper.app") }
+  static var plistURL: URL { home.appendingPathComponent("Library/LaunchAgents/\(label).plist") }
+
+  /// True when launchd started us as the background agent (old installs pass no flag, but
+  /// launchd always sets XPC_SERVICE_NAME to the job label).
+  static var launchedAsAgent: Bool {
+    CommandLine.arguments.contains("--agent") || ProcessInfo.processInfo.environment["XPC_SERVICE_NAME"] == label
+  }
+
+  struct Outcome {
+    var browsers: [String] = []
+    var appleHelper: String?
+    var reinstalled = false
+  }
+
+  enum SetupError: LocalizedError {
+    case noBrowser
+    var errorDescription: String? {
+      switch self {
+      case .noBrowser: return "No Chrome, Brave, Edge, Arc or Vivaldi profile was found. Open your browser once, then try again."
+      }
+    }
+  }
+
+  static func findAppleHelper() -> String? {
+    let dirs = ["/Library/Google/Chrome/NativeMessagingHosts",
+                home.path + "/Library/Application Support/Google/Chrome/NativeMessagingHosts",
+                "/Library/Application Support/Chromium/NativeMessagingHosts",
+                "/Library/Microsoft/Edge/NativeMessagingHosts"]
+    var candidates: [String] = []
+    for dir in dirs {
+      let m = dir + "/com.apple.passwordmanager.json"
+      guard let data = FileManager.default.contents(atPath: m),
+            let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+            var p = obj["path"] as? String else { continue }
+      if !p.hasPrefix("/") { p = dir + "/" + p }
+      candidates.append(p)
+    }
+    let app = "/System/Library/CoreServices/PasswordManagerBrowserExtensionHelper.app/Contents/MacOS/PasswordManagerBrowserExtensionHelper"
+    candidates += ["/System/Cryptexes/App" + app, app]
+    return candidates.first { FileManager.default.isExecutableFile(atPath: $0) }
+  }
+
+  static func writeHost(name: String, description: String, path: String, into dir: URL) throws {
+    let obj: [String: Any] = [
+      "name": name, "description": description, "path": path, "type": "stdio",
+      "allowed_origins": extensionIDs.map { "chrome-extension://\($0)/" },
+    ]
+    let data = try JSONSerialization.data(withJSONObject: obj, options: [.prettyPrinted, .withoutEscapingSlashes])
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    try data.write(to: dir.appendingPathComponent("\(name).json"), options: .atomic)
+  }
+
+  @discardableResult
+  static func run(_ tool: String, _ args: [String]) -> Int32 {
+    let p = Process()
+    p.executableURL = URL(fileURLWithPath: tool)
+    p.arguments = args
+    p.standardOutput = FileHandle.nullDevice
+    p.standardError = FileHandle.nullDevice
+    do { try p.run(); p.waitUntilExit(); return p.terminationStatus } catch { return -1 }
+  }
+
+  static func install() throws -> Outcome {
+    let fm = FileManager.default
+    var out = Outcome()
+
+    // 1. Put the app somewhere stable. Keep an identical installed copy as it is, so an existing
+    //    Accessibility grant still applies; a different build gets a fresh grant.
+    let source = Bundle.main.bundleURL.resolvingSymlinksInPath().standardizedFileURL
+    let dest = installedApp.standardizedFileURL
+    let exe = "Contents/MacOS/PassbridgeCodeHelper"
+    let same = source == dest || fm.contentsEqual(atPath: source.appendingPathComponent(exe).path,
+                                                  andPath: dest.appendingPathComponent(exe).path)
+    run("/bin/launchctl", ["bootout", "gui/\(getuid())/\(label)"])
+    if !same {
+      try fm.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
+      if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
+      try fm.copyItem(at: source, to: dest)
+      run("/usr/bin/xattr", ["-dr", "com.apple.quarantine", dest.path])
+      run("/usr/bin/tccutil", ["reset", "Accessibility", label])
+      out.reinstalled = true
+    }
+
+    // 2 + 3. Register both native hosts in every browser profile folder that exists.
+    out.appleHelper = findAppleHelper()
+    let hostBinary = dest.appendingPathComponent("Contents/MacOS/passbridge-code-host").path
+    for b in browsers {
+      let dir = home.appendingPathComponent("Library/Application Support/\(b.folder)", isDirectory: true)
+      var isDir: ObjCBool = false
+      guard fm.fileExists(atPath: dir.path, isDirectory: &isDir), isDir.boolValue else { continue }
+      let hosts = dir.appendingPathComponent("NativeMessagingHosts", isDirectory: true)
+      if let apple = out.appleHelper {
+        try writeHost(name: "dev.passbridge.helper", description: "Apple password helper, registered for Passbridge", path: apple, into: hosts)
+      }
+      try writeHost(name: "dev.passbridge.code", description: "Passbridge Code Helper", path: hostBinary, into: hosts)
+      out.browsers.append(b.name)
+    }
+    if out.browsers.isEmpty { throw SetupError.noBrowser }
+
+    // Start the agent now and at every login.
+    let plist: [String: Any] = [
+      "Label": label,
+      "ProgramArguments": [dest.appendingPathComponent(exe).path, "--agent"],
+      "RunAtLoad": true, "KeepAlive": true, "ProcessType": "Background",
+      "StandardErrorPath": "/tmp/passbridge-codehelper.log",
+    ]
+    try fm.createDirectory(at: plistURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0).write(to: plistURL, options: .atomic)
+    run("/bin/launchctl", ["bootstrap", "gui/\(getuid())", plistURL.path])
+    return out
+  }
+
+  static var isInstalled: Bool { FileManager.default.fileExists(atPath: installedApp.path) }
+
+  /// Removes everything install() (or mac/install.sh / scripts/install-macos.sh) added: both native
+  /// host registrations in every browser, the login item, the socket folder, the Accessibility
+  /// entry and the installed app. Stops the agent last (which ends this process if it is the agent).
+  static func uninstall() {
+    let fm = FileManager.default
+    for b in browsers {
+      let hosts = home.appendingPathComponent("Library/Application Support/\(b.folder)/NativeMessagingHosts", isDirectory: true)
+      for name in ["dev.passbridge.helper", "dev.passbridge.code"] {
+        try? fm.removeItem(at: hosts.appendingPathComponent("\(name).json"))
+      }
+    }
+    try? fm.removeItem(at: plistURL)
+    try? fm.removeItem(at: home.appendingPathComponent("Library/Application Support/Passbridge", isDirectory: true))
+    run("/usr/bin/tccutil", ["reset", "Accessibility", label])
+    try? fm.removeItem(at: installedApp)
+    run("/bin/launchctl", ["bootout", "gui/\(getuid())/\(label)"])
+  }
+
+  /// Asks the running agent whether it has Accessibility access (same socket the host uses;
+  /// it rejects us as a peer, but "unauthorized" still proves it's running).
+  static func agentRunning() -> Bool {
+    let path = home.appendingPathComponent("Library/Application Support/Passbridge/agent.sock").path
+    let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+    guard fd >= 0 else { return false }
+    defer { close(fd) }
+    var addr = sockaddr_un()
+    addr.sun_family = sa_family_t(AF_UNIX)
+    withUnsafeMutablePointer(to: &addr.sun_path) { ptr in
+      ptr.withMemoryRebound(to: CChar.self, capacity: path.utf8.count + 1) { strcpy($0, path) }
+    }
+    return withUnsafePointer(to: &addr) {
+      $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { connect(fd, $0, socklen_t(MemoryLayout<sockaddr_un>.size)) }
+    } == 0
+  }
+}

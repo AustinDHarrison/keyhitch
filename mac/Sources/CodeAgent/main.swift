@@ -89,6 +89,12 @@ func handle(_ fd: Int32) {
     let timeout = ((req["timeoutMs"] as? NSNumber)?.doubleValue ?? 30000) / 1000
     if let code = CodeReader.waitForCode(timeout: timeout) { reply(fd, ["code": code]) }
     else { reply(fd, ["error": "timeout"]) }
+  case "openPasswords":
+    // The popup's "Edit in Passwords" button. Opens Apple's app; types the site name into its
+    // search when Accessibility is on.
+    if let opened = PasswordsOpener.open(query: req["query"] as? String) {
+      reply(fd, ["ok": true, "opened": opened, "search": opened == "app" && CodeReader.trusted])
+    } else { reply(fd, ["error": "couldn't open Passwords"]) }
   case "uninstall":
     // Asked for by the Uninstall button in Passbridge's settings (only Passbridge's own host gets here).
     reply(fd, ["ok": true])

@@ -135,6 +135,7 @@ async function showList() {
           c ? inlineCode(c) : null, l.sites.join(", ") || host())),
       h("div", { class: "acts" },
         c ? h("button", { class: "icon-btn", title: "Copy code (⌘⇧O)", onclick: (e) => { e.stopPropagation(); copyCode(c); } }, icon("shield", 15)) : null,
+        h("button", { class: "icon-btn", title: "Edit in Apple's Passwords app", onclick: (e) => { e.stopPropagation(); openInPasswords(l); } }, icon("edit", 15)),
         h("button", { class: "icon-btn", title: "Copy username (⌘⇧C)", onclick: (e) => { e.stopPropagation(); copyLogin(l, "username"); } }, icon("user", 15)),
         h("button", { class: "icon-btn", title: "Copy password (⌘C)", onclick: (e) => { e.stopPropagation(); copyLogin(l, "password"); } }, icon("copy", 15)),
         canFill() ? h("button", { class: "btn primary", title: "Fill (↵)", onclick: (e) => { e.stopPropagation(); fill(l); } }, "Fill") : null));
@@ -216,6 +217,16 @@ async function showList() {
     r.classList.toggle("sel", i === sel);
     if (scroll && i === sel) r.scrollIntoView({ block: "nearest" });
   });
+
+  const openInPasswords = async (l) => {
+    const hostname = l.sites[0] ?? host();
+    const res = await rpc("openInPasswords", { hostname }).catch((e) => ({ error: e.message }));
+    if (res.error === "no-helper") return toast("Editing needs the Passbridge Helper Mac app", false);
+    if (res.error === "old-helper") return toast("Update Passbridge Helper to edit from here", false);
+    if (res.error) return toast(res.error, false);
+    if (res.search) { window.close(); return; }
+    toast(res.opened === "settings" ? `Opened Passwords settings. Search for ${hostname}` : `Opened Passwords. Search for ${hostname}`);
+  };
 
   const copyLogin = async (l, field) => {
     try {

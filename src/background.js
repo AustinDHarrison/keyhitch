@@ -532,6 +532,18 @@ const handlers = {
     try { return await chrome.runtime.sendNativeMessage(CODE_HOST, { op: "uninstall" }); }
     catch (e) { return { error: e.message }; }
   },
+  // "Edit in Passwords" in the popup. Apple's app has no link to one entry, so the Mac helper
+  // opens it and types the site into its search. Popup only.
+  async openInPasswords({ hostname }, sender) {
+    if (sender.tab || !sender.url?.startsWith(`${EXT_ORIGIN}src/popup/`)) throw new Error("Not allowed here");
+    const query = /^[a-z0-9.-]{1,253}$/i.test(hostname ?? "") ? hostname.toLowerCase() : undefined;
+    let res;
+    try { res = await chrome.runtime.sendNativeMessage(CODE_HOST, { op: "openPasswords", query }); }
+    catch { return { error: "no-helper" }; }
+    if (res?.error === "unknown op") return { error: "old-helper" };
+    if (res?.error === "agent-not-running") return { error: "no-helper" };
+    return res ?? { error: "no-helper" };
+  },
   async restoreChromeSettings(_msg, sender) {
     if (!fromSettingsPage(sender)) throw new Error("Not allowed here");
     await chrome.storage.sync.set({ replaceChromePasswords: false, hideChromeMenu: false, hideChromeAddresses: "off" });

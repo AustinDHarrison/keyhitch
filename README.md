@@ -206,6 +206,8 @@ binary. As a fallback, the extension also tries `com.apple.passwordmanager`.
   Change button that opens the site's change-password page. A password is checked when Passbridge
   fills, copies or saves it, or when you press "Check this site". No passwords are stored; the
   breach check sends only a 5-character hash prefix to Have I Been Pwned.
+- **Editing a login:** the pencil on a login in the popup opens Apple's Passwords app. With the
+  Passbridge Helper installed and Accessibility allowed, it also types the site into the app's search.
 - **Clipboard clearing:** a copied password or code is cleared after 1 minute (30 s–2 min or
   never in Settings), but only if it's still what's on the clipboard.
 - **Autofill safety:** fills only on https (or localhost), only into frames whose hostname
@@ -237,7 +239,7 @@ test/                    offline tests against a mock helper (node test/session.
 
 ## Left to Apple and Chrome
 
-Editing or deleting saved logins happens in Apple's Passwords app. Creating passkeys is left to
+Editing or deleting saved logins happens in Apple's Passwords app (the pencil in the popup opens it). Creating passkeys is left to
 Chrome and Apple, which already handle it well.
 
 ## Licence

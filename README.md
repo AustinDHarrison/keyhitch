@@ -13,56 +13,63 @@
 </p>
 
 <p align="center">
-  <b>Passbridge</b> is an unofficial Chrome extension for the passwords in your iCloud Keychain.<br>
-  It talks to the same password helper on your Mac that Apple's own extension uses, with a faster,<br>
-  keyboard-first interface and far fewer 6-digit codes.
+  Passbridge fills the logins and codes already in Apple Passwords, right in Chrome.<br>
+  Nothing is copied. No account, no tracking. Not made by Apple.
 </p>
 
 <p align="center">
-  <a href="https://usepassbridge.com">Website</a> &nbsp;&middot;&nbsp;
+  <a href="https://usepassbridge.com"><b>usepassbridge.com</b></a> &nbsp;&middot;&nbsp;
   <a href="#install">Install</a> &nbsp;&middot;&nbsp;
-  <a href="#features">Features</a> &nbsp;&middot;&nbsp;
   <a href="PRIVACY.md">Privacy</a> &nbsp;&middot;&nbsp;
-  <a href="#licence">Licence</a>
+  <a href="https://usepassbridge.com/donate">Donate</a>
 </p>
 
 <br>
 
-<table>
-  <tr>
-    <td width="50%" valign="middle">
-      <h3>Fills logins as you click</h3>
-      <p>Click into a sign-in field and your saved logins drop down under it. Pick one with the mouse or with the arrow keys and Enter. The list runs in an isolated extension frame, so the page can't read your usernames.</p>
-      <p>Verification codes, new strong passwords and passkeys appear in the same list.</p>
-    </td>
-    <td width="50%">
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/images/demo-dark.gif">
-        <img src="docs/images/demo-light.gif" alt="A sign-in form: the email field is clicked, the Passbridge list of logins appears under it, and the email and password fill in" width="100%">
-      </picture>
-    </td>
-  </tr>
-</table>
+## Click a field, pick a login
 
-## Features
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/demo-dark.gif">
+    <img src="docs/images/demo-light.gif" alt="A sign-in form: the email field is clicked, the Passbridge list of logins appears under it, and the email and password fill in" width="640">
+  </picture>
+</p>
 
-- Press <kbd>⌘</kbd><kbd>⇧</kbd><kbd>L</kbd> and the popup opens with search ready. <kbd>↵</kbd> fills, <kbd>⌘</kbd><kbd>C</kbd> copies the password, <kbd>⌘</kbd><kbd>⇧</kbd><kbd>O</kbd> fills the code.
-- Verification codes saved in Apple Passwords show inside the login they belong to, with a live countdown. They fill split six-box inputs too.
-- New and changed passwords are offered for saving to Apple Passwords, and sign-up forms get a strong password in Apple's style.
-- Leaked, reused and weak passwords get a quiet note. The leak check sends only the first 5 characters of a hashed password, never the password.
-- You type the 6-digit pairing code about once per Chrome session, and the optional Code Helper Mac app can type it for you.
-- Chrome's own "Save password?" offer and password list stay out of the way on login pages, and come back when you remove Passbridge.
+Your logins for the site drop down under the field. Pick one with the mouse, or with the arrow keys and Enter.
+The list runs in its own extension frame, so the page can't read your usernames. Codes, new strong passwords
+and passkeys appear in the same list.
 
-<table>
-  <tr>
-    <td width="50%"><img src="docs/images/setup.png" alt="Setup, step 1: the connection chain at the top and a sample sign-in with the login list"><br><sub><b>Setup.</b> One page that shows only the current step and moves on by itself.</sub></td>
-    <td width="50%"><img src="docs/images/health.png" alt="Password checks in the popup: a reused password with a Change password button"><br><sub><b>Password checks.</b> Each one has a Change password button that opens the site.</sub></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/images/settings.png" alt="Settings: two columns of short labelled switches with an index on the left"><br><sub><b>Settings.</b> Short labels, two columns, and an index to jump around.</sub></td>
-    <td width="50%"><a href="https://usepassbridge.com/donate"><b>Donate</b></a><br><sub>Passbridge is free. If it saves you time, you can chip in.</sub></td>
-  </tr>
-</table>
+## The popup
+
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/popup-dark.png">
+    <img src="docs/images/popup-light.png" alt="The Passbridge popup: the login for example.com at the top with Fill login, Copy password and Fill code, and Password checks showing a reused password with a Change password button" width="100%">
+  </picture>
+
+Press <kbd>⌘</kbd><kbd>⇧</kbd><kbd>L</kbd> on any page. The login you used last on the site is at the top, ready to fill.
+<kbd>↵</kbd> fills it, <kbd>⌘</kbd><kbd>C</kbd> copies the password and <kbd>⌘</kbd><kbd>⇧</kbd><kbd>O</kbd> fills the code.
+Leaked, reused and weak passwords get a quiet note in the status bar, and each one has a Change password button.
+
+## Set up once
+
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/setup-dark.png">
+    <img src="docs/images/setup-light.png" alt="Setup, step 1: the connection chain from Chrome to iCloud Keychain, and a sample sign-in with the login list" width="100%">
+  </picture>
+
+Setup is one page. It shows the chain from Chrome to your Mac, only the step you're on, and moves on by itself.
+You type the 6-digit pairing code about once per Chrome session, and the optional Passbridge Helper Mac app
+can type it for you.
+
+## Settings
+
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-dark.png">
+    <img src="docs/images/settings-light.png" alt="Settings: short labelled switches in two columns, with an index on the left and the connection status at the top" width="100%">
+  </picture>
+
+Short labels in two columns, with an index to jump around. New and changed passwords are offered for saving to
+Apple Passwords, and Chrome's own "Save password?" prompt stays out of the way until you remove Passbridge.
 
 ## Install
 

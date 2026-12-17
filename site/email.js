@@ -55,32 +55,47 @@ function row(label, value) {
   <td style="padding:12px 0;border-top:1px solid ${C.line};font:500 15px/1.5 ${BODY};color:${C.ink};vertical-align:top;">${value}</td></tr>`;
 }
 
-export function confirmationEmail(site, { name, topicLabel }) {
-  const hi = name ? `Hi ${name.split(/\s+/)[0]},` : "Hi,";
-  const subject = "We got your message · Passbridge";
-  const html = layout(site, {
-    preheader: "Thanks for getting in touch. A real person will reply, usually within a few days.",
-    eyebrow: "Message received", title: "Thanks for getting in touch.",
-    body: p(esc(hi)) +
-      p("Your message reached us, and a real person will read it and reply to this address, usually within a few days.") +
-      `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px;">${row("Topic", esc(topicLabel))}${row("Reply time", "Usually within a few days")}</table>` +
-      p(`If you think of anything else, just reply to this email. Please never send passwords or verification codes.`) +
-      p(`If you didn't use the contact form on usepassbridge.com, you can ignore this email. Nothing else will be sent.`) +
-      `<p style="margin:24px 0 0;font:400 16px/1.6 ${BODY};color:${C.ink};">Thank you,<br>Passbridge</p>`,
-  });
-  const text = `${hi}
-
-Thanks for getting in touch. Your message reached us, and a real person will read it and reply to this address, usually within a few days.
-
-Topic: ${topicLabel}
-
-If you think of anything else, just reply to this email. Please never send passwords or verification codes.
-
-If you didn't use the contact form on usepassbridge.com, you can ignore this email. Nothing else will be sent.
-
-Thank you,
-Passbridge
-${site}/  ·  Privacy policy: ${site}/privacy`;
+// Direction A, "Letter" (approved 2026-12-17): a plain note signed by Austin. No boxes or banners,
+// one small reference line at the bottom. Barely uses the display font, so it looks the same in Gmail.
+export function confirmationEmail(site, { name, topicLabel, when = new Date() }) {
+  const first = name ? name.split(/\s+/)[0] : "";
+  const hi = first ? `Hi ${first},` : "Hi,";
+  const about = { "Help with setup": "about setup", "Bug report": "about a bug", "Privacy or data request": "about your data",
+    "Donation or refund": "about a donation", "Something else": "" }[topicLabel] ?? "";
+  const received = when.toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const lines = [
+    `Thanks for writing in. Your message${about ? " " + about : ""} has arrived, and I'll read it myself and reply here, usually within a few days.`,
+    "If you remember anything else, just reply to this email. Please don't send passwords or verification codes, even to me.",
+  ];
+  const ignore = "If you didn't use the form on usepassbridge.com, ignore this. Nothing else will be sent.";
+  const subject = "Got your message · Passbridge";
+  const para = (t, color = C.ink) => `<p style="margin:0 0 18px;font:400 16px/1.65 ${BODY};color:${color};">${esc(t)}</p>`;
+  const html = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light">
+<title>${esc(subject)}</title>
+<style>
+@font-face { font-family: 'IBM Plex Sans'; src: url('${site}/fonts/plex-sans.woff2') format('woff2'); font-weight: 100 700; }
+@font-face { font-family: 'IBM Plex Mono'; src: url('${site}/fonts/plex-mono-500.woff2') format('woff2'); font-weight: 500; }
+@media (max-width: 600px) { .pad { padding: 40px 24px !important; } }
+</style></head>
+<body style="margin:0;padding:0;background:${C.paper};">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Your message has arrived. I'll reply here, usually within a few days.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${C.paper};">
+<tr><td align="left" class="pad" style="padding:56px 64px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:512px;">
+    <tr><td style="padding:0 0 44px;"><a href="${site}/" style="text-decoration:none;"><img src="${site}/img/email-logo.png" width="104" height="17" alt="Passbridge" style="display:block;border:0;"></a></td></tr>
+    <tr><td>
+      ${para(hi)}${lines.map((l) => para(l)).join("")}${para(ignore, C.ink2)}
+      <p style="margin:28px 0 0;font:400 16px/1.65 ${BODY};color:${C.ink};">Austin<br><span style="color:${C.ink2};">Passbridge</span></p>
+    </td></tr>
+    <tr><td style="padding:52px 0 0;">
+      <p style="margin:0;padding-top:14px;border-top:1px solid ${C.line};font:500 12px/1.7 ${MONO};color:${C.ink2};">${esc(topicLabel)} &nbsp;·&nbsp; Received ${esc(received)} &nbsp;·&nbsp; <a href="${site}/privacy" style="color:${C.ink2};">Privacy</a></p>
+    </td></tr>
+  </table>
+</td></tr></table>
+</body></html>`;
+  const text = `${hi}\n\n${lines.join("\n\n")}\n\n${ignore}\n\nAustin\nPassbridge\n\n--\n${topicLabel} · Received ${received} · ${site}/privacy`;
   return { subject, html, text };
 }
 

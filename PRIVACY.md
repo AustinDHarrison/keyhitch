@@ -39,6 +39,10 @@ for at most 60 seconds), enters it for you and presses the dialog's Done button.
 step where you approve a pairing by reading the code yourself. The code is kept in memory only
 long enough to pass it on and is never stored, logged or sent anywhere else.
 
+**Edit in Passwords (optional, Mac).** When you press the edit button on a login in the popup, the
+Code Helper opens Apple's Passwords app and, using the same Accessibility permission, types that
+site's name into the app's search field. It types nothing else and reads nothing from the app.
+
 ## Disclaimer
 
 Passbridge is an independent, unofficial project, not made, endorsed or supported by Apple. Apple,

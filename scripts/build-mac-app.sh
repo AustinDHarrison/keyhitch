@@ -21,12 +21,12 @@ cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp "$BIN/CodeAgent" "$APP/Contents/MacOS/PassbridgeCodeHelper"
 cp "$BIN/CodeHost" "$APP/Contents/MacOS/passbridge-code-host"
 
-# Icon from the extension's 128 px icon.
+# Icon from the 512 px brand icon (docs/brand), so large sizes stay sharp.
 ICONSET="$OUT/AppIcon.iconset"
 rm -rf "$ICONSET"; mkdir -p "$ICONSET"
 for s in 16 32 128 256 512; do
-  sips -z $s $s "$ROOT/icons/128.png" --out "$ICONSET/icon_${s}x${s}.png" >/dev/null
-  sips -z $((s*2)) $((s*2)) "$ROOT/icons/128.png" --out "$ICONSET/icon_${s}x${s}@2x.png" >/dev/null
+  sips -z $s $s "$ROOT/docs/brand/passbridge-icon-512.png" --out "$ICONSET/icon_${s}x${s}.png" >/dev/null
+  sips -z $((s*2)) $((s*2)) "$ROOT/docs/brand/passbridge-icon-512.png" --out "$ICONSET/icon_${s}x${s}@2x.png" >/dev/null
 done
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
 rm -rf "$ICONSET"

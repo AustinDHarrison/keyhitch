@@ -1,5 +1,6 @@
-// The window people see when they open the downloaded app. Same look as the extension's
-// welcome page: plain type, one accent colour, a short list that ticks itself off.
+// The window people see when they open the downloaded app. Same "Circuit" design as the extension's
+// setup page (docs/DESIGN.md): a connection chain at the top, only the current task below it,
+// ink and paper with one signal colour. Motion is opacity and transform only, no springs.
 
 import AppKit
 import SwiftUI
@@ -7,18 +8,27 @@ import SwiftUI
 @MainActor
 final class SetupModel: ObservableObject {
   enum Step: Int, CaseIterable { case connect, codeHelper, accessibility }
-  enum State: Equatable { case waiting, working, done, failed(String), skipped(String) }
+  enum State: Equatable { case waiting, working, done, failed(String), skipped }
 
   @Published var states: [Step: State] = [.connect: .waiting, .codeHelper: .waiting, .accessibility: .waiting]
   @Published var browsers: [String] = []
   @Published var finished = false
+  @Published var removed = false
   private var timer: Timer?
+
+  /// The one task the window shows right now.
+  var current: Step? {
+    Step.allCases.first { step in
+      let s = states[step] ?? .waiting
+      return s != .done && s != .skipped
+    }
+  }
 
   func start() {
     states[.connect] = .working
     Task.detached(priority: .userInitiated) {
       let result = Result { try Setup.install() }
-      try? await Task.sleep(nanoseconds: 450_000_000) // long enough to read, short enough not to wait
+      try? await Task.sleep(nanoseconds: 450_000_000) // long enough to see, short enough not to wait
       await MainActor.run { self.apply(result) }
     }
   }
@@ -27,19 +37,20 @@ final class SetupModel: ObservableObject {
     switch result {
     case .failure(let e):
       states[.connect] = .failed(e.localizedDescription)
-      states[.codeHelper] = .waiting
     case .success(let out):
       browsers = out.browsers
-      states[.connect] = out.appleHelper == nil
-        ? .failed("Apple's password helper wasn't found. It needs macOS 14 or later with iCloud Keychain on.")
-        : .done
-      step(after: 0.35) { self.states[.codeHelper] = .done }
-      step(after: 0.7) { self.states[.accessibility] = CodeReader.trusted ? .done : .working; self.watchAccessibility() }
+      guard out.appleHelper != nil else {
+        states[.connect] = .failed("It needs macOS 14 or later, with iCloud Keychain turned on in System Settings › Apple Account › iCloud.")
+        return
+      }
+      move { self.states[.connect] = .done; self.states[.codeHelper] = .working }
+      move(after: 0.4) { self.states[.codeHelper] = .done; self.states[.accessibility] = .working }
+      move(after: 0.6) { self.watchAccessibility() }
     }
   }
 
-  private func step(after s: Double, _ f: @escaping () -> Void) {
-    DispatchQueue.main.asyncAfter(deadline: .now() + s) { withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) { f() } }
+  private func move(after s: Double = 0, _ f: @escaping () -> Void) {
+    DispatchQueue.main.asyncAfter(deadline: .now() + s) { withAnimation(.easeOut(duration: 0.25)) { f() } }
   }
 
   /// The grant belongs to this app's identity, so this process can see when it's switched on.
@@ -57,18 +68,24 @@ final class SetupModel: ObservableObject {
   private func complete() {
     // Restart the agent so it picks up the new permission.
     Setup.run("/bin/launchctl", ["kickstart", "-k", "gui/\(getuid())/\(Setup.label)"])
-    withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) {
+    withAnimation(.easeOut(duration: 0.25)) {
       states[.accessibility] = .done
       finished = true
     }
   }
 
-  @Published var removed = false
+  func skipAccessibility() {
+    timer?.invalidate()
+    withAnimation(.easeOut(duration: 0.25)) {
+      states[.accessibility] = .skipped
+      finished = true
+    }
+  }
 
   func confirmUninstall() {
     let alert = NSAlert()
     alert.messageText = "Uninstall Passbridge Helper?"
-    alert.informativeText = "This removes the Code Helper, its login item and Accessibility entry, and Passbridge's connection to Apple's password helper in every browser. Your passwords in iCloud Keychain aren't touched. To remove the Chrome extension, use its Settings › Uninstall."
+    alert.informativeText = "This removes the Code Helper, its login item and its Accessibility entry, and Passbridge's connection to Apple's password helper in every browser. Your passwords in Apple Passwords aren't touched. To remove the Chrome extension, use its Settings › Uninstall."
     alert.addButton(withTitle: "Uninstall")
     alert.addButton(withTitle: "Cancel")
     alert.buttons.first?.hasDestructiveAction = true
@@ -76,7 +93,7 @@ final class SetupModel: ObservableObject {
     timer?.invalidate()
     Task.detached {
       Setup.uninstall()
-      await MainActor.run { withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) { self.removed = true } }
+      await MainActor.run { withAnimation(.easeOut(duration: 0.25)) { self.removed = true } }
     }
   }
 
@@ -86,6 +103,56 @@ final class SetupModel: ObservableObject {
   }
 }
 
+// MARK: - Tokens (mirror src/ui/base.css)
+
+private extension Color {
+  init(light: UInt32, dark: UInt32, alpha: CGFloat = 1) {
+    self.init(nsColor: NSColor(name: nil) { appearance in
+      let hex = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light
+      return NSColor(srgbRed: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
+                     blue: CGFloat(hex & 0xFF) / 255, alpha: alpha)
+    })
+  }
+}
+
+private enum PB {
+  static let bg = Color(light: 0xF4F3EE, dark: 0x0D0E0B)
+  static let surface = Color(light: 0xFBFAF7, dark: 0x161713)
+  static let fg = Color(light: 0x12130F, dark: 0xECEDE6)
+  static let fg2 = Color(light: 0x585B51, dark: 0xA3A69B)
+  static let line = Color(light: 0x12130F, dark: 0xECEDE6, alpha: 0.12)
+  static let line2 = Color(light: 0x12130F, dark: 0xECEDE6, alpha: 0.22)
+  static let accent = Color(light: 0xD7F55B, dark: 0xD7F55B)
+  static let onAccent = Color(light: 0x12130F, dark: 0x0D0E0B)
+  static let accentInk = Color(light: 0x4A5A00, dark: 0xD7F55B)
+  static let ok = Color(light: 0x18784B, dark: 0x45C68A)
+  static let warn = Color(light: 0x99600A, dark: 0xE8A33D)
+  static let danger = Color(light: 0xBF2D2D, dark: 0xF0605D)
+
+  static func display(_ size: CGFloat) -> Font { .system(size: size, weight: .bold).width(.expanded) }
+  static func mono(_ size: CGFloat) -> Font { .system(size: size, weight: .medium, design: .monospaced) }
+}
+
+/// The Passbridge mark: a block with a bridge arch cut out (24-unit grid, same path as the extension).
+private struct ArchMark: Shape {
+  func path(in r: CGRect) -> Path {
+    let s = min(r.width, r.height) / 24
+    var p = Path()
+    p.move(to: CGPoint(x: 2 * s, y: 5 * s))
+    p.addLine(to: CGPoint(x: 22 * s, y: 5 * s))
+    p.addLine(to: CGPoint(x: 22 * s, y: 20 * s))
+    p.addLine(to: CGPoint(x: 16.5 * s, y: 20 * s))
+    p.addLine(to: CGPoint(x: 16.5 * s, y: 16.5 * s))
+    p.addArc(center: CGPoint(x: 12 * s, y: 16.5 * s), radius: 4.5 * s, startAngle: .degrees(0), endAngle: .degrees(180), clockwise: true)
+    p.addLine(to: CGPoint(x: 7.5 * s, y: 20 * s))
+    p.addLine(to: CGPoint(x: 2 * s, y: 20 * s))
+    p.closeSubpath()
+    return p
+  }
+}
+
+// MARK: - View
+
 struct SetupView: View {
   @StateObject var model = SetupModel()
   @Environment(\.accessibilityReduceMotion) var reduceMotion
@@ -93,117 +160,200 @@ struct SetupView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      RoundedRectangle(cornerRadius: 11, style: .continuous)
-        .fill(Color.accentColor)
-        .frame(width: 44, height: 44)
-        .overlay(Image(systemName: "key.horizontal.fill").font(.system(size: 20, weight: .semibold)).foregroundStyle(.white))
-        .padding(.bottom, 22)
-
-      Text(model.removed ? "Passbridge Helper is removed." : model.finished ? "You're set." : "Setting up Passbridge")
-        .font(.system(size: 28, weight: .bold))
-        .tracking(-0.6)
-        .contentTransition(.opacity)
-      Text(model.removed
-           ? "Everything this app added is gone. You can move this app to the Bin. To remove the extension too, open Passbridge's Settings in Chrome and choose Uninstall."
-           : model.finished
-           ? "Go back to Chrome. Passbridge will fill the pairing code for you from now on."
-           : "This connects Passbridge to the passwords on this Mac. Nothing leaves your Mac.")
-        .font(.system(size: 14))
-        .foregroundStyle(.secondary)
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(.top, 8)
-        .padding(.bottom, 26)
-
-      if !model.removed {
-      VStack(spacing: 0) {
-        row(.connect, title: "Connect to Apple's password helper",
-            detail: model.browsers.isEmpty ? "So Passbridge can read your iCloud Keychain." : "Done for \(model.browsers.joined(separator: ", ")).")
-        Divider()
-        row(.codeHelper, title: "Install the Code Helper", detail: "Fills the 6-digit pairing code so you don't have to type it.")
-        Divider()
-        row(.accessibility, title: "Allow Accessibility",
-            detail: "Lets the Code Helper read the code off Apple's dialog. Turn on Passbridge Code Helper in the list.") {
-          if model.states[.accessibility] == .working {
-            Button("Open Settings") { model.openAccessibility() }.controlSize(.large)
-          }
-        }
-      }
-      .padding(.horizontal, 16)
-      .background(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(.quaternary))
-      .transition(.opacity)
-      }
-
-      Spacer(minLength: 24)
-      HStack {
-        if model.removed {
-          Text("Unofficial. Not affiliated with Apple.").font(.system(size: 11.5)).foregroundStyle(.tertiary)
-        } else {
-          Button("Uninstall…") { model.confirmUninstall() }
-            .buttonStyle(.link)
-            .foregroundStyle(.secondary)
-            .font(.system(size: 12.5))
-        }
-        Spacer()
-        Button(model.finished || model.removed ? "Done" : "Close") { NSApp.terminate(nil) }
-          .keyboardShortcut(model.finished || model.removed ? .defaultAction : .cancelAction)
-          .controlSize(.large)
-      }
+      header
+      chain.padding(.top, 28)
+      task
+        .padding(.top, 36)
+        .id(taskKey) // a new task fades in rather than morphing
+        .transition(.opacity.combined(with: .offset(y: reduceMotion ? 0 : 6)))
+      Spacer(minLength: 20)
+      footer
     }
-    .padding(36)
-    .frame(width: 520, height: 520, alignment: .topLeading)
+    .padding(.horizontal, 36)
+    .padding(.top, 30)
+    .padding(.bottom, 24)
+    .frame(width: 600, height: 470, alignment: .topLeading)
+    .background(PB.bg)
+    .foregroundStyle(PB.fg)
     .opacity(appeared ? 1 : 0)
-    .offset(y: appeared || reduceMotion ? 0 : 10)
     .onAppear {
-      withAnimation(reduceMotion ? nil : .easeOut(duration: 0.5)) { appeared = true }
+      withAnimation(reduceMotion ? nil : .easeOut(duration: 0.3)) { appeared = true }
       model.start()
     }
   }
 
-  @ViewBuilder
-  func row<Accessory: View>(_ step: SetupModel.Step, title: String, detail: String,
-                            @ViewBuilder accessory: () -> Accessory = { EmptyView() }) -> some View {
-    let state = model.states[step] ?? .waiting
-    HStack(alignment: .top, spacing: 12) {
-      StepMark(state: state).padding(.top, 1)
-      VStack(alignment: .leading, spacing: 3) {
-        Text(title).font(.system(size: 14, weight: .medium))
-        Text(failure(state) ?? detail)
-          .font(.system(size: 12.5))
-          .foregroundStyle(failure(state) == nil ? Color.secondary : Color.red)
-          .fixedSize(horizontal: false, vertical: true)
-      }
-      Spacer(minLength: 8)
-      accessory()
+  private var header: some View {
+    HStack(spacing: 10) {
+      ArchMark().fill(PB.accentInk).frame(width: 20, height: 20)
+      Text("Passbridge Helper").font(.system(size: 14, weight: .bold).width(.expanded))
+      Spacer()
+      Text(model.removed ? "REMOVED" : model.finished ? "DONE" : "SETUP").font(PB.mono(10.5)).tracking(1.2).foregroundStyle(PB.fg2)
     }
-    .padding(.vertical, 14)
-    .opacity(state == .waiting ? 0.45 : 1)
   }
 
-  func failure(_ s: SetupModel.State) -> String? {
-    if case .failed(let m) = s { return m }
+  // Apple helper — Code Helper — Accessibility, lit as each one finishes.
+  private var chain: some View {
+    HStack(spacing: 0) {
+      node(.connect, "Apple helper")
+      wire(lit: isDone(.connect))
+      node(.codeHelper, "Code Helper")
+      wire(lit: isDone(.codeHelper))
+      node(.accessibility, "Accessibility")
+    }
+    .opacity(model.removed ? 0.35 : 1)
+  }
+
+  private func node(_ step: SetupModel.Step, _ name: String) -> some View {
+    let state = model.states[step] ?? .waiting
+    let isCurrent = model.current == step && !model.removed
+    return VStack(alignment: .leading, spacing: 6) {
+      Text(name)
+        .font(.system(size: 12.5, weight: .medium))
+        .padding(.horizontal, 12).frame(height: 32)
+        .foregroundStyle(isCurrent ? PB.bg : PB.fg)
+        .background(RoundedRectangle(cornerRadius: 4).fill(isCurrent ? PB.fg : Color.clear))
+        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(isCurrent ? Color.clear : (state == .waiting ? PB.line2 : PB.fg), lineWidth: 1))
+      Text(status(state))
+        .font(PB.mono(10.5))
+        .foregroundStyle(statusColor(state))
+    }
+    .fixedSize()
+  }
+
+  private func wire(lit: Bool) -> some View {
+    ZStack(alignment: .leading) {
+      Rectangle().fill(PB.line2).frame(height: 1)
+      Rectangle().fill(PB.accentInk).frame(height: 1.5)
+        .scaleEffect(x: lit ? 1 : 0, anchor: .leading)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.45), value: lit)
+    }
+    .frame(minWidth: 24, maxWidth: .infinity)
+    .padding(.horizontal, 8)
+    .offset(y: -10) // line up with the node boxes, not their captions
+  }
+
+  private var taskKey: String {
+    model.removed ? "removed" : model.finished ? "finished" : "\(model.current?.rawValue ?? -1)-\(failure(model.states[.connect]) ?? "")"
+  }
+
+  @ViewBuilder private var task: some View {
+    if model.removed {
+      taskText(eyebrow: "Uninstalled", title: "Passbridge Helper is removed.",
+               lead: "Everything this app added is gone. You can move it to the Bin. To remove the extension too, open Passbridge's Settings in Chrome.")
+    } else if model.finished {
+      taskText(eyebrow: model.states[.accessibility] == .skipped ? "Connected" : "Connected and ready",
+               title: "You're set.",
+               lead: model.states[.accessibility] == .skipped
+                 ? "Go back to Chrome. You'll type the pairing code yourself. Open this app again any time to turn on Accessibility."
+                 : "Go back to Chrome. Passbridge enters the pairing code for you from now on.")
+    } else if let msg = failure(model.states[.connect]) {
+      taskText(eyebrow: "Problem", title: "Apple's password helper wasn't found.", lead: msg, tone: PB.danger)
+    } else if model.current == .accessibility {
+      VStack(alignment: .leading, spacing: 0) {
+        taskText(eyebrow: "Optional", title: "Allow Accessibility.",
+                 lead: "Turn on Passbridge Code Helper in the list. It only reads Apple's pairing window, then types the code for you.")
+        HStack(spacing: 14) {
+          Button("Open Settings") { model.openAccessibility() }.buttonStyle(PrimaryButton())
+          Button("Skip for now") { model.skipAccessibility() }.buttonStyle(.plain)
+            .font(.system(size: 13)).foregroundStyle(PB.fg2)
+        }
+        .padding(.top, 22)
+        HStack(spacing: 8) {
+          Circle().fill(PB.warn).frame(width: 6, height: 6)
+          Text("Waiting for the switch. This window moves on by itself.").font(PB.mono(11)).foregroundStyle(PB.fg2)
+        }
+        .padding(.top, 18)
+      }
+    } else {
+      taskText(eyebrow: "Now", title: "Connecting to your Mac.",
+               lead: model.browsers.isEmpty
+                 ? "Passbridge Helper lets Chrome reach the password helper that's already on your Mac. It doesn't read or store your passwords."
+                 : "Connected for \(model.browsers.joined(separator: ", ")).")
+    }
+  }
+
+  private func taskText(eyebrow: String, title: String, lead: String, tone: Color? = nil) -> some View {
+    VStack(alignment: .leading, spacing: 0) {
+      Text(eyebrow.uppercased()).font(PB.mono(10.5)).tracking(1.2).foregroundStyle(tone ?? PB.fg2)
+      Text(title).font(PB.display(30)).tracking(-0.8).padding(.top, 10)
+        .fixedSize(horizontal: false, vertical: true)
+      Text(lead).font(.system(size: 14)).foregroundStyle(PB.fg2).lineSpacing(3)
+        .frame(maxWidth: 430, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.top, 12)
+    }
+  }
+
+  private var footer: some View {
+    HStack(spacing: 16) {
+      if model.removed {
+        Text("Not made by Apple.").font(.system(size: 11.5)).foregroundStyle(PB.fg2)
+      } else {
+        Button("Uninstall…") { model.confirmUninstall() }.buttonStyle(.plain)
+          .font(.system(size: 12.5)).foregroundStyle(PB.fg2)
+      }
+      Spacer()
+      if model.finished || model.removed {
+        Button("Done") { NSApp.terminate(nil) }.buttonStyle(PrimaryButton()).keyboardShortcut(.defaultAction)
+      } else {
+        Button("Close") { NSApp.terminate(nil) }.buttonStyle(QuietButton()).keyboardShortcut(.cancelAction)
+      }
+    }
+    .padding(.top, 16)
+    .overlay(alignment: .top) { Rectangle().fill(PB.line).frame(height: 1) }
+  }
+
+  // MARK: helpers
+
+  private func isDone(_ s: SetupModel.Step) -> Bool { model.states[s] == .done }
+
+  private func status(_ s: SetupModel.State) -> String {
+    switch s {
+    case .waiting: return "waiting"
+    case .working: return "working…"
+    case .done: return "✓ done"
+    case .failed: return "not found"
+    case .skipped: return "skipped"
+    }
+  }
+
+  private func statusColor(_ s: SetupModel.State) -> Color {
+    switch s {
+    case .done: return PB.ok
+    case .failed: return PB.danger
+    case .working: return PB.fg
+    default: return PB.fg2
+    }
+  }
+
+  private func failure(_ s: SetupModel.State?) -> String? {
+    if case .failed(let m)? = s { return m }
     return nil
   }
 }
 
-struct StepMark: View {
-  let state: SetupModel.State
-  var body: some View {
-    ZStack {
-      switch state {
-      case .done:
-        Circle().fill(Color.green.opacity(0.15))
-        Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundStyle(.green)
-          .transition(.scale(scale: 0.4).combined(with: .opacity))
-      case .working:
-        ProgressView().controlSize(.small).scaleEffect(0.8)
-      case .failed:
-        Circle().fill(Color.red.opacity(0.14))
-        Image(systemName: "exclamationmark").font(.system(size: 10, weight: .bold)).foregroundStyle(.red)
-      default:
-        Circle().strokeBorder(.tertiary, lineWidth: 1.5)
-      }
-    }
-    .frame(width: 22, height: 22)
+private struct PrimaryButton: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .font(.system(size: 13.5, weight: .semibold))
+      .foregroundStyle(PB.onAccent)
+      .padding(.horizontal, 16).frame(height: 36)
+      .background(RoundedRectangle(cornerRadius: 6).fill(PB.accent))
+      .scaleEffect(configuration.isPressed ? 0.97 : 1)
+      .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
+  }
+}
+
+private struct QuietButton: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .font(.system(size: 13.5, weight: .medium))
+      .foregroundStyle(PB.fg)
+      .padding(.horizontal, 16).frame(height: 36)
+      .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(PB.line2, lineWidth: 1))
+      .contentShape(Rectangle())
+      .scaleEffect(configuration.isPressed ? 0.97 : 1)
+      .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
   }
 }
 
@@ -211,11 +361,16 @@ enum SetupWindow {
   @MainActor static func run() -> Never {
     let app = NSApplication.shared
     app.setActivationPolicy(.regular)
-    let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 520),
+    let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 470),
                           styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
     window.titlebarAppearsTransparent = true
     window.titleVisibility = .hidden
     window.isMovableByWindowBackground = true
+    window.backgroundColor = NSColor(name: nil) { a in
+      a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        ? NSColor(srgbRed: 0x0D / 255, green: 0x0E / 255, blue: 0x0B / 255, alpha: 1)
+        : NSColor(srgbRed: 0xF4 / 255, green: 0xF3 / 255, blue: 0xEE / 255, alpha: 1)
+    }
     window.contentView = NSHostingView(rootView: SetupView())
     window.center()
     NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { _ in

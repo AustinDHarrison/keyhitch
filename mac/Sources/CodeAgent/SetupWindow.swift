@@ -16,6 +16,10 @@ final class SetupModel: ObservableObject {
   @Published var removed = false
   /// Opened again with this build already set up: show status, don't reinstall.
   @Published var alreadyInstalled = false
+  /// "Check for updates" on the Installed screen (Updater.swift).
+  enum UpdateState: Equatable { case idle, checking, upToDate, available(String), installing(String), done(String), failed(String) }
+  @Published var update: UpdateState = .idle
+  private var release: Updater.Release?
   private var timer: Timer?
 
   /// The one task the window shows right now.
@@ -128,6 +132,47 @@ final class SetupModel: ObservableObject {
     }
   }
 
+  func checkForUpdate() {
+    withAnimation(.easeOut(duration: 0.2)) { update = .checking }
+    Task.detached(priority: .userInitiated) {
+      let result = Result { try Updater.latest() }
+      await MainActor.run {
+        withAnimation(.easeOut(duration: 0.2)) {
+          switch result {
+          case .success(let r?): self.release = r; self.update = .available(r.version)
+          case .success(nil): self.update = .upToDate
+          case .failure(let e): self.update = .failed(e.localizedDescription)
+          }
+        }
+      }
+    }
+  }
+
+  /// Installs the update, restarts the agent, then reopens the new build of this window, which
+  /// picks up at the Accessibility step (an update needs the switch turned on again).
+  func installUpdate() {
+    guard let release else { return }
+    withAnimation(.easeOut(duration: 0.2)) { update = .installing(release.version) }
+    Task.detached(priority: .userInitiated) {
+      let result = Result { try Updater.install(release) }
+      if case .success = result { Updater.restartAgent() }
+      await MainActor.run {
+        withAnimation(.easeOut(duration: 0.2)) {
+          switch result {
+          case .success(let v): self.update = .done(v)
+          case .failure(let e): self.update = .failed(e.localizedDescription)
+          }
+        }
+        guard case .success = result else { return }
+        let reopen = Process()
+        reopen.executableURL = URL(fileURLWithPath: "/bin/sh")
+        reopen.arguments = ["-c", "sleep 1.5; /usr/bin/open -n \"$0\"", Setup.installedApp.path]
+        try? reopen.run()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { NSApp.terminate(nil) }
+      }
+    }
+  }
+
   func openAccessibility() {
     CodeReader.promptForAccess()
     NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
@@ -218,6 +263,7 @@ struct SetupView: View {
       ArchMark().fill(PB.accentInk).frame(width: 20, height: 20)
       Text("Passbridge Helper").font(.system(size: 14, weight: .bold).width(.expanded))
       Spacer()
+      Text("v\(Updater.currentVersion)").font(PB.mono(10.5)).foregroundStyle(PB.fg2)
       Text(model.removed ? "REMOVED" : model.alreadyInstalled && model.finished ? "INSTALLED" : model.finished ? "DONE" : "SETUP").font(PB.mono(10.5)).tracking(1.2).foregroundStyle(PB.fg2)
     }
   }
@@ -275,6 +321,7 @@ struct SetupView: View {
       VStack(alignment: .leading, spacing: 0) {
         taskText(eyebrow: "Installed", title: "All set up.",
                  lead: "Passbridge Helper is already installed and running, so there's nothing to do. Chrome can reach your Mac's passwords, and the pairing code fills itself in.")
+        updateRow.padding(.top, 22)
         Button("Run setup again") { model.repair() }.buttonStyle(.plain)
           .font(.system(size: 13)).foregroundStyle(PB.fg2)
           .padding(.top, 18)
@@ -309,6 +356,37 @@ struct SetupView: View {
                lead: model.browsers.isEmpty
                  ? "Passbridge Helper lets Chrome reach the password helper that's already on your Mac. It doesn't read or store your passwords."
                  : "Connected for \(model.browsers.joined(separator: ", ")).")
+    }
+  }
+
+  /// Version line with Check for updates / Update, on the Installed screen.
+  @ViewBuilder private var updateRow: some View {
+    HStack(spacing: 14) {
+      switch model.update {
+      case .idle:
+        Button("Check for updates") { model.checkForUpdate() }.buttonStyle(QuietButton())
+      case .checking:
+        updateNote("Checking GitHub…", PB.warn)
+      case .upToDate:
+        updateNote("Up to date.", PB.ok)
+      case .available(let v):
+        Button("Update to \(v)") { model.installUpdate() }.buttonStyle(PrimaryButton())
+        Text("Restarts the helper. macOS asks for Accessibility again.").font(.system(size: 12.5)).foregroundStyle(PB.fg2)
+      case .installing(let v):
+        updateNote("Downloading and checking \(v)…", PB.warn)
+      case .done(let v):
+        updateNote("Updated to \(v). Reopening…", PB.ok)
+      case .failed(let m):
+        updateNote(m, PB.danger)
+        Button("Try again") { model.checkForUpdate() }.buttonStyle(.plain).font(.system(size: 13)).foregroundStyle(PB.fg2)
+      }
+    }
+  }
+
+  private func updateNote(_ text: String, _ color: Color) -> some View {
+    HStack(spacing: 8) {
+      Circle().fill(color).frame(width: 6, height: 6)
+      Text(text).font(PB.mono(11)).foregroundStyle(PB.fg2).fixedSize(horizontal: false, vertical: true)
     }
   }
 

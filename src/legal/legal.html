@@ -133,6 +133,9 @@
         breach count and a short fingerprint to spot reuse. Never the password.</li>
       <li>The breach check sends only the first 5 characters of the password's SHA-1 hash to Have I Been Pwned
         (api.pwnedpasswords.com). You can turn it off in Settings.</li>
+      <li>Update checks ask GitHub (api.github.com) for the newest release's version number, about twice a day and when
+        you press Check now. They send nothing about you, though GitHub sees your IP address. Turn them off in Settings ›
+        Updates. When you press Update, Passbridge Helper downloads its new version from GitHub, checks it and installs it.</li>
     </ul>
     <p><b>What it doesn't do.</b> No analytics, tracking or ads, and no servers of its own. Passbridge doesn't sell or
       share your data or use it for anything except filling and saving your logins.</p>

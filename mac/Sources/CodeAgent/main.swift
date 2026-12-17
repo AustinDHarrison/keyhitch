@@ -4,6 +4,7 @@
 //   PassbridgeCodeHelper --agent    serve requests on the socket (how launchd starts it)
 //   PassbridgeCodeHelper --dump     print notification text for 30 s (for tuning; shows codes!)
 //   PassbridgeCodeHelper --setup    setup window, even while the agent runs
+//   PassbridgeCodeHelper --update   download and install the newest release, then restart the agent
 //   PassbridgeCodeHelper            (opened by a person) first-run setup window, see Setup.swift
 
 import AppKit
@@ -16,8 +17,17 @@ let hostURL = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/passb
 
 func logLine(_ s: String) { FileHandle.standardError.write(("[passbridge-agent] " + s + "\n").data(using: .utf8)!) }
 
-if CommandLine.arguments.contains("--setup") || (!Setup.launchedAsAgent && !CommandLine.arguments.contains("--dump")) {
+if CommandLine.arguments.contains("--setup") || (!Setup.launchedAsAgent && !CommandLine.arguments.contains("--dump") && !CommandLine.arguments.contains("--update")) {
   MainActor.assumeIsolated { SetupWindow.run() }
+}
+
+if CommandLine.arguments.contains("--update") {
+  do {
+    guard let release = try Updater.latest() else { print("Already up to date (\(Updater.currentVersion))."); exit(0) }
+    print("Updated to \(try Updater.install(release)).")
+    Updater.restartAgent()
+    exit(0)
+  } catch { logLine(error.localizedDescription); exit(1) }
 }
 
 if CommandLine.arguments.contains("--dump") {
@@ -58,6 +68,8 @@ guard server >= 0, bound == 0, listen(server, 4) == 0 else { logLine("can't list
 chmod(socketPath, 0o600)
 logLine("listening")
 
+let updateLock = NSLock() // one update at a time
+
 func reply(_ fd: Int32, _ obj: [String: Any]) {
   guard var data = try? JSONSerialization.data(withJSONObject: obj) else { return }
   data.append(0x0A)
@@ -83,7 +95,7 @@ func handle(_ fd: Int32) {
   guard let req = readRequest(fd), let op = req["op"] as? String else { return reply(fd, ["error": "bad request"]) }
   switch op {
   case "ping":
-    reply(fd, ["ok": true, "accessibility": CodeReader.trusted])
+    reply(fd, ["ok": true, "accessibility": CodeReader.trusted, "version": Updater.currentVersion, "canUpdate": true])
   case "waitForCode":
     guard CodeReader.trusted else { return reply(fd, ["error": "accessibility-not-granted"]) }
     let timeout = ((req["timeoutMs"] as? NSNumber)?.doubleValue ?? 30000) / 1000
@@ -95,6 +107,21 @@ func handle(_ fd: Int32) {
     if let opened = PasswordsOpener.open(query: req["query"] as? String) {
       reply(fd, ["ok": true, "opened": opened, "search": opened == "app" && CodeReader.trusted])
     } else { reply(fd, ["error": "couldn't open Passwords"]) }
+  case "update":
+    // The Update button in Passbridge's settings. Downloads, checks and installs the newest
+    // release (Updater.swift), answers, then exits so launchd starts the new build.
+    updateLock.lock()
+    defer { updateLock.unlock() }
+    do {
+      guard let release = try Updater.latest() else { return reply(fd, ["error": "Already up to date (\(Updater.currentVersion))."]) }
+      let version = try Updater.install(release)
+      logLine("updated to \(version)")
+      reply(fd, ["ok": true, "version": version])
+      DispatchQueue.global().asyncAfter(deadline: .now() + 0.5) { exit(0) }
+    } catch {
+      logLine("update failed: \(error.localizedDescription)")
+      reply(fd, ["error": error.localizedDescription])
+    }
   case "uninstall":
     // Asked for by the Uninstall button in Passbridge's settings (only Passbridge's own host gets here).
     reply(fd, ["ok": true])

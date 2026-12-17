@@ -26,6 +26,11 @@ the email addresses you enter in its settings, and the address of the page you a
   sees your IP address and the time of the request, as any website does. You can turn this off in
   Settings. Health results are a guide only; an unflagged password may still be weak or leaked.
 
+- Update checks: about twice a day (and when you press Check now) Passbridge asks GitHub
+  (api.github.com) for the version number of the newest release. Nothing about you is sent;
+  GitHub sees your IP address, as any website does. Turn it off in Settings › Updates. When you
+  press Update, Passbridge Helper downloads its new version from the same GitHub release.
+
 **What it doesn't do.** No analytics, no tracking, no ads, no servers of its own. Passbridge does
 not sell or share data, and does not use it for anything except filling and saving your logins.
 

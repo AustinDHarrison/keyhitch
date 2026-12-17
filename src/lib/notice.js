@@ -5,11 +5,14 @@
 // the change is listed at the top until they accept it. A new data-handling feature must not
 // switch itself on until noticeCurrent() is true, so the notice comes before the change.
 
-export const NOTICE_VERSION = 1;
+export const NOTICE_VERSION = 2;
 
 /** What changed in each version, in plain words. Shown above the notice after an update. */
 export const CHANGES = {
-  // 2: ["Example: the breach check now also checks usernames."],
+  2: [
+    "Passbridge now checks GitHub for a newer version about twice a day. It asks only for the newest version number and sends nothing about you; GitHub sees your IP address, as with any website. You can turn this off in Settings › Updates.",
+    "When you press Update, Passbridge Helper downloads its new version from GitHub, checks it and installs it. It contacts nothing else.",
+  ],
 };
 
 export const NOTICE_KEY = "noticeAccepted";

@@ -106,19 +106,7 @@ enum Setup {
     }
 
     // 2 + 3. Register both native hosts in every browser profile folder that exists.
-    out.appleHelper = findAppleHelper()
-    let hostBinary = dest.appendingPathComponent("Contents/MacOS/passbridge-code-host").path
-    for b in browsers {
-      let dir = home.appendingPathComponent("Library/Application Support/\(b.folder)", isDirectory: true)
-      var isDir: ObjCBool = false
-      guard fm.fileExists(atPath: dir.path, isDirectory: &isDir), isDir.boolValue else { continue }
-      let hosts = dir.appendingPathComponent("NativeMessagingHosts", isDirectory: true)
-      if let apple = out.appleHelper {
-        try writeHost(name: "dev.passbridge.helper", description: "Apple password helper, registered for Passbridge", path: apple, into: hosts)
-      }
-      try writeHost(name: "dev.passbridge.code", description: "Passbridge Code Helper", path: hostBinary, into: hosts)
-      out.browsers.append(b.name)
-    }
+    (out.appleHelper, out.browsers) = try registerHosts()
     if out.browsers.isEmpty { throw SetupError.noBrowser }
 
     // Start the agent now and at every login.
@@ -132,6 +120,28 @@ enum Setup {
     try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0).write(to: plistURL, options: .atomic)
     run("/bin/launchctl", ["bootstrap", "gui/\(getuid())", plistURL.path])
     return out
+  }
+
+  /// Writes both native host manifests (pointing at the installed app) into every browser
+  /// profile folder that exists. Returns Apple's helper path and the browsers it found.
+  @discardableResult
+  static func registerHosts() throws -> (String?, [String]) {
+    let fm = FileManager.default
+    let apple = findAppleHelper()
+    let hostBinary = installedApp.appendingPathComponent("Contents/MacOS/passbridge-code-host").path
+    var found: [String] = []
+    for b in browsers {
+      let dir = home.appendingPathComponent("Library/Application Support/\(b.folder)", isDirectory: true)
+      var isDir: ObjCBool = false
+      guard fm.fileExists(atPath: dir.path, isDirectory: &isDir), isDir.boolValue else { continue }
+      let hosts = dir.appendingPathComponent("NativeMessagingHosts", isDirectory: true)
+      if let apple {
+        try writeHost(name: "dev.passbridge.helper", description: "Apple password helper, registered for Passbridge", path: apple, into: hosts)
+      }
+      try writeHost(name: "dev.passbridge.code", description: "Passbridge Code Helper", path: hostBinary, into: hosts)
+      found.append(b.name)
+    }
+    return (apple, found)
   }
 
   static var isInstalled: Bool { FileManager.default.fileExists(atPath: installedApp.path) }

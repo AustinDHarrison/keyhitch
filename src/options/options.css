@@ -133,3 +133,10 @@ div.row { cursor: default; }
 .row small em { margin: 0; font-family: var(--body); font-size: 13px; }
 #advanced .sub { margin: var(--s2) 0 0; }
 .index a.donate-link { color: var(--fg); } .index a.donate-link .heart { width: 13px; height: 13px; margin-left: 2px; margin-right: 1px; }
+
+/* ---- updates ---- */
+.row.upd { padding: 10px 0; }
+.row.upd .ver { font: 500 12.5px var(--mono); color: var(--fg-2); }
+.row.upd > span:last-child:empty { display: none; }
+.index .dot { width: 6px; height: 6px; background: var(--accent-ink); margin-left: auto; margin-right: var(--s2); }
+.index .dot[hidden] { display: none; }

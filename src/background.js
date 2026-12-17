@@ -3,14 +3,15 @@
 import { SessionManager } from "./lib/session.js";
 import { breachCount, fingerprint, strength, summarize } from "./lib/health.js";
 import { USED_KEY, recordUse } from "./lib/rank.js";
-import { NOTICE_VERSION, acceptedVersion } from "./lib/notice.js";
+import { NOTICE_VERSION, acceptedVersion, noticeCurrent } from "./lib/notice.js";
+import { CHECK_EVERY_MS, UPDATES_KEY, fetchLatest, summarize as summarizeUpdates } from "./lib/updates.js";
 import { SessionInvalidError } from "./lib/protocol.js";
 
 const session = new SessionManager();
 const DEFAULTS = {
   inlineSuggestions: true, lockOnScreenLock: false, autoLockMinutes: 0, autoCode: false,
   offerToSave: true, saveWithoutAsking: false, passkeys: true, replaceChromePasswords: true, hideChromeMenu: true, hideChromeAddresses: "login", clearClipboardSeconds: 60,
-  offerEmails: true, myEmails: [], learnEmails: true, passwordHealth: true, breachCheck: true,
+  offerEmails: true, myEmails: [], learnEmails: true, passwordHealth: true, breachCheck: true, updateCheck: true,
 };
 const CODE_HOST = "dev.passbridge.code";
 const EXT_ORIGIN = `chrome-extension://${chrome.runtime.id}/`;
@@ -116,6 +117,68 @@ chrome.alarms.onAlarm.addListener(async ({ name }) => {
     session.lock();
   }
 });
+
+// ---------- updates (src/lib/updates.js) ----------
+
+// A daily-ish look at GitHub for a newer release. Off until the privacy notice that mentions it
+// has been accepted, and whenever "Check for updates" is off.
+chrome.alarms.get("updateCheck").then((a) => {
+  if (!a) chrome.alarms.create("updateCheck", { delayInMinutes: 2, periodInMinutes: 60 });
+});
+chrome.alarms.onAlarm.addListener(async ({ name }) => {
+  if (name !== "updateCheck") return;
+  if (!(await settings()).updateCheck || !(await noticeCurrent())) return;
+  const { [UPDATES_KEY]: u } = await chrome.storage.local.get(UPDATES_KEY);
+  if (Date.now() - (u?.checkedAt ?? 0) < CHECK_EVERY_MS) return;
+  checkLatest().catch((e) => console.info("[passbridge] update check failed:", e.message));
+});
+
+async function checkLatest() {
+  const latest = await fetchLatest();
+  await chrome.storage.local.set({ [UPDATES_KEY]: { checkedAt: Date.now(), latest } });
+  return latest;
+}
+
+const installType = () => chrome.management.getSelf().then((m) => m.installType).catch(() => "unknown");
+
+// A Web Store update that Chrome has downloaded. While a helper session is open the service
+// worker never goes idle, so Chrome can't swap it in by itself: restart now if nothing is lost
+// (not paired), otherwise Settings offers "Restart to update".
+chrome.runtime.onUpdateAvailable.addListener(({ version }) => {
+  chrome.storage.session.set({ updateDownloaded: version });
+  if (!["ready", "awaiting-pin"].includes(session.state)) chrome.runtime.reload();
+});
+
+async function helperInfo() {
+  try {
+    const r = await chrome.runtime.sendNativeMessage(CODE_HOST, { op: "ping" });
+    if (r?.error === "agent-not-running" || !r) return null;
+    return { version: typeof r.version === "string" ? r.version : null, canUpdate: r.canUpdate === true };
+  } catch { return null; }
+}
+
+async function updateStatus({ check } = {}) {
+  const type = await installType();
+  const store = type === "normal";
+  let error = null;
+  let { [UPDATES_KEY]: u } = await chrome.storage.local.get(UPDATES_KEY);
+  if (check) {
+    try { u = { checkedAt: Date.now(), latest: await checkLatest() }; } catch (e) { error = e.message; }
+    if (store) {
+      const r = await chrome.runtime.requestUpdateCheck().catch(() => null);
+      if (r?.status === "update_available" && r.version) await chrome.storage.session.set({ updateDownloaded: r.version });
+    }
+  }
+  const { updateDownloaded } = await chrome.storage.session.get("updateDownloaded");
+  const helper = await helperInfo();
+  return {
+    ...summarizeUpdates({ extVersion: chrome.runtime.getManifest().version, store, downloaded: updateDownloaded, latest: u?.latest, helper }),
+    installType: type,
+    page: u?.latest?.page ?? null,
+    checkedAt: u?.checkedAt ?? null,
+    error,
+  };
+}
 
 // ---------- helpers ----------
 
@@ -572,6 +635,25 @@ const handlers = {
     if (res?.error === "unknown op") return { error: "old-helper" };
     if (res?.error === "agent-not-running") return { error: "no-helper" };
     return res ?? { error: "no-helper" };
+  },
+  // Updates (Settings page only).
+  async updateStatus({ check }, sender) {
+    if (!fromSettingsPage(sender)) throw new Error("Not allowed here");
+    return updateStatus({ check: check === true });
+  },
+  async updateHelper(_msg, sender) {
+    if (!fromSettingsPage(sender)) throw new Error("Not allowed here");
+    let res;
+    try { res = await chrome.runtime.sendNativeMessage(CODE_HOST, { op: "update" }); }
+    catch { return { error: "no-helper" }; }
+    if (res?.error === "unknown op") return { error: "old-helper" };
+    if (res?.error === "agent-not-running") return { error: "no-helper" };
+    return res ?? { error: "no-helper" };
+  },
+  async restartForUpdate(_msg, sender) {
+    if (!fromSettingsPage(sender)) throw new Error("Not allowed here");
+    setTimeout(() => chrome.runtime.reload(), 150);
+    return { ok: true };
   },
   async restoreChromeSettings(_msg, sender) {
     if (!fromSettingsPage(sender)) throw new Error("Not allowed here");

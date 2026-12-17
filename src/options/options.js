@@ -3,7 +3,7 @@ import { rpc } from "../ui/rpc.js";
 const DEFAULTS = {
   inlineSuggestions: true, lockOnScreenLock: false, autoLockMinutes: 0, autoCode: false,
   offerToSave: true, saveWithoutAsking: false, passkeys: true, replaceChromePasswords: true, hideChromeMenu: true, hideChromeAddresses: "login", clearClipboardSeconds: 60,
-  offerEmails: true, learnEmails: true, passwordHealth: true, breachCheck: true,
+  offerEmails: true, learnEmails: true, passwordHealth: true, breachCheck: true, updateCheck: true,
 };
 const $ = (id) => document.getElementById(id);
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -120,6 +120,80 @@ async function renderLearned() {
   $("learnedWrap").hidden = !emails.length;
 }
 renderLearned();
+
+// ---------- updates ----------
+const ago = (t) => {
+  const m = Math.round((Date.now() - t) / 60000);
+  return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
+};
+const button = (text, onClick, cls = "btn") => { const b = document.createElement("button"); b.type = "button"; b.className = cls; b.textContent = text; b.onclick = onClick; return b; };
+const linkTo = (text, href) => { const a = document.createElement("a"); a.className = "btn"; a.textContent = text; a.href = href; a.target = "_blank"; a.rel = "noopener"; return a; };
+let helperBusy = false;
+
+function renderUpdates(u) {
+  const { ext, helper } = u;
+  $("extVer").textContent = `v${ext.version}`;
+  $("helperVer").textContent = helper.version ? `v${helper.version}` : "";
+  const extText = {
+    current: "Up to date.",
+    available: `Version ${ext.latest} is out. This copy was loaded by hand, so get it from GitHub (or git pull), then reload it in chrome://extensions.`,
+    waiting: `Version ${ext.latest} is out. Chrome installs it once the Web Store has it, usually within a day.`,
+    downloaded: `Version ${ext.downloaded} is ready. Restart Passbridge to finish. You'll enter a new pairing code.`,
+    unknown: u.checkedAt ? "Couldn't tell. Check again later." : ext.store ? "Chrome keeps this copy up to date." : "Not checked yet.",
+  }[ext.state];
+  $("extState").textContent = extText;
+  $("extAct").replaceChildren(
+    ext.state === "downloaded" ? button("Restart", async () => { await rpc("restartForUpdate"); }) :
+    ext.state === "available" && u.page ? linkTo("Get it", u.page) : "");
+
+  if (!helperBusy) {
+    const hText = {
+      current: "Up to date.",
+      available: `Version ${helper.latest} is out. Updating restarts the helper, and macOS asks for Accessibility again.`,
+      old: `Version ${helper.latest} is out. This copy can't update itself: download the new app and open it once.`,
+      pending: `Version ${helper.latest} is out. The Mac app is still being built, so check back in a few minutes.`,
+      missing: "Not installed. It's optional: it enters the pairing code for you.",
+      unknown: "Not checked yet.",
+    }[helper.state];
+    $("helperState").textContent = hText;
+    $("helperAct").replaceChildren(
+      helper.state === "available" ? button("Update", updateHelper) :
+      helper.state === "old" ? linkTo("Download", "https://github.com/AustinDHarrison/passbridge-chrome/releases/latest/download/Passbridge-Helper.zip") :
+      helper.state === "missing" ? linkTo("Set up", chrome.runtime.getURL("src/setup/setup.html#connect")) : "");
+  }
+  $("checkedAt").textContent = u.error ? `Couldn't check: ${u.error}` : u.checkedAt ? `Checked ${ago(u.checkedAt)}` : "Not checked yet";
+  $("updDot").hidden = !["available", "downloaded"].includes(ext.state) && !["available", "old"].includes(helper.state);
+}
+
+async function refreshUpdates(check = false) {
+  const u = await rpc("updateStatus", { check }).catch((e) => ({ error: e.message }));
+  if (u?.ext) renderUpdates(u); else $("checkedAt").textContent = `Couldn't check: ${u?.error ?? "no reply"}`;
+}
+
+async function updateHelper() {
+  helperBusy = true;
+  $("helperAct").replaceChildren();
+  $("helperState").textContent = "Downloading and checking the new version…";
+  const r = await rpc("updateHelper").catch((e) => ({ error: e.message }));
+  if (r?.ok) {
+    $("helperState").textContent = `Updated to ${r.version}. Turn Passbridge Helper back on when macOS asks about Accessibility.`;
+    $("helperAct").replaceChildren(linkTo("Open Accessibility", "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"));
+    setTimeout(() => { helperBusy = false; refreshUpdates(); }, 8000);
+  } else {
+    helperBusy = false;
+    const why = { "old-helper": "This copy can't update itself. Download the new app instead.", "no-helper": "Passbridge Helper isn't running." }[r?.error] ?? r?.error ?? "No reply";
+    $("helperState").textContent = `Couldn't update. ${why}`;
+    $("helperAct").replaceChildren(button("Try again", updateHelper));
+  }
+}
+
+$("checkNow").addEventListener("click", async () => {
+  const b = $("checkNow");
+  b.disabled = true; b.textContent = "Checking…";
+  await refreshUpdates(true);
+  b.disabled = false; b.textContent = "Check now";
+});
+refreshUpdates();
 
 // ---------- index ----------
 const index = [...document.querySelectorAll(".index [data-go]")];

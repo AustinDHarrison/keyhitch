@@ -30,7 +30,7 @@
       <p class="eyebrow">Privacy policy</p>
       <h1 class="d">Your passwords never reach us.</h1>
       <p class="lead">This page explains everything Passbridge, the Passbridge Helper Mac app, this website and donations handle: what it is, where it goes, how long it's kept and what you can do about it.</p>
-      <p class="stamp">Effective 17 December 2026 · Version 1.3</p>
+      <p class="stamp">Effective 17 December 2026 · Version 1.4</p>
     </header>
 
     <div class="policy-body">
@@ -118,7 +118,7 @@
             <li>When you copy a password or code, Passbridge clears it from the clipboard after a minute by default. To avoid wiping something else you copied, it keeps a one-way SHA-256 hash of what it copied and checks the clipboard against it before clearing. The hash is deleted once the clipboard is cleared. While a password is on the clipboard, other apps on your computer can read it.</li>
           </ul>
           <h3>What it never does</h3>
-          <p>It never sends your passwords, codes, browsing history or form contents to us or to anyone else. It has no analytics, crash reporting or remote code. The only network request it makes itself is the optional breach check in <a href="#health">section 8</a>.</p>
+          <p>It never sends your passwords, codes, browsing history or form contents to us or to anyone else. It has no analytics, crash reporting or remote code. The only network requests it makes itself are the optional breach check in <a href="#health">section 8</a> and the optional update check in <a href="#downloads">section 12</a>.</p>
         </section>
 
         <section id="stored">
@@ -193,7 +193,7 @@
           <h3>Edit in Passwords</h3>
           <p>When you press the edit button on a login, the helper opens Apple's Passwords app and types that site's name into its search field. It types nothing else and reads nothing from the app.</p>
           <h3>What it installs</h3>
-          <p>A copy of itself in your Applications folder in your home folder, small configuration files that tell Chrome, Edge and Brave how to reach it and Apple's helper, and a login item so it's ready after a restart. It has no network code, sends nothing anywhere and keeps no logs of what it reads.</p>
+          <p>A copy of itself in your Applications folder in your home folder, small configuration files that tell Chrome, Edge and Brave how to reach it and Apple's helper, and a login item so it's ready after a restart. It keeps no logs of what it reads and sends nothing anywhere. Its only network request is downloading its own update from GitHub when you press Update (see <a href="#downloads">section 12</a>).</p>
           <p>You can turn it off in Passbridge Settings, remove its Accessibility access in System Settings › Privacy &amp; Security › Accessibility, or uninstall it with the steps in the setup guide. The downloadable app isn't signed or notarised by Apple.</p>
         </section>
 
@@ -233,6 +233,7 @@
           <dl class="perms">
             <dt>Chrome Web Store</dt><dd>If you install Passbridge from the store, Google handles the download and updates under its own privacy policy. Google gives us only anonymous totals, such as the number of installs by country.</dd>
             <dt>GitHub</dt><dd>Passbridge Helper and the source code are downloaded from GitHub, which logs downloads under GitHub's privacy statement. We only see total download counts.</dd>
+            <dt>Update checks</dt><dd>If "Check for updates" is on (it is by default, and you can turn it off in Settings › Updates), the extension asks GitHub (api.github.com) for the version number of the newest release about twice a day, and whenever you press Check now. The request carries no cookies and nothing about you or your passwords. Like any website, GitHub sees your IP address and the time. When you press Update, Passbridge Helper downloads its new version from the same GitHub release, checks its SHA-256 fingerprint and code signature, and replaces itself.</dd>
           </dl>
         </section>
 
@@ -248,7 +249,7 @@
               <tr><td><a href="https://www.ionos.co.uk/terms-gtc/privacy-policy/">IONOS</a></td><td>Hosts this website's server, as our processor.</td><td>When you visit this site</td></tr>
               <tr><td><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a></td><td>Answers lookups for the usepassbridge.com domain, provides cookieless visit counts (Web Analytics) and the contact form's spam check (Turnstile), as our processor.</td><td>When you visit this site</td></tr>
               <tr><td><a href="https://policies.google.com/privacy">Google</a></td><td>Chrome Web Store and, if you use it, Chrome sync.</td><td>Installing, updating, syncing</td></tr>
-              <tr><td><a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a></td><td>Hosts the Mac app download and source code.</td><td>Downloading</td></tr>
+              <tr><td><a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a></td><td>Hosts the Mac app download, the source code and the release list that update checks read.</td><td>Downloading, update checks</td></tr>
             </tbody>
           </table>
           <p>We share personal information with no one else, except where the law requires it, such as a valid court order.</p>

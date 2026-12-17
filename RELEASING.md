@@ -11,6 +11,26 @@ find it, and Chrome keeps every install up to date by itself.
    Web Store and submits it. Google reviews it (usually within a day), then Chrome updates
    your copy within a few hours.
 
+## How people get updates
+
+Settings › Updates in the extension shows both parts and what to do:
+- **Extension, Web Store copy:** Chrome updates it. Check now also asks Chrome to look; a
+  downloaded update applies when Passbridge restarts (it restarts by itself when it isn't paired,
+  otherwise Settings shows Restart).
+- **Extension, developer copy:** shows the new version with a link to the release.
+- **Passbridge Helper:** the Update button makes the Mac app download `Passbridge-Helper.zip` and
+  its `.sha256` from the latest GitHub release, check the hash, bundle ID, version and signature,
+  swap itself into `~/Applications` and restart. Opening the app also offers Check for updates,
+  and `PassbridgeCodeHelper --update` does it from Terminal.
+
+The check reads `api.github.com/repos/AustinDHarrison/passbridge-chrome/releases/latest`, so:
+- the release must not be a draft or pre-release, and its tag must match the manifest version;
+- the Mac app workflow attaches `Passbridge-Helper.zip` a few minutes after the tag. Until then
+  Settings says the Mac app is still being built.
+
+Because the Mac app is ad-hoc signed, each update needs Accessibility switched on again.
+Helpers from before 1.0.0 can't update themselves; Settings links their users to the download.
+
 ## One-time setup (needs your accounts)
 
 ### 1. Become a Chrome Web Store developer

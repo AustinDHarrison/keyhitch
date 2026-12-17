@@ -5,6 +5,7 @@ import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import Stripe from "stripe";
+import nodemailer from "nodemailer";
 
 const ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "public");
 const PORT = Number(process.env.PORT || 3000);
@@ -17,15 +18,29 @@ const TRUST_PROXY = process.env.TRUST_PROXY === "1";
 const stripe = process.env.STRIPE_SECRET_KEY ? new Stripe(process.env.STRIPE_SECRET_KEY) : null;
 const PUBLISHABLE = process.env.STRIPE_PUBLISHABLE_KEY || "";
 
+// Contact form: Cloudflare Turnstile against spam, then one email to CONTACT_TO. Nothing is stored.
+const TURNSTILE_SITE = process.env.TURNSTILE_SITE_KEY || "";
+const TURNSTILE_SECRET = process.env.TURNSTILE_SECRET_KEY || "";
+const CONTACT_TO = process.env.CONTACT_TO || "";
+const CONTACT_FROM = process.env.CONTACT_FROM || process.env.SMTP_USER || "";
+const mailer = process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS
+  ? nodemailer.createTransport({ host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT || 587),
+      secure: Number(process.env.SMTP_PORT) === 465, auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } })
+  : null;
+const CONTACT_ON = !!(mailer && CONTACT_TO && TURNSTILE_SITE && TURNSTILE_SECRET);
+const TOPICS = { privacy: "Privacy or data request", help: "Help with setup", bug: "Bug report", donation: "Donation or refund", other: "Something else" };
+const EMAIL_RE = /^[^\s@<>"]{1,64}@[^\s@<>"]{1,190}\.[^\s@<>"]{2,}$/;
+const MESSAGE_MAX = 2000;
+
 const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
   ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8", ".ico": "image/x-icon" };
-const ROUTES = { "/": "index.html", "/donate": "donate.html", "/donate/": "donate.html", "/donate/thanks": "thanks.html", "/privacy": "privacy.html", "/privacy/": "privacy.html" };
+const ROUTES = { "/": "index.html", "/donate": "donate.html", "/donate/": "donate.html", "/donate/thanks": "thanks.html", "/privacy": "privacy.html", "/privacy/": "privacy.html", "/contact": "contact.html", "/contact/": "contact.html" };
 
 // Stripe's embedded checkout needs js.stripe.com scripts and frames; Cloudflare Web Analytics needs its beacon. Everything else is same-origin.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' https://js.stripe.com https://static.cloudflareinsights.com",
-  "frame-src https://js.stripe.com https://checkout.stripe.com https://hooks.stripe.com",
+  "script-src 'self' https://js.stripe.com https://static.cloudflareinsights.com https://challenges.cloudflare.com",
+  "frame-src https://js.stripe.com https://checkout.stripe.com https://hooks.stripe.com https://challenges.cloudflare.com",
   "connect-src 'self' https://api.stripe.com https://checkout.stripe.com https://cloudflareinsights.com",
   "img-src 'self' data: https://*.stripe.com",
   "style-src 'self' 'unsafe-inline'",
@@ -40,14 +55,19 @@ const BASE_HEADERS = {
 };
 
 // Small in-memory limiter for the checkout endpoint: 10 sessions per IP per 10 minutes.
-const hits = new Map();
-function limited(ip) {
-  const now = Date.now(), win = 10 * 60 * 1000;
-  const list = (hits.get(ip) || []).filter((t) => now - t < win);
-  list.push(now); hits.set(ip, list);
-  if (hits.size > 5000) for (const [k, v] of hits) if (!v.some((t) => now - t < win)) hits.delete(k);
-  return list.length > 10;
+// The contact form gets its own bucket: 5 messages per IP per hour. Counts live in memory only.
+function limiter(max, win) {
+  const hits = new Map();
+  return (ip) => {
+    const now = Date.now();
+    const list = (hits.get(ip) || []).filter((t) => now - t < win);
+    list.push(now); hits.set(ip, list);
+    if (hits.size > 5000) for (const [k, v] of hits) if (!v.some((t) => now - t < win)) hits.delete(k);
+    return list.length > max;
+  };
 }
+const limited = limiter(10, 10 * 60 * 1000);
+const contactLimited = limiter(5, 60 * 60 * 1000);
 const clientIp = (req) => (TRUST_PROXY && String(req.headers["x-forwarded-for"] || "").split(",")[0].trim()) || req.socket.remoteAddress || "";
 
 function send(res, code, body, headers = {}) {
@@ -81,7 +101,8 @@ export async function handle(req, res) {
   const p = url.pathname;
 
   if (p === "/api/config" && req.method === "GET") {
-    return json(res, 200, { enabled: !!(stripe && PUBLISHABLE), publishableKey: PUBLISHABLE, currency: CURRENCY, min: MIN, max: MAX });
+    return json(res, 200, { enabled: !!(stripe && PUBLISHABLE), publishableKey: PUBLISHABLE, currency: CURRENCY, min: MIN, max: MAX,
+      contact: CONTACT_ON, turnstileSiteKey: CONTACT_ON ? TURNSTILE_SITE : "", messageMax: MESSAGE_MAX });
   }
 
   if (p === "/api/donate" && req.method === "POST") {
@@ -104,6 +125,40 @@ export async function handle(req, res) {
     } catch (e) {
       console.error("checkout.sessions.create failed:", e?.message);
       return json(res, 502, { error: "Couldn't start the payment. Try again." });
+    }
+  }
+
+  if (p === "/api/contact" && req.method === "POST") {
+    if (!CONTACT_ON) return json(res, 503, { error: "The form isn't switched on yet. Please email us instead." });
+    if (!/^application\/json/.test(req.headers["content-type"] || "")) return json(res, 415, { error: "Expected JSON." });
+    const ip = clientIp(req);
+    if (contactLimited(ip)) return json(res, 429, { error: "You've sent a few messages already. Please try again in an hour, or email us." });
+    let b;
+    try { b = await readJson(req, 8192); } catch { return json(res, 400, { error: "Bad request." }); }
+    const topic = TOPICS[b.topic] ? b.topic : "";
+    const name = String(b.name || "").replace(/[\r\n]+/g, " ").trim().slice(0, 100);
+    const email = String(b.email || "").trim();
+    const message = String(b.message || "").trim();
+    if (b.website) return json(res, 200, { ok: true }); // honeypot: quietly drop bots
+    if (!topic) return json(res, 400, { error: "Choose a topic." });
+    if (!EMAIL_RE.test(email) || email.length > 254) return json(res, 400, { error: "Enter a valid email address so we can reply." });
+    if (message.length < 10) return json(res, 400, { error: "Your message is a little short." });
+    if (message.length > MESSAGE_MAX) return json(res, 400, { error: `Keep your message under ${MESSAGE_MAX} characters.` });
+    try {
+      const v = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST",
+        body: new URLSearchParams({ secret: TURNSTILE_SECRET, response: String(b.token || ""), remoteip: ip }) });
+      const out = await v.json();
+      if (!out.success) return json(res, 400, { error: "The spam check didn't pass. Please try again." });
+    } catch { return json(res, 502, { error: "Couldn't run the spam check. Please try again, or email us." }); }
+    try {
+      await mailer.sendMail({ from: { name: "Passbridge contact form", address: CONTACT_FROM }, to: CONTACT_TO,
+        replyTo: name ? { name, address: email } : email,
+        subject: `[Passbridge] ${TOPICS[topic]}${name ? ` from ${name}` : ""}`,
+        text: `Topic: ${TOPICS[topic]}\nFrom: ${name || "(no name)"} <${email}>\n\n${message}\n\nSent from usepassbridge.com/contact. Reply to this email to answer them.` });
+      return json(res, 200, { ok: true });
+    } catch (e) {
+      console.error("contact mail failed:", e?.code || e?.message); // never log the message or address
+      return json(res, 502, { error: "Couldn't send your message. Please email us instead." });
     }
   }
 

@@ -20,6 +20,7 @@
       <a href="/#how">How it works</a>
       <a href="/#setup">Setup</a>
       <a href="/privacy" aria-current="page">Privacy</a>
+      <a href="/contact">Contact</a>
       <button class="mode" id="mode" type="button" aria-label="Switch light or dark">Dark</button>
     </nav>
   </header>
@@ -29,7 +30,7 @@
       <p class="eyebrow">Privacy policy</p>
       <h1 class="d">Your passwords never reach us.</h1>
       <p class="lead">This page explains everything Passbridge, the Passbridge Helper Mac app, this website and donations handle: what it is, where it goes, how long it's kept and what you can do about it.</p>
-      <p class="stamp">Effective 17 December 2026 · Version 1.1</p>
+      <p class="stamp">Effective 17 December 2026 · Version 1.2</p>
     </header>
 
     <div class="policy-body">
@@ -84,7 +85,7 @@
           <h2 class="d"><span>02</span>Who is responsible</h2>
           <p>Passbridge is an independent project made and run by <b data-controller>Austin Harrison</b> in the United Kingdom ("we", "us"). For the website and donations, we are the data controller under the UK General Data Protection Regulation (UK GDPR), the Data Protection Act 2018 and, for visitors in the European Economic Area, the EU GDPR.</p>
           <p>For the extension and the Mac helper, almost everything happens on your own computer and never reaches us. Where that's the case, we don't process your data at all: you and your devices do.</p>
-          <p>Questions, requests or complaints: <a href="mailto:privacy@usepassbridge.com" data-contact>privacy@usepassbridge.com</a>. We don't have a Data Protection Officer because the law doesn't require one for a project of this size.</p>
+          <p>Questions, requests or complaints: <a href="mailto:privacy@usepassbridge.com" data-contact>privacy@usepassbridge.com</a> or the <a href="/contact">contact form</a>. We don't have a Data Protection Officer because the law doesn't require one for a project of this size.</p>
           <p>Passbridge is not made, endorsed or supported by Apple. Apple, iCloud, iCloud Keychain, Apple Passwords and macOS are trademarks of Apple Inc.</p>
         </section>
 
@@ -205,6 +206,7 @@
             <dt>Error logs</dt><dd>These record what went wrong, such as a failed connection to Stripe. They don't contain IP addresses, emails or payment details.</dd>
             <dt>No cookies of ours</dt><dd>The site sets no cookies. If you switch between light and dark mode, that choice is saved in your browser's local storage and never sent to us. On the donate page only, Stripe sets its own cookies (see <a href="#donations">section 11</a>).</dd>
             <dt>Visit counts</dt><dd>We use <a href="https://www.cloudflare.com/web-analytics/">Cloudflare Web Analytics</a> to see how many people visit and which pages they read. A small script from Cloudflare reports the page address, the referring page, your browser and device type, your country and how fast the page loaded. It sets no cookies, doesn't use local storage, doesn't fingerprint your device and doesn't follow you to other sites. Cloudflare says it doesn't track individual visitors or use this data for advertising. We see only totals, never individual visitors. Blocking the script with a content blocker doesn't affect the site.</dd>
+            <dt id="contact-form">Contact form</dt><dd>If you use the form on the <a href="/contact">contact page</a>, we receive your topic, your name if you give it, your email address and your message. The site sends it to our inbox as one email and keeps no copy. Your email is used only to reply. To stop spam, the form uses <a href="https://www.cloudflare.com/turnstile-privacy-policy/">Cloudflare Turnstile</a>, which checks your browser without cookies for tracking or puzzles in most cases, and the site counts messages per IP address in memory for an hour. The email is sent through Apple's iCloud Mail, which stores it in our mailbox.</dd>
             <dt>Nothing else</dt><dd>No advertising, no tracking pixels, no social media embeds. Fonts and images are served from this site, not from Google or anyone else.</dd>
             <dt>Hosting</dt><dd>The site runs on a server rented from IONOS SE in Germany. Domain name lookups are answered by Cloudflare. Page requests go straight to our server, not through Cloudflare.</dd>
           </dl>
@@ -243,8 +245,9 @@
               <tr><td><a href="https://www.apple.com/legal/privacy/">Apple</a></td><td>Stores your passwords in iCloud Keychain. Its helper runs on your Mac.</td><td>Always, on your computer</td></tr>
               <tr><td><a href="https://haveibeenpwned.com/Privacy">Have I Been Pwned</a> and <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a></td><td>Answers breach checks.</td><td>Only if the breach check is on</td></tr>
               <tr><td><a href="https://stripe.com/gb/privacy">Stripe</a></td><td>Takes payments as our processor. Also an independent controller for fraud prevention and its legal duties.</td><td>Only when you donate</td></tr>
+              <tr><td><a href="https://www.apple.com/legal/privacy/">Apple</a> (iCloud Mail)</td><td>Delivers and stores email sent to us, including contact form messages.</td><td>When you email us or use the form</td></tr>
               <tr><td><a href="https://www.ionos.co.uk/terms-gtc/privacy-policy/">IONOS</a></td><td>Hosts this website's server, as our processor.</td><td>When you visit this site</td></tr>
-              <tr><td><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a></td><td>Answers lookups for the usepassbridge.com domain, and provides cookieless visit counts (Web Analytics) as our processor.</td><td>When you visit this site</td></tr>
+              <tr><td><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a></td><td>Answers lookups for the usepassbridge.com domain, provides cookieless visit counts (Web Analytics) and the contact form's spam check (Turnstile), as our processor.</td><td>When you visit this site</td></tr>
               <tr><td><a href="https://policies.google.com/privacy">Google</a></td><td>Chrome Web Store and, if you use it, Chrome sync.</td><td>Installing, updating, syncing</td></tr>
               <tr><td><a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a></td><td>Hosts the Mac app download and source code.</td><td>Downloading</td></tr>
             </tbody>
@@ -257,6 +260,7 @@
           <p>Data protection law requires a legal reason for each use of personal information. Ours are:</p>
           <dl class="perms">
             <dt>Server logs, visit counts, security and rate limiting</dt><dd>Our legitimate interest in keeping the site available and safe. These are kept short-term and used only for that.</dd>
+            <dt>Answering your message</dt><dd>Our legitimate interest in replying to people who contact us.</dd>
             <dt>Processing a donation</dt><dd>Taking the steps you asked for when you chose to donate.</dd>
             <dt>Keeping donation records</dt><dd>Our legal obligation to keep financial records.</dd>
             <dt>Refunds, disputes and fraud</dt><dd>Our legitimate interest in handling payments properly.</dd>
@@ -278,7 +282,8 @@
               <tr><td>Rate-limit counts</td><td>10 minutes, in memory only</td></tr>
               <tr><td>Visit counts</td><td>Aggregated totals only, kept by Cloudflare under its own retention limits</td></tr>
               <tr><td>Donation records in Stripe</td><td>6 years after the end of the financial year, as UK tax law requires, then deleted</td></tr>
-              <tr><td>Emails you send us</td><td>As long as needed to answer, then up to 12 months</td></tr>
+              <tr><td>Emails and contact form messages</td><td>As long as needed to answer, then up to 12 months</td></tr>
+              <tr><td>Contact form rate-limit counts</td><td>1 hour, in memory only</td></tr>
               <tr><td>Anything the extension or Mac helper stores</td><td>On your computer, until you clear it or uninstall</td></tr>
             </tbody>
           </table>
@@ -304,7 +309,7 @@
           <h2 class="d"><span>18</span>Security</h2>
           <ul>
             <li>The connection to Apple's helper is encrypted with a session key agreed using the pairing code. The key is held in memory only.</li>
-            <li>This website uses HTTPS only, with a strict content security policy that allows no third-party code except Cloudflare's analytics script and, on the donate page, Stripe's.</li>
+            <li>This website uses HTTPS only, with a strict content security policy that allows no third-party code except Cloudflare's analytics script, Cloudflare Turnstile on the contact page, and Stripe on the donate page.</li>
             <li>Server logs are readable only by the server's administrators.</li>
             <li>Passbridge's source code is public, so anyone can check what it does.</li>
           </ul>
@@ -350,6 +355,7 @@
   <footer class="wrap foot">
     <span>Apple, iCloud and Apple Passwords are trademarks of Apple Inc. Passbridge is not affiliated with Apple.</span>
     <a href="/privacy">Privacy policy</a>
+    <a href="/contact">Contact</a>
     <a href="https://github.com/AustinDHarrison/passbridge-chrome">Source</a>
     <a href="https://github.com/AustinDHarrison/passbridge-chrome/blob/main/LICENSE">Apache-2.0</a>
   </footer>

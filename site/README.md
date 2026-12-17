@@ -14,6 +14,7 @@ npm test                # route and header checks
 ```
 
 Without Stripe keys the site still works, and the donate page says donations aren't switched on yet.
+The contact form stays off (the email links still work) until the Turnstile and SMTP settings in `.env` are filled in.
 
 ## Pages
 
@@ -23,6 +24,9 @@ Without Stripe keys the site still works, and the donate page says donations are
 | `/donate` | Pick £3, £5, £10 or another amount; Stripe's checkout opens in the page |
 | `/donate/thanks` | Stripe returns here; shows whether the payment went through |
 | `/api/donate` | `POST {amount}` in pence; creates a Checkout Session and returns its client secret |
+| `/contact` | Email addresses by topic, plus a form (Turnstile spam check, emailed via SMTP, nothing stored) |
+| `/api/contact` | `POST {topic, name, email, message, token}`; 5 per IP per hour |
+| `/privacy` | Privacy policy |
 | `/api/donate/status` | Returns only the session's status, never the email or amount |
 
 The extension's Donate buttons link to `https://usepassbridge.com/donate`.

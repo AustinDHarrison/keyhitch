@@ -5,12 +5,15 @@
   "description": "usepassbridge.com: landing page and Stripe donations",
   "main": "server.js",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
     "test": "node test/server.test.mjs"
   },
   "dependencies": {
+    "nodemailer": "^10.6.7",
     "stripe": "^23.3.0"
   }
 }

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Contact · Passbridge</title>
+  <meta name="description" content="Get in touch about Passbridge: privacy requests, setup help, bugs or donations." />
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/img/favicon-16.png" />
+  <script src="/theme.js"></script>
+  <link rel="stylesheet" href="/site.css" />
+</head>
+<body>
+  <header class="wrap nav">
+    <a class="brand" href="/" aria-label="Passbridge home">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M2 5h20v15h-5.5v-3.5a4.5 4.5 0 0 0-9 0V20H2z"/></svg>
+      Passbridge
+    </a>
+    <nav aria-label="Sections">
+      <a href="/#how">How it works</a>
+      <a href="/#setup">Setup</a>
+      <a href="/#privacy">Privacy</a>
+      <a href="/contact" aria-current="page">Contact</a>
+      <button class="mode" id="mode" type="button" aria-label="Switch light or dark">Dark</button>
+    </nav>
+  </header>
+
+  <main class="wrap contact">
+    <div class="contact-copy">
+      <p class="eyebrow">Contact</p>
+      <h1 class="d">Get in touch.</h1>
+      <p class="lead">Email the right address below, or use the form. Either way, a real person reads it, usually within a few days.</p>
+      <dl class="routes">
+        <dt>Privacy and your data</dt>
+        <dd><a href="mailto:privacy@usepassbridge.com">privacy@usepassbridge.com</a><span>Access, deletion and other requests from the <a href="/privacy#rights">privacy policy</a>.</span></dd>
+        <dt>Help, donations and everything else</dt>
+        <dd><a href="mailto:hello@usepassbridge.com">hello@usepassbridge.com</a><span>Setup trouble, refunds, ideas or just saying hello.</span></dd>
+        <dt>Bugs</dt>
+        <dd><a href="https://github.com/AustinDHarrison/passbridge-chrome/issues">GitHub issues</a><span>Public, so others with the same problem can find the fix. Never include passwords or codes.</span></dd>
+      </dl>
+    </div>
+
+    <form class="cform" id="cform" novalidate>
+      <label for="cTopic">Topic</label>
+      <select id="cTopic" name="topic" required>
+        <option value="">Choose one</option>
+        <option value="help">Help with setup</option>
+        <option value="bug">Bug report</option>
+        <option value="privacy">Privacy or data request</option>
+        <option value="donation">Donation or refund</option>
+        <option value="other">Something else</option>
+      </select>
+      <div class="two">
+        <div><label for="cName">Name <small>optional</small></label><input id="cName" name="name" autocomplete="name" maxlength="100" /></div>
+        <div><label for="cEmail">Email</label><input id="cEmail" name="email" type="email" autocomplete="email" required maxlength="254" /></div>
+      </div>
+      <label for="cMsg">Message</label>
+      <textarea id="cMsg" name="message" rows="7" required maxlength="2000" aria-describedby="cCount"></textarea>
+      <p class="count" id="cCount">0 / 2000</p>
+      <label class="hp" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off" /></label>
+      <div id="cTurnstile" class="ts"></div>
+      <button type="submit" class="btn primary" id="cSend">Send message</button>
+      <p class="note">We use your email only to reply. Messages go straight to our inbox and aren't stored on this site. Please don't send passwords or codes. <a href="/privacy#contact-form">How we handle messages</a></p>
+      <p class="err" id="cErr" role="alert" hidden></p>
+      <p class="soon" id="cOff" hidden>The form isn't switched on yet. Please use the email addresses instead.</p>
+    </form>
+    <div class="csent" id="cSent" hidden>
+      <h2 class="d">Thanks, it's sent.</h2>
+      <p>We'll reply to the address you gave, usually within a few days.</p>
+    </div>
+  </main>
+
+  <footer class="wrap foot">
+    <span>Apple, iCloud and Apple Passwords are trademarks of Apple Inc. Passbridge is not affiliated with Apple.</span>
+    <a href="/privacy">Privacy policy</a>
+    <a href="/contact">Contact</a>
+    <a href="https://github.com/AustinDHarrison/passbridge-chrome">Source</a>
+    <a href="https://github.com/AustinDHarrison/passbridge-chrome/blob/main/LICENSE">Apache-2.0</a>
+  </footer>
+
+  <script src="/site.js"></script>
+  <script src="/contact.js"></script>
+  <!-- Cloudflare Web Analytics: cookieless page counts, see /privacy#website -->
+  <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "b123a63d38334bf199d8920bfbac83a8"}'></script>
+</body>
+</html>

@@ -42,6 +42,8 @@
       pending = null;
       const { mediation, ...rest } = p.options; // same request, shown as Chrome's normal passkey sheet
       originalGet(rest).then(p.resolve, (err) => {
+        // The site gave up on its request (aborted it, or started another): pass that on.
+        if (p.options.signal?.aborted || pending) return p.reject(err);
         // Cancelled: put the quiet request back so it can be offered again.
         pending = p;
         post("passkey-ready");

@@ -337,7 +337,8 @@ async function showList() {
 
   // Countdown rings. When the window ends codes turn into "refresh" (each refresh needs Touch ID,
   // so it isn't done automatically).
-  setInterval(() => { if (revealed.size) render(); }, 1000);
+  clearInterval(showList.tick); // one ticker, even after coming back to the list
+  showList.tick = setInterval(() => { if (revealed.size) render(); }, 1000);
 
   input.addEventListener("input", () => { sel = 0; render(); });
   input.addEventListener("keydown", (e) => {

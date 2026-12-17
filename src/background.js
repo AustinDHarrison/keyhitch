@@ -4,6 +4,7 @@ import { SessionManager } from "./lib/session.js";
 import { breachCount, fingerprint, strength, summarize } from "./lib/health.js";
 import { USED_KEY, recordUse } from "./lib/rank.js";
 import { NOTICE_VERSION, acceptedVersion } from "./lib/notice.js";
+import { SessionInvalidError } from "./lib/protocol.js";
 
 const session = new SessionManager();
 const DEFAULTS = {
@@ -480,7 +481,7 @@ const handlers = {
       try {
         const { username, password } = await session.password(hostname, l);
         await checkHealth(l.sites?.[0] ? hostOf(`https://${l.sites[0]}`)?.hostname ?? hostname : hostname, username, password);
-      } catch (e) { if (e.state === "locked") throw e; }
+      } catch (e) { if (e instanceof SessionInvalidError || session.state !== "ready") throw e; }
     }
     return { checkedNow: logins.length, ...(await healthSummary()) };
   },
@@ -683,6 +684,7 @@ const contentHandlers = {
   async stage1({ username }, sender) {
     const site = hostOf(sender.url);
     if (site?.secure && sender.tab?.id !== undefined && username) {
+      for (const [k, v] of stage1) if (Date.now() - v.at > 10 * 60000) stage1.delete(k);
       stage1.set(`${sender.tab.id} ${site.hostname}`, { username: String(username).trim(), at: Date.now() });
     }
     return {};

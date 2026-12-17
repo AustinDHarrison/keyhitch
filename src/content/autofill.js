@@ -34,11 +34,15 @@
 
   const isPassword = (el) => el instanceof HTMLInputElement && el.type === "password";
 
+  // Codes that aren't sign-in codes: checkout, address and payment fields.
+  const NOT_OTP_HINT = /zip|postal|post.?code|promo|coupon|discount|voucher|gift|redeem|referr|invit|country|area.?code|dial|sort.?code|swift|bic\b|iban|routing|tracking|product|sku|cvc|cvv|csc|captcha/i;
+  const NOT_OTP_AC = /postal-code|country|tel|address|cc-|street|bday/;
   const isOtp = (el) => {
     if (!textLike(el)) return false;
     const ac = (el.autocomplete || "").toLowerCase();
     if (ac.includes("one-time-code")) return true;
     if (ac.includes("username") || ac.includes("email") || el.type === "email") return false;
+    if (NOT_OTP_AC.test(ac) || NOT_OTP_HINT.test(hintOf(el))) return false;
     if (splitBoxes(el)) return true;
     const max = el.maxLength;
     return OTP_HINT.test(hintOf(el)) && (max <= 0 || (max >= 4 && max <= 10));
@@ -47,11 +51,13 @@
   const isUsername = (el) => {
     if (!textLike(el) || el.type === "number" || isOtp(el)) return false;
     const ac = (el.autocomplete || "").toLowerCase();
-    if (ac.includes("username") || ac.includes("email")) return true;
-    if (el.type === "email") return true;
-    if (!USER_HINT.test(hintOf(el))) return false;
+    if (ac.includes("username")) return true;
+    // An email field counts as a login field only on a login form, so checkout, newsletter and
+    // contact forms keep Chrome's own address suggestions.
+    if (!ac.includes("email") && el.type !== "email" && !USER_HINT.test(hintOf(el))) return false;
     const scope = el.form ?? document;
-    return !!scope.querySelector("input[type=password]") || /sign|log/i.test(scope.textContent?.slice(0, 2000) ?? "");
+    return !!scope.querySelector("input[type=password]") ||
+      /sign|log/i.test(`${scope.textContent?.slice(0, 2000) ?? ""} ${document.title}`);
   };
 
   const NEW_HINT = /sign.?up|create (an |your )?account|register|join|new password|choose a password|set a password|change password|reset password/i;
@@ -237,12 +243,17 @@
   // the page root unfaded and unfiltered, our host the last thing in the page (it has the top
   // z-index, so nothing later can paint over it), and no dialog, popover or fullscreen element
   // above it. The frame accepts clicks when either check holds.
+  const plain = (cs) => parseFloat(cs.opacity) >= 1 && cs.filter === "none" && cs.transform === "none" &&
+    cs.visibility === "visible" && cs.mixBlendMode === "normal" && (!cs.clipPath || cs.clipPath === "none") &&
+    (!cs.maskImage || cs.maskImage === "none") && cs.display !== "none";
+  // A pseudo-element that draws something (it could paint over the chooser and let clicks through).
+  const drawn = (el, pseudo) => { const c = getComputedStyle(el, pseudo).content; return !!c && c !== "none" && c !== "normal"; };
   function pageClear() {
     if (!host || !frame || host.parentNode !== document.documentElement || host.nextSibling) return false;
     if (document.fullscreenElement || document.querySelector(":modal, :popover-open")) return false;
-    const cs = getComputedStyle(document.documentElement);
-    if (parseFloat(cs.opacity) < 1 || cs.filter !== "none" || cs.transform !== "none" || cs.visibility !== "visible"
-      || cs.mixBlendMode !== "normal" || (cs.clipPath && cs.clipPath !== "none")) return false;
+    // The page's own scripts can restyle our host element (not the frame inside its closed shadow root).
+    if (!plain(getComputedStyle(document.documentElement)) || !plain(getComputedStyle(host)) || !plain(getComputedStyle(frame))) return false;
+    if (drawn(document.documentElement, "::after") || drawn(host, "::before") || drawn(host, "::after")) return false;
     const r = frame.getBoundingClientRect();
     return r.width >= 300 && r.height >= 20 && r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth
       && !document.hidden;

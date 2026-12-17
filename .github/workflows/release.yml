@@ -24,8 +24,7 @@ jobs:
           node-version: 22
       - name: Test
         run: |
-          node test/session.test.mjs
-          node test/health.test.mjs
+          node --test test/*.test.mjs
       - name: Build
         run: node scripts/build-release.mjs ${{ startsWith(github.ref, 'refs/tags/') && format('--tag {0}', github.ref_name) || '' }}
       - name: GitHub release

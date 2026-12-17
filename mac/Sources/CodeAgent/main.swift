@@ -104,11 +104,12 @@ func handle(_ fd: Int32) {
   }
 }
 
-// One request at a time is all we ever need.
+// Each connection on its own thread, so a status check from Settings isn't stuck behind a
+// waitForCode that can take up to 30 s.
 Thread.detachNewThread {
   while true {
     let fd = accept(server, nil, nil)
-    if fd >= 0 { handle(fd) }
+    if fd >= 0 { Thread.detachNewThread { handle(fd) } }
   }
 }
 

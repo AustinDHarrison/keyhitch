@@ -33,22 +33,19 @@
         <div class="col">
           <span class="eyebrow">Now</span>
           <h1 class="d"><span data-os="mac">Your Mac's passwords,</span><span data-os="win">Your saved passwords,</span> right in Chrome.</h1>
-          <p class="lead">Use the passwords and verification codes you already keep in Apple Passwords (iCloud Keychain) while you browse in Chrome.</p>
-          <p class="plain">Passbridge isn't a second password manager and doesn't keep its own copy of your passwords. They stay in
-            Apple Passwords. When you sign up somewhere new, Passbridge can save the new password there too.</p>
-          <label class="accept"><input type="checkbox" id="accept" /> <span>I've read and accept the <a href="../legal/legal.html" target="_blank">privacy notice and disclaimer</a>.</span></label>
+          <p class="lead">Use the passwords and codes already in Apple Passwords. Nothing is copied: they stay where they are.</p>
+          <label class="accept"><input type="checkbox" id="accept" /> <span>I accept the <a href="../legal/legal.html" target="_blank">privacy notice and disclaimer</a></span></label>
           <div class="acts"><button class="btn primary lg" id="acceptGo" type="button" disabled>Continue</button>
             <a class="alt" href="../options/options.html" id="setBefore">I've set it up before</a></div>
         </div>
-        <ol class="rules">
-          <li>Unofficial: not made or supported by Apple, and it may stop working if Apple changes things.</li>
-          <li>No account, no tracking, no servers of ours. Passwords go only into the page you choose to fill, or to your clipboard when you copy one. The optional leak check sends the first 5 characters of a scrambled (hashed) version of a password to Have I Been Pwned, never the password itself.</li>
-          <li>The optional Code Helper uses a macOS permission called Accessibility to read Apple's pairing code off your screen and enter it for you. You can skip it.</li>
-          <li>Provided as is, without warranty. You use it at your own risk.</li>
-          <li class="req" data-os="mac">Needs <b>macOS 14 or later</b> with <b>iCloud Keychain</b> on (System Settings › your name › iCloud › Passwords).</li>
-          <li>Apple, iCloud and iCloud Keychain are trademarks of Apple Inc., named only to say what Passbridge works with.</li>
-          <li class="req" data-os="win">Needs <b>iCloud for Windows</b> with <b>Passwords</b> turned on.</li>
-        </ol>
+        <ul class="facts">
+          <li><b>Unofficial.</b> Not made by Apple, and may stop working if Apple changes things.</li>
+          <li><b>Private.</b> No account, no tracking, no servers of ours.</li>
+          <li><b>As is.</b> No warranty. Use at your own risk.</li>
+          <li class="req" data-os="mac"><b>Needs</b> macOS 14 or later with iCloud Keychain on.</li>
+          <li class="req" data-os="win"><b>Needs</b> iCloud for Windows with Passwords on.</li>
+          <li class="tm">Apple, iCloud and Apple Passwords are trademarks of Apple Inc.</li>
+        </ul>
       </section>
 
       <!-- 2 · connect -->
@@ -56,45 +53,33 @@
         <div class="col">
           <span class="eyebrow">Now</span>
           <h1 class="d">Connect your Mac.</h1>
-          <p class="lead" data-os="mac">Your passwords are reached through a password helper that's already part of macOS, the same one Apple's
-            own iCloud Passwords extension uses. Chrome only lets an extension talk to it once it's registered for that extension.</p>
-          <dl class="explain" data-os="mac">
-            <dt>What Passbridge Helper does</dt>
-            <dd>Registers Apple's helper for Passbridge in each Chrome-based browser on your Mac. It doesn't read, copy or store your passwords, and doesn't change Apple's own setup.</dd>
-            <dt>What it adds</dt>
-            <dd>One small settings file per browser, and the optional Code Helper (a small app that starts when you log in). You can remove both from Settings › Uninstall.</dd>
-          </dl>
-          <p class="lead" data-os="win">Chrome only lets an extension talk to a program that's registered for it. The installer adds that
-            registration, pointing at the helper iCloud for Windows already installed.</p>
-          <span class="eyebrow rec" data-os="mac">Recommended</span>
-          <div class="acts tight" data-os="mac"><a class="btn primary lg" id="dlHelper" href="#">Download Passbridge Helper</a>
-            <span class="alt">Mac app · macOS 14 or later</span></div>
+          <p class="lead" data-os="mac">A small app lets Chrome reach the password helper that's already on your Mac. It doesn't read or store your passwords.</p>
+          <p class="lead" data-os="win">An installer lets Chrome reach the password helper iCloud for Windows already installed.</p>
+          <div class="acts" data-os="mac"><a class="btn primary lg" id="dlHelper" href="#">Download Passbridge Helper</a></div>
           <div class="live" id="connStatus" data-tone="wait"><span class="pip"></span><span class="txt">Checking…</span></div>
           <div class="trouble" id="connTrouble" hidden></div>
         </div>
         <div>
           <ol class="rules" data-os="mac">
-            <li>Open <b>Passbridge-Helper.zip</b> from Downloads, then open <b>Passbridge Helper</b>.</li>
-            <li>macOS will say it can't check the app. That's because it isn't from the App Store or a registered Apple developer.
-              Click <b>Done</b>, then open <a href="x-apple.systempreferences:com.apple.preference.security">System Settings › Privacy &amp; Security</a>,
-              scroll down and click <b>Open Anyway</b>. You only do this once.</li>
-            <li>The app sets itself up in a few seconds. Leave this tab open: it moves on by itself.</li>
+            <li>Open it from Downloads.</li>
+            <li>If macOS blocks it, click <b>Done</b>, then <a href="x-apple.systempreferences:com.apple.preference.security">Privacy &amp; Security</a> › <b>Open Anyway</b>.</li>
+            <li>Come back here. This page moves on by itself.</li>
           </ol>
           <ol class="rules" data-os="win">
-            <li>Download or clone the Passbridge source and open PowerShell in that folder.</li>
-            <li>Run:<div class="cmd"><pre>powershell -ExecutionPolicy Bypass -File scripts\install-windows.ps1</pre><button class="copy" type="button">Copy</button></div></li>
-            <li>Leave this tab open: it moves on by itself.</li>
+            <li>Open PowerShell in the Passbridge folder and run:<div class="cmd"><pre>powershell -ExecutionPolicy Bypass -File scripts\install-windows.ps1</pre><button class="copy" type="button">Copy</button></div></li>
+            <li>Come back here. This page moves on by itself.</li>
           </ol>
-          <div data-os="mac" class="fallback">
-          <button class="alt link" type="button" id="showCmd">Optional: use Terminal instead of the app</button>
-          <div class="term" id="term" hidden>
-            <p>For people who prefer the command line. Open Terminal (⌘ Space, type “Terminal”), paste this and press Return.
-              It does the registration only, without the Code Helper.</p>
+          <details class="more" data-os="mac">
+            <summary>What it installs, and why</summary>
+            <p>Chrome only lets an extension talk to Mac apps registered for it. Passbridge Helper registers Apple's own password
+              helper (the one Apple's iCloud Passwords extension uses) with one small file per browser, and adds the optional Code Helper.
+              macOS asks you to confirm because the app isn't from the App Store. Remove both any time in Settings › Uninstall.</p>
+          </details>
+          <details class="more" data-os="mac">
+            <summary>Use Terminal instead</summary>
+            <p>Paste this in Terminal and press Return. It does the registration only, without Code Helper.</p>
             <div class="cmd" id="cmdConnect"><pre></pre><button class="copy" type="button">Copy</button></div>
-            <p class="small">It finds Apple's <code>PasswordManagerBrowserExtensionHelper</code> (part of macOS) and writes
-              <code>NativeMessagingHosts/dev.passbridge.helper.json</code> into each Chrome-based browser's folder, listing both the
-              Web Store copy and the developer copy of Passbridge.</p>
-          </div></div>
+          </details>
         </div>
       </section>
 
@@ -102,62 +87,53 @@
       <section class="task" data-task="pair">
         <div class="col">
           <span class="eyebrow">Now</span>
-          <h1 class="d">Pair with a one-time code.</h1>
-          <p class="lead">To confirm it's really you, your Mac shows a 6-digit code. Type it below. You'll only need a new code after Chrome quits or your Mac restarts.</p>
-          <dl class="explain">
-            <dt>Where the code appears</dt>
-            <dd>In a macOS notification or dialog, usually at the top right of your screen. It says to enter the code to enable Password AutoFill.</dd>
-            <dt>No code?</dt>
-            <dd>Open Notification Center (click the date and time in the menu bar), check that a Focus mode isn't hiding notifications, then press <b>Send a new code</b>.</dd>
-          </dl>
+          <h1 class="d">Enter the code from your Mac.</h1>
+          <p class="lead">You only do this once each time Chrome starts.</p>
           <div class="pair-box" id="pairBox"></div>
           <div class="live" id="pairStatus" data-tone="wait"><span class="pip"></span><span class="txt">Checking…</span></div>
+          <details class="more">
+            <summary>No code?</summary>
+            <p>Open Notification Center (click the clock in the menu bar) and check that a Focus mode isn't hiding notifications.
+              Then press Send a new code.</p>
+          </details>
         </div>
         <div class="side" data-os="mac">
-          <span class="eyebrow">Optional · skip typing the code next time</span>
-          <p>Code Helper came with Passbridge Helper. It can enter the code for you, but it needs a macOS permission first.</p>
-          <dl class="explain">
-            <dt>What Accessibility allows</dt>
-            <dd>Accessibility lets an app read and press things on your screen. Code Helper only reads Apple's pairing dialog and
-              notifications, for up to 60 seconds after Passbridge asks for a code, then types the code and presses Done. When you
-              press Edit in the popup, it also opens Apple Passwords and searches for that site. It doesn't store, log or send the code.</dd>
-          </dl>
+          <span class="eyebrow">Optional</span>
+          <label class="row-sw big"><span>Enter the code for me next time</span>
+            <input type="checkbox" class="sw" data-setting="autoCode" id="autoCode-box" /></label>
           <div class="live" id="helperStatus" data-tone="wait"><span class="pip"></span><span class="txt">Checking…</span></div>
-          <ol class="rules">
-            <li>Turn on <b>Passbridge Code Helper</b> in <a href="x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility">Privacy &amp; Security › Accessibility</a>.</li>
-            <li><label class="row-sw"><span>Enter the code for me<small>Needs the permission above. <a href="../legal/legal.html#autocode" target="_blank">Details</a></small></span>
-              <input type="checkbox" class="sw" data-setting="autoCode" id="autoCode-box" /></label></li>
-          </ol>
-          <p class="small">Turning this on means you no longer approve each pairing by reading the code yourself.</p>
+          <details class="more">
+            <summary>What Accessibility allows</summary>
+            <p>It lets an app read and press things on screen. Code Helper only reads Apple's pairing dialog, for up to 60 seconds after
+              Passbridge asks for a code, then types it and presses Done. It also opens Apple Passwords when you press Edit in the popup.
+              It never stores or sends the code. <a href="x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility">Open Accessibility settings</a> · <a href="../legal/legal.html#autocode" target="_blank">Details</a></p>
+          </details>
         </div>
       </section>
 
-      <!-- 4 · finish: defaults and pinning -->
+      <!-- 4 · finish -->
       <section class="task" data-task="finish">
         <div class="col">
           <span class="eyebrow" id="finishEyebrow">Connected</span>
           <h1 class="d">You're set.</h1>
-          <p class="lead">Go to a site you have a password for and click the username field: your saved logins appear right under it.
-            Or click the Passbridge icon, or press <kbd class="shortcut-copy">⌘⇧L</kbd>.</p>
+          <p class="lead">Click into a login field on any site. Your logins appear under it.</p>
           <p class="warn" id="doneWarn" hidden></p>
           <ol class="rules">
-            <li>Pin it to the toolbar: click the puzzle piece at the top right of Chrome, then the pin next to <b>Passbridge</b>.</li>
-            <li>The shortcut is <kbd id="shortcut">⌘⇧L</kbd>. <a href="#" data-open="chrome://extensions/shortcuts">Change it</a></li>
+            <li>Pin Passbridge: puzzle piece at the top right of Chrome › pin.</li>
+            <li>Or press <kbd id="shortcut">⌘⇧L</kbd> on any page. <a href="#" data-open="chrome://extensions/shortcuts">Change</a></li>
           </ol>
-          <div class="acts"><button class="btn primary lg" id="closeTab" type="button">Close this tab</button>
-            <a class="alt" href="#" id="openOptions">Open Settings</a></div>
+          <div class="acts"><button class="btn primary lg" id="closeTab" type="button">Done</button>
+            <a class="alt" href="#" id="openOptions">Settings</a></div>
         </div>
         <div class="side">
-          <span class="eyebrow">Already set for you · change any time in Settings</span>
+          <span class="eyebrow">Already on</span>
           <div class="defaults">
-            <label class="row-sw"><span>Stop Chrome offering to save passwords<small>So you're only asked once, by Passbridge, and the password goes to Apple Passwords.</small></span><input type="checkbox" class="sw" data-setting="replaceChromePasswords" /></label>
-            <label class="row-sw"><span>Offer to save new passwords to Apple Passwords<small>After you sign up or change a password.</small></span><input type="checkbox" class="sw" data-setting="offerToSave" /></label>
-            <label class="row-sw"><span>Show my logins under login fields</span><input type="checkbox" class="sw" data-setting="inlineSuggestions" /></label>
-            <label class="row-sw"><span>Hide Chrome's own password list<small>So two lists don't overlap.</small></span><input type="checkbox" class="sw" data-setting="hideChromeMenu" /></label>
-            <label class="row-sw"><span>Lock when my Mac locks<small>Safer on a shared Mac. You'll enter a new code after each unlock.</small></span><input type="checkbox" class="sw" data-setting="lockOnScreenLock" /></label>
+            <label class="row-sw"><span>Ask to save new passwords to Apple Passwords</span><input type="checkbox" class="sw" data-setting="offerToSave" /></label>
+            <label class="row-sw"><span>Stop Chrome asking too</span><input type="checkbox" class="sw" data-setting="replaceChromePasswords" /></label>
+            <label class="row-sw"><span>Show logins under login fields</span><input type="checkbox" class="sw" data-setting="inlineSuggestions" /></label>
+            <label class="row-sw"><span>Hide Chrome's own password list</span><input type="checkbox" class="sw" data-setting="hideChromeMenu" /></label>
+            <label class="row-sw"><span>Lock when my Mac locks</span><input type="checkbox" class="sw" data-setting="lockOnScreenLock" /></label>
           </div>
-          <p class="small">Optional: Chrome's own password manager can also be turned off in
-            <a href="#" data-open="chrome://password-manager/settings">Chrome's password settings</a> (Offer to save passwords and Sign in automatically).</p>
         </div>
       </section>
 

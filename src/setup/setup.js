@@ -67,7 +67,6 @@ for (const a of document.querySelectorAll("[data-open]")) {
   a.addEventListener("click", (e) => { e.preventDefault(); chrome.tabs.create({ url: a.dataset.open }); });
 }
 $("openOptions").addEventListener("click", (e) => { e.preventDefault(); chrome.runtime.openOptionsPage(); });
-$("showCmd")?.addEventListener("click", () => { $("term").hidden = !$("term").hidden; });
 
 // ---------- facts about this copy ----------
 const manifest = chrome.runtime.getManifest();

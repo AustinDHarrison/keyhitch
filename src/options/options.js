@@ -65,7 +65,7 @@ async function refreshStatus() {
   else if (!up) note.append(sq, "Connecting…");
   else if (st.state !== "ready") note.append(sq, "Locked. Click the Passbridge icon to enter a code.");
   else if (r?.ok && !r.accessibility) {
-    note.append(sq, "Code Helper needs the Accessibility permission. ", link("Open System Settings", "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"));
+    note.append(sq, "Passbridge Helper needs the Accessibility permission. ", link("Open System Settings", "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"));
   } else { sq.classList.add("ok"); note.append(sq, "Ready. Stays unlocked until Chrome quits."); }
 }
 refreshStatus();

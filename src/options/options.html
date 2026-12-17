@@ -58,7 +58,7 @@
           <section class="grp" id="security"><h2 class="lbl">Security</h2>
             <label class="row"><span>Lock when my Mac locks<small>You'll enter a new pairing code after unlocking.</small></span><input type="checkbox" class="sw" id="lockOnScreenLock" /></label>
             <label class="row"><span>Clear copied passwords and codes</span><select id="clearClipboardSeconds"><option value="30">After 30 sec</option><option value="60">After 1 min</option><option value="120">After 2 min</option><option value="0">Never</option></select></label>
-            <label class="row"><span>Enter the pairing code for me<small>Needs Code Helper and its Accessibility permission.</small></span><input type="checkbox" class="sw" id="autoCode" /></label>
+            <label class="row"><span>Enter the pairing code for me<small>Needs Passbridge Helper and its Accessibility permission.</small></span><input type="checkbox" class="sw" id="autoCode" /></label>
           </section>
           <section class="grp" id="advanced"><h2 class="lbl">Advanced</h2>
             <p class="sub">Most people can leave these as they are.</p>
@@ -108,7 +108,7 @@
           <div><b>01</b><span>Give Chrome back its own password prompts and menus</span><button class="btn" id="restoreChrome" type="button">Restore</button><em id="restoreNote"></em></div>
           <div><b>02</b><span>Remove Passbridge Helper from this Mac</span>
             <span id="macAuto" hidden><button class="btn" id="removeMac" type="button">Remove</button></span><em id="removeNote"></em></div>
-          <div id="macManual" hidden class="manual"><p>The Code Helper isn't running. Open <b>Passbridge Helper</b> and click <b>Uninstall…</b>, or paste this in Terminal:</p>
+          <div id="macManual" hidden class="manual"><p>Passbridge Helper isn't running. Open it and click <b>Uninstall…</b>, or paste this in Terminal:</p>
             <div class="cmd"><pre id="removeCmd"></pre><button class="copy" type="button">Copy</button></div></div>
           <div><b>03</b><span>Remove the extension</span><button class="btn danger" id="removeExt" type="button">Remove</button></div>
         </div>

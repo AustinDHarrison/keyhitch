@@ -1,6 +1,6 @@
 // First-run setup when someone opens the downloaded app (rather than launchd starting the agent).
 // It does what scripts/install-macos.sh and mac/install.sh do, with no Terminal:
-//   1. copies the app to ~/Applications/PassbridgeCodeHelper.app (out of Downloads / translocation)
+//   1. copies the app to ~/Applications/Passbridge Helper.app (out of Downloads / translocation)
 //   2. registers Apple's password helper for Passbridge (dev.passbridge.helper)
 //   3. registers the Code Helper host (dev.passbridge.code) and starts the agent at login
 // The agent then asks macOS for Accessibility access itself.
@@ -18,7 +18,9 @@ enum Setup {
   ]
 
   static var home: URL { FileManager.default.homeDirectoryForCurrentUser }
-  static var installedApp: URL { home.appendingPathComponent("Applications/PassbridgeCodeHelper.app") }
+  static var installedApp: URL { home.appendingPathComponent("Applications/Passbridge Helper.app") }
+  /// Where versions before 0.8.1 installed it. Removed on install and uninstall.
+  static var legacyApp: URL { home.appendingPathComponent("Applications/PassbridgeCodeHelper.app") }
   static var plistURL: URL { home.appendingPathComponent("Library/LaunchAgents/\(label).plist") }
 
   /// True when launchd started us as the background agent (old installs pass no flag, but
@@ -93,6 +95,7 @@ enum Setup {
     let same = source == dest || fm.contentsEqual(atPath: source.appendingPathComponent(exe).path,
                                                   andPath: dest.appendingPathComponent(exe).path)
     run("/bin/launchctl", ["bootout", "gui/\(getuid())/\(label)"])
+    if source != legacyApp.standardizedFileURL { try? fm.removeItem(at: legacyApp) }
     if !same {
       try fm.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
       if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
@@ -133,6 +136,18 @@ enum Setup {
 
   static var isInstalled: Bool { FileManager.default.fileExists(atPath: installedApp.path) }
 
+  /// True when this exact build is already installed, its login item exists and the agent answers:
+  /// opening the app again then shows its status instead of running setup a second time.
+  static var isCurrentInstall: Bool {
+    let fm = FileManager.default
+    let exe = "Contents/MacOS/PassbridgeCodeHelper"
+    let source = Bundle.main.bundleURL.resolvingSymlinksInPath().standardizedFileURL
+    let dest = installedApp.standardizedFileURL
+    let sameBuild = source == dest || fm.contentsEqual(atPath: source.appendingPathComponent(exe).path,
+                                                       andPath: dest.appendingPathComponent(exe).path)
+    return isInstalled && sameBuild && fm.fileExists(atPath: plistURL.path) && agentRunning()
+  }
+
   /// Removes everything install() (or mac/install.sh / scripts/install-macos.sh) added: both native
   /// host registrations in every browser, the login item, the socket folder, the Accessibility
   /// entry and the installed app. Stops the agent last (which ends this process if it is the agent).
@@ -148,6 +163,7 @@ enum Setup {
     try? fm.removeItem(at: home.appendingPathComponent("Library/Application Support/Passbridge", isDirectory: true))
     run("/usr/bin/tccutil", ["reset", "Accessibility", label])
     try? fm.removeItem(at: installedApp)
+    try? fm.removeItem(at: legacyApp)
     run("/bin/launchctl", ["bootout", "gui/\(getuid())/\(label)"])
   }
 

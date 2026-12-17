@@ -3,7 +3,8 @@
 <plist version="1.0">
 <dict>
   <key>CFBundleIdentifier</key><string>dev.passbridge.codehelper</string>
-  <key>CFBundleName</key><string>Passbridge Code Helper</string>
+  <key>CFBundleName</key><string>Passbridge Helper</string>
+  <key>CFBundleDisplayName</key><string>Passbridge Helper</string>
   <key>CFBundleExecutable</key><string>PassbridgeCodeHelper</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>0.1.0</string>

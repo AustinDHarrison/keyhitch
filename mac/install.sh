@@ -15,7 +15,7 @@ for id in ${EXT_ID:-} $(grep -Eo '^[a-p]{32}' "$IDS_FILE" 2>/dev/null || echo na
   [[ "$ORIGINS" == *"$id"* ]] && continue
   ORIGINS="${ORIGINS:+$ORIGINS, }\"chrome-extension://$id/\""
 done
-APP="$HOME/Applications/PassbridgeCodeHelper.app"
+APP="$HOME/Applications/Passbridge Helper.app"
 LABEL="dev.passbridge.codehelper"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 HOST_NAME="dev.passbridge.code"
@@ -56,7 +56,7 @@ launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
 
 if [[ "${1:-}" == "--remove" ]]; then
   rm -f "$PLIST"
-  rm -rf "$APP" "$HOME/Applications/Passbridge Helper.app"
+  rm -rf "$APP" "$HOME/Applications/PassbridgeCodeHelper.app"
   for d in "${BROWSER_DIRS[@]}"; do rm -f "$d/NativeMessagingHosts/$HOST_NAME.json"; done
   rm -f "$HOME/Library/Application Support/Passbridge/agent.sock"
   tccutil reset Accessibility "$LABEL" >/dev/null 2>&1 || true
@@ -69,9 +69,17 @@ swift build -c release --product CodeHost >/dev/null
 BIN="$(swift build -c release --show-bin-path)"
 
 echo "Installing $APP"
-rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS"
+rm -rf "$APP" "$HOME/Applications/PassbridgeCodeHelper.app"   # old name, before 0.8.1
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+# Same icon as the downloadable app, so Spotlight and Launchpad show the Passbridge mark.
+ICONSET="$(mktemp -d)/AppIcon.iconset"; mkdir -p "$ICONSET"
+for s in 16 32 128 256 512; do
+  sips -z $s $s "$HERE/../docs/brand/passbridge-icon-512.png" --out "$ICONSET/icon_${s}x${s}.png" >/dev/null
+  sips -z $((s*2)) $((s*2)) "$HERE/../docs/brand/passbridge-icon-512.png" --out "$ICONSET/icon_${s}x${s}@2x.png" >/dev/null
+done
+iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns" && rm -rf "$(dirname "$ICONSET")"
+/usr/libexec/PlistBuddy -c "Add :CFBundleIconFile string AppIcon" "$APP/Contents/Info.plist" 2>/dev/null || true
 cp "$BIN/CodeAgent" "$APP/Contents/MacOS/PassbridgeCodeHelper"
 cp "$BIN/CodeHost" "$APP/Contents/MacOS/passbridge-code-host"
 codesign --force --options runtime -s "$SIGN" -i dev.passbridge.code-host "$APP/Contents/MacOS/passbridge-code-host"
@@ -101,7 +109,7 @@ cat <<MSG
 
 Installed. One more step:
   System Settings > Privacy & Security > Accessibility > turn on "Passbridge Code Helper".
-  (Opening that pane now. If it's not listed, click + and add ~/Applications/PassbridgeCodeHelper.app.)
+  (Opening that pane now. If it's not listed, click + and add ~/Applications/Passbridge Helper.app.)
   Then restart the helper so it picks up the permission:
     launchctl kickstart -k gui/$(id -u)/dev.passbridge.codehelper
 Then in Passbridge Settings, turn on "Fill the code automatically".

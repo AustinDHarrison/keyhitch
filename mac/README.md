@@ -64,7 +64,7 @@ Tested on macOS with Apple's "Enable Password AutoFill" dialog. If a future macO
 dialog, run:
 
 ```bash
-~/Applications/PassbridgeCodeHelper.app/Contents/MacOS/PassbridgeCodeHelper --dump
+~/Applications/Passbridge\ Helper.app/Contents/MacOS/PassbridgeCodeHelper --dump
 ```
 
 and trigger a code from Passbridge within 30 seconds. It prints the text of background-process

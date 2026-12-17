@@ -358,3 +358,70 @@ h2.d { margin: 0; font-size: clamp(30px, 3.6vw, 44px); line-height: 1.02; }
 .dl-note { margin: var(--s2) 0 0; padding-top: var(--s4); border-top: 1px solid var(--line); font-size: 13.5px; color: var(--fg-2); }
 .lost { grid-template-columns: 1fr; min-height: 50vh; }
 @media (max-width: 900px) { .dl { grid-template-columns: 1fr; gap: var(--s6); padding-top: var(--s5); } }
+
+/* motion: quiet reveals, transform and opacity only. Only active with html.mo (set in theme.js
+   when reduced motion is off); site.js adds .in as each block scrolls into view. */
+:root { --ease-out: cubic-bezier(.16, 1, .3, 1); --rv-y: 14px; }
+.mo [data-rv]:not([data-rv="group"]), .mo [data-rv="group"] > * {
+  opacity: 0; transform: translateY(var(--rv-y));
+  transition: opacity .6s var(--ease-out), transform .8s var(--ease-out); transition-delay: calc(var(--i, 0) * 70ms); }
+.mo [data-rv].in:not([data-rv="group"]), .mo [data-rv="group"].in > * { opacity: 1; transform: none; }
+.mo [data-rv="group"] > :nth-child(2) { --i: 1; } .mo [data-rv="group"] > :nth-child(3) { --i: 2; }
+.mo [data-rv="group"] > :nth-child(4) { --i: 3; } .mo [data-rv="group"] > :nth-child(5) { --i: 4; }
+.mo .try[data-rv] { --rv-y: 22px; transition-duration: .8s, 1s; }
+
+/* keycaps: each key presses once, left to right, after the row settles */
+.mo .caps.in > li { animation: press .34s var(--ease) calc(650ms + var(--i, 0) * 110ms); }
+@keyframes press { 40% { transform: translateY(3px); } }
+
+/* setup steps: the rule draws across, then each marker lands */
+@media (min-width: 901px) {
+  .mo .steps ol { position: relative; border-top-color: transparent; }
+  .mo .steps ol::before { content: ""; position: absolute; top: -1px; left: 0; right: 0; height: 1px; background: var(--line-2);
+    transform: scaleX(0); transform-origin: left; transition: transform 1.1s var(--ease-out); }
+  .mo .steps ol.in::before { transform: none; }
+  .mo .steps li::after { transform: scale(0); transition: transform .4s var(--ease-out); transition-delay: calc(250ms + var(--i, 0) * 260ms); }
+  .mo .steps ol.in li::after { transform: none; }
+}
+
+/* the everyday flow: the top rule of each step draws in */
+.mo .flow > li { border-top-color: transparent; position: relative; }
+.mo .flow > li::after { content: ""; position: absolute; top: -2px; left: 0; right: 0; height: 2px; background: var(--fg);
+  transform: scaleX(0); transform-origin: left; transition: transform .9s var(--ease-out); transition-delay: calc(150ms + var(--i, 0) * 120ms); }
+.mo .flow > li:first-child::after { background: var(--accent-ink); }
+.mo .flow.in > li::after { transform: none; }
+
+/* nav: a hairline slides under the link you point at */
+.nav nav a { position: relative; transition: color .15s; }
+.nav nav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 1px; background: currentColor;
+  transform: scaleX(0); transform-origin: left; transition: transform .25s var(--ease-out); }
+.nav nav a:hover::after { transform: none; }
+
+/* theme switch: the popup screenshot cross-fades */
+.shot img { transition: opacity .18s var(--ease); }
+.shot img.swap { opacity: 0; }
+
+/* buttons: a soft tint fades in on hover, and a press sinks a touch and eases back.
+   The tint is an overlay so only its opacity animates. */
+.btn, .mode, .try-go, .amount { position: relative; isolation: isolate;
+  transition: transform .32s var(--ease-out), opacity .2s var(--ease); }
+.btn::before, .mode::before, .try-go::before, .amount::before { content: ""; position: absolute; inset: 0; z-index: -1;
+  border-radius: inherit; background: currentColor; opacity: 0; pointer-events: none; transition: opacity .22s var(--ease); }
+.btn:hover::before, .mode:hover::before, .amount:hover::before { opacity: .06; }
+.btn.primary:hover::before, .try-go:not(:disabled):hover::before { opacity: .08; }
+.btn:active, .mode:active, .try-go:not(:disabled):active, .amount:active { transform: scale(.98); transition-duration: .08s; }
+.btn:active::before, .mode:active::before, .amount:active::before { opacity: .1; }
+.try-go:disabled::before { opacity: 0; }
+.heart { transition: transform .3s var(--ease-out); }
+.btn.love:hover .heart { transform: scale(1.12); }
+
+/* other pages: their content settles in on load */
+.mo main.wrap > *, .mo main > section.wrap > * { animation: rise .7s var(--ease-out) backwards; }
+.mo main.wrap > :nth-child(2), .mo main > section.wrap > :nth-child(2) { animation-delay: 70ms; }
+.mo main.wrap > :nth-child(3), .mo main > section.wrap > :nth-child(3) { animation-delay: 140ms; }
+.mo main.wrap > :nth-child(n+4), .mo main > section.wrap > :nth-child(n+4) { animation-delay: 210ms; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+/* the home page uses scroll reveals instead */
+.mo #top > section.wrap > * { animation: none; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

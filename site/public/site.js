@@ -2,11 +2,20 @@
 const root = document.documentElement;
 const mq = matchMedia("(prefers-color-scheme: dark)");
 const isDark = () => (root.dataset.theme || (mq.matches ? "dark" : "light")) === "dark";
+const motion = root.classList.contains("mo");
 const modeBtn = document.getElementById("mode");
 const shot = document.getElementById("popShot");
 function paint() {
   modeBtn.textContent = isDark() ? "Light" : "Dark";
-  if (shot) shot.src = isDark() ? "/img/popup-dark.png" : "/img/popup-light.png";
+  if (!shot) return;
+  const src = isDark() ? "/img/popup-dark.png" : "/img/popup-light.png";
+  if (shot.getAttribute("src") === src) return;
+  if (!motion) { shot.src = src; return; }
+  // cross-fade: fade out, swap once the new image is ready, fade back in
+  shot.classList.add("swap");
+  const next = new Image();
+  next.onload = next.onerror = () => setTimeout(() => { shot.src = src; shot.classList.remove("swap"); }, 180);
+  next.src = src;
 }
 modeBtn.addEventListener("click", () => {
   root.dataset.theme = isDark() ? "light" : "dark";
@@ -29,11 +38,22 @@ let sel = 0;
 function mark() { rows.forEach((r, i) => r.classList.toggle("sel", i === sel)); }
 function open() { list.hidden = false; sel = 0; mark(); note.textContent = "Pick a login. Arrow keys and Enter work too."; }
 function close() { list.hidden = true; }
+let typing = 0;
 function pick(r) {
-  user.value = r.dataset.u;
-  pass.value = "sample-password";
   close(); go.disabled = false;
   note.textContent = "Filled. In Chrome, this comes from Apple Passwords on your Mac.";
+  const u = r.dataset.u, p = "sample-password";
+  clearInterval(typing);
+  if (!motion) { user.value = u; pass.value = p; return; }
+  // fill quickly, character by character, the way the extension types into the page
+  let n = 0;
+  user.value = ""; pass.value = "";
+  typing = setInterval(() => {
+    n++;
+    if (n <= u.length) user.value = u.slice(0, n);
+    else if (n - u.length <= p.length) pass.value = p.slice(0, n - u.length);
+    else clearInterval(typing);
+  }, 14);
 }
 user.addEventListener("focus", open);
 user.addEventListener("click", open);
@@ -64,4 +84,13 @@ if (toc && "IntersectionObserver" in window) {
     }
   }, { rootMargin: "-20% 0px -70% 0px" });
   document.querySelectorAll(".doc section[id]").forEach((s) => io.observe(s));
+}
+
+// Scroll reveals (see "motion" in site.css): each [data-rv] block settles in once as it comes into view.
+if (motion) {
+  window.pbMotion = true;
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+  }, { rootMargin: "0px 0px -8% 0px" });
+  document.querySelectorAll("[data-rv]").forEach((el) => io.observe(el));
 }

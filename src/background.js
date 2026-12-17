@@ -702,6 +702,13 @@ const contentHandlers = {
     broadcast({ type: "inline:key", token, key });
     return {};
   },
+  // The content script's own check that nothing in its page hides or covers the chooser.
+  async inlineClear({ token, clear }, sender) {
+    const t = inlineTargets.get(token);
+    if (!t || t.tabId !== sender.tab?.id || t.frameId !== sender.frameId) return {};
+    broadcast({ type: "inline:clear", token, clear: clear === true });
+    return {};
+  },
 };
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {

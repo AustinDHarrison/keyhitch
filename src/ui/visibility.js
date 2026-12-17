@@ -7,9 +7,17 @@
 const MIN_VISIBLE_MS = 500;
 let visibleSince = null;
 let guarded = false;
+let pageClearSince = null;
 
+const held = (since) => since !== null && performance.now() - since >= MIN_VISIBLE_MS;
 /** True when the frame has been visible long enough to accept a click (or no guard is running). */
-export const visibleNow = () => !guarded || (visibleSince !== null && performance.now() - visibleSince >= MIN_VISIBLE_MS);
+export const visibleNow = () => !guarded || held(visibleSince) || held(pageClearSince);
+
+/** The hosting page's own check (from the content script) that nothing hides or covers us. */
+export function setPageClear(clear) {
+  if (!clear) pageClearSince = null;
+  else pageClearSince ??= performance.now();
+}
 
 /** @param {(e: Event) => void} [onBlocked] called when a click or key is ignored */
 export function guardClicks(onBlocked) {

@@ -231,6 +231,34 @@
     }
   }
 
+  // Chrome's own visibility check (in the frame) fails on pages that wrap their sign-in form in
+  // an iframe with fades or transforms, such as Apple's. So this page also reports, from here,
+  // whether anything in it could hide or cover the chooser: the frame must be fully on screen,
+  // the page root unfaded and unfiltered, our host the last thing in the page (it has the top
+  // z-index, so nothing later can paint over it), and no dialog, popover or fullscreen element
+  // above it. The frame accepts clicks when either check holds.
+  function pageClear() {
+    if (!host || !frame || host.parentNode !== document.documentElement || host.nextSibling) return false;
+    if (document.fullscreenElement || document.querySelector(":modal, :popover-open")) return false;
+    const cs = getComputedStyle(document.documentElement);
+    if (parseFloat(cs.opacity) < 1 || cs.filter !== "none" || cs.transform !== "none" || cs.visibility !== "visible"
+      || cs.mixBlendMode !== "normal" || (cs.clipPath && cs.clipPath !== "none")) return false;
+    const r = frame.getBoundingClientRect();
+    return r.width >= 300 && r.height >= 20 && r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth
+      && !document.hidden;
+  }
+  let lastClear = null, clearTimer = null, clearTicks = 0;
+  function watchClear() {
+    clearInterval(clearTimer);
+    lastClear = null;
+    clearTimer = setInterval(() => {
+      if (!host) { clearInterval(clearTimer); return; }
+      const c = pageClear();
+      // Send changes at once, and repeat every second so a frame that just loaded hears it.
+      if (c !== lastClear || ++clearTicks % 7 === 0) { lastClear = c; send({ type: "inlineClear", token, clear: c }).catch(() => {}); }
+    }, 150);
+  }
+
   function position() {
     if (!host || !lastField) return;
     const anchor = splitBoxes(lastField)?.[0] ?? lastField;
@@ -245,6 +273,7 @@
 
   function close() {
     host?.remove();
+    clearInterval(clearTimer);
     host = frame = frameKind = null;
     navigating = false;
   }
@@ -275,6 +304,7 @@
       Object.assign(host.style, { position: "fixed", zIndex: "2147483647", display: "block" });
       protect(host);
       document.documentElement.append(host);
+      watchClear();
     }
     position();
   }

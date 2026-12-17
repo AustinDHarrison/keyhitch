@@ -3,7 +3,7 @@ import { PINS_KEY, USED_KEY, rankLogins } from "../lib/rank.js";
 import { icon } from "../ui/icons.js";
 import { pinView } from "../ui/pin.js";
 import { strongPassword } from "../ui/generator.js";
-import { guardClicks, visibleNow } from "../ui/visibility.js";
+import { guardClicks, visibleNow, setPageClear } from "../ui/visibility.js";
 
 // Some pages wrap their sign-in form in effects (fades, transforms) that make Chrome report this
 // frame as not safely visible, so clicks are ignored. Say so, and point to the keyboard instead.
@@ -56,6 +56,12 @@ function highlight(scroll = true) {
 
 // Keys typed in the page's field, relayed by the background (validated against our token).
 chrome.runtime.onMessage.addListener((m) => {
+  if (m.type === "inline:clear" && m.token === token) {
+    setPageClear(m.clear);
+    const keys = document.querySelector(".head .keys.warn");
+    if (m.clear && keys) { keys.textContent = "↑↓ ↵"; keys.classList.remove("warn"); }
+    return;
+  }
   if (m.type !== "inline:key" || m.token !== token || !rows.length) return;
   if (m.key === "ArrowDown") { sel = (sel + 1) % rows.length; moved = true; }
   else if (m.key === "ArrowUp") { sel = (sel - 1 + rows.length) % rows.length; moved = true; }

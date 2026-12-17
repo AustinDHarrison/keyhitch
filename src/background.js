@@ -2,6 +2,7 @@
 
 import { SessionManager } from "./lib/session.js";
 import { breachCount, fingerprint, strength, summarize } from "./lib/health.js";
+import { USED_KEY, recordUse } from "./lib/rank.js";
 
 const session = new SessionManager();
 const DEFAULTS = {
@@ -244,8 +245,20 @@ async function healthSummary() {
   return { issues, checked: records.length, enabled: (await settings()).passwordHealth };
 }
 
+// Which login was last used on each site, so the popup can put it first (site and username only).
+let usedQueue = Promise.resolve();
+function rememberUse(hostname, username) {
+  if (!hostname || username == null) return usedQueue;
+  usedQueue = usedQueue.then(async () => {
+    const { [USED_KEY]: map = {} } = await chrome.storage.local.get(USED_KEY);
+    await chrome.storage.local.set({ [USED_KEY]: recordUse(map, hostname, username) });
+  }).catch(() => {});
+  return usedQueue;
+}
+
 async function rememberFill(hostname, creds) {
   learnEmail(creds.username).catch(() => {});
+  rememberUse(hostname, creds.username);
   checkHealth(hostname, creds.username, creds.password);
   for (const [k, t] of recentFills) if (Date.now() - t > 30 * 60000) recentFills.delete(k);
   recentFills.set(await fillHash(hostname, creds.username, creds.password), Date.now());
@@ -438,6 +451,7 @@ const handlers = {
     if (field === "username") return { text: login.username };
     const { password } = await session.password(hostname, login);
     checkHealth(hostname, login.username, password);
+    rememberUse(hostname, login.username);
     return { text: password }; // only ever returned to our own popup
   },
 

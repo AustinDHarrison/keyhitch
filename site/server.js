@@ -32,6 +32,8 @@ const CONTACT_ON = !!(mailer && CONTACT_TO && TURNSTILE_SITE && TURNSTILE_SECRET
 const TOPICS = { privacy: "Privacy or data request", help: "Help with setup", bug: "Bug report", donation: "Donation or refund", other: "Something else" };
 const EMAIL_RE = /^[^\s@<>"]{1,64}@[^\s@<>"]{1,190}\.[^\s@<>"]{2,}$/;
 const MESSAGE_MAX = 2000;
+// Emails go out as plain text until a designed version is approved. Set EMAIL_HTML=1 to send the HTML too.
+const plain = ({ subject, text, html }) => (process.env.EMAIL_HTML === "1" ? { subject, text, html } : { subject, text });
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
   ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8", ".ico": "image/x-icon" };
@@ -155,10 +157,10 @@ export async function handle(req, res) {
     try {
       const topicLabel = TOPICS[topic];
       await mailer.sendMail({ from: { name: "Passbridge contact form", address: CONTACT_FROM }, to: CONTACT_TO,
-        replyTo: name ? { name, address: email } : email, ...notificationEmail(SITE_URL, { name, email, topicLabel, message }) });
+        replyTo: name ? { name, address: email } : email, ...plain(notificationEmail(SITE_URL, { name, email, topicLabel, message })) });
       // Confirmation to the visitor. It never repeats their message. A failure here doesn't fail the request.
       mailer.sendMail({ from: { name: "Passbridge", address: CONTACT_FROM }, to: name ? { name, address: email } : email,
-        ...confirmationEmail(SITE_URL, { name, topicLabel }) }).catch((e) => console.error("contact confirmation failed:", e?.code || e?.message));
+        ...plain(confirmationEmail(SITE_URL, { name, topicLabel })) }).catch((e) => console.error("contact confirmation failed:", e?.code || e?.message));
       return json(res, 200, { ok: true });
     } catch (e) {
       console.error("contact mail failed:", e?.code || e?.message); // never log the message or address

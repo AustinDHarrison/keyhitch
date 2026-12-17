@@ -28,7 +28,7 @@ async function render() {
   try { ctx = await rpc("saveContext", { token }); }
   catch { return close(); }
   if (ctx.kind === "same") return close();
-  if (ctx.kind === "saved") return done("Saved to iCloud Keychain");
+  if (ctx.kind === "saved") return done("Saved to Apple Passwords");
 
   const host = h("span", { class: "host" }, ctx.hostname);
 
@@ -40,7 +40,7 @@ async function render() {
       v.start(ctx.state === "awaiting-pin");
     } }, "Unlock");
     root.replaceChildren(h("div", { class: "bar" }, mark(),
-      h("div", { class: "msg" }, h("span", { class: "q" }, "Unlock to save this password"), host),
+      h("div", { class: "msg" }, h("span", { class: "q" }, "Unlock Passbridge to save this password"), host),
       h("div", { class: "acts" }, h("button", { class: "btn", onclick: () => dismiss() }, "Not now"), unlock)));
     if (ctx.state === "awaiting-pin") unlock.click();
     return;
@@ -56,7 +56,7 @@ async function render() {
     save.textContent = isUpdate ? "Updating…" : "Saving…";
     try {
       await rpc("saveConfirm", { token, username: user.value });
-      done(isUpdate ? "Password updated" : "Saved to iCloud Keychain");
+      done(isUpdate ? "Password updated in Apple Passwords" : "Saved to Apple Passwords");
     } catch (e) {
       err.hidden = false; err.textContent = e.message;
       save.disabled = false; save.textContent = isUpdate ? "Update" : "Save";
@@ -67,10 +67,10 @@ async function render() {
   root.replaceChildren(h("div", { class: "bar" }, mark(),
     h("div", { class: "msg" },
       isUpdate
-        ? [h("span", { class: "q" }, "Update the password for"), h("span", { class: "q" }, h("b", {}, ctx.username)), host]
-        : [h("span", { class: "q" }, "Save password for"), user, host]),
+        ? [h("span", { class: "q" }, "Update the saved password for"), h("span", { class: "q" }, h("b", {}, ctx.username)), host]
+        : [h("span", { class: "q" }, "Save to Apple Passwords:"), user, host]),
     h("div", { class: "acts" },
-      isUpdate ? null : h("button", { class: "link", onclick: () => dismiss(true) }, "Never here"),
+      isUpdate ? null : h("button", { class: "link", onclick: () => dismiss(true) }, "Never for this site"),
       h("button", { class: "btn", onclick: () => dismiss() }, "Not now"),
       save)),
     err);

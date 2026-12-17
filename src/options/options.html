@@ -17,13 +17,14 @@
 
   <div class="layout">
     <nav class="index" aria-label="Settings sections">
-      <a href="#autofill" data-go="autofill"><b>01</b>Autofill</a>
+      <a href="#filling" data-go="filling"><b>01</b>Filling</a>
       <a href="#saving" data-go="saving"><b>02</b>Saving</a>
-      <a href="#locking" data-go="locking"><b>03</b>Locking</a>
-      <a href="#checks" data-go="checks"><b>04</b>Checks</a>
-      <a href="#emails" data-go="emails"><b>05</b>Emails</a>
+      <a href="#security" data-go="security"><b>03</b>Security</a>
+      <a href="#checks" data-go="checks"><b>04</b>Password checks</a>
+      <a href="#emails" data-go="emails"><b>05</b>Email</a>
       <a href="#look" data-go="look"><b>06</b>Look</a>
       <a href="#keys" data-go="keys"><b>07</b>Shortcuts</a>
+      <a href="#advanced" data-go="advanced"><b>08</b>Advanced</a>
       <span class="sep"></span>
       <a href="../setup/setup.html#help">Setup and help</a>
       <a href="../legal/legal.html" target="_blank">Privacy</a>
@@ -42,60 +43,65 @@
 
       <div class="cols">
         <div>
-          <section class="grp" id="autofill"><h2 class="lbl">Autofill</h2>
-            <label class="row" title="Saved logins and codes, right under the field."><span>Suggestions under fields</span><input type="checkbox" class="sw" id="inlineSuggestions" /></label>
-            <label class="row" title="“Sign in with a passkey” at the top of the list, where a site supports it."><span>Passkeys</span><input type="checkbox" class="sw" id="passkeys" /></label>
-            <label class="row" title="Stops it covering Passbridge's list."><span>Hide Chrome's password menu</span><input type="checkbox" class="sw" id="hideChromeMenu" /></label>
-            <label class="row" title="“Login pages” keeps them on shopping and delivery forms."><span>Hide Chrome's address suggestions</span><select id="hideChromeAddresses"><option value="login">Login pages</option><option value="always">Everywhere</option><option value="off">Never</option></select></label>
+          <section class="grp" id="filling"><h2 class="lbl">Filling</h2>
+            <label class="row"><span>Show my logins under login fields</span><input type="checkbox" class="sw" id="inlineSuggestions" /></label>
+            <label class="row"><span>Show passkeys in that list<small>On sites that support signing in with a passkey.</small></span><input type="checkbox" class="sw" id="passkeys" /></label>
+            <label class="row"><span>Hide Chrome's own password list<small>So two lists don't overlap.</small></span><input type="checkbox" class="sw" id="hideChromeMenu" /></label>
           </section>
           <section class="grp" id="saving"><h2 class="lbl">Saving</h2>
-            <label class="row" title="New and changed passwords, to iCloud Keychain."><span>Offer to save</span><input type="checkbox" class="sw" id="offerToSave" /></label>
-            <label class="row" title="Saves straight away and shows a short note. macOS may still ask for Touch ID."><span>Save without asking</span><input type="checkbox" class="sw" id="saveWithoutAsking" /></label>
-            <label class="row" title="So you get one offer, not two."><span>Turn off Chrome's save prompt <em id="chromeStatus"></em></span><input type="checkbox" class="sw" id="replaceChromePasswords" /></label>
-            <div class="row more" id="neverRow"><span>Never save on</span><button class="val" type="button" data-open="neverBox" id="neverVal">None</button></div>
+            <label class="row"><span>Offer to save new passwords<small>Saved to Apple Passwords, after you sign up or change a password.</small></span><input type="checkbox" class="sw" id="offerToSave" /></label>
+            <label class="row"><span>Stop Chrome offering to save too<small>So you're only asked once. <em id="chromeStatus"></em></small></span><input type="checkbox" class="sw" id="replaceChromePasswords" /></label>
+            <div class="row more" id="neverRow"><span>Never offer on these sites</span><button class="val" type="button" data-open="neverBox" id="neverVal">None</button></div>
             <div class="drawer" id="neverBox" hidden><div id="never" class="chips"></div></div>
           </section>
-          <section class="grp" id="locking"><h2 class="lbl">Locking</h2>
-            <label class="row" title="You'll need a new code after unlocking."><span>Lock when my Mac locks</span><input type="checkbox" class="sw" id="lockOnScreenLock" /></label>
-            <label class="row"><span>Lock after idle</span><select id="autoLockMinutes"><option value="0">Never</option><option value="15">15 min</option><option value="60">1 hour</option><option value="240">4 hours</option><option value="720">12 hours</option></select></label>
-            <label class="row" title="Copied passwords and codes."><span>Clear clipboard</span><select id="clearClipboardSeconds"><option value="30">30 sec</option><option value="60">1 min</option><option value="120">2 min</option><option value="0">Never</option></select></label>
-            <label class="row" title="Needs the Code Helper. It reads the code from Apple's dialog, enters it and clicks Done."><span>Type the pairing code for me</span><input type="checkbox" class="sw" id="autoCode" /></label>
+          <section class="grp" id="security"><h2 class="lbl">Security</h2>
+            <label class="row"><span>Lock when my Mac locks<small>You'll enter a new pairing code after unlocking.</small></span><input type="checkbox" class="sw" id="lockOnScreenLock" /></label>
+            <label class="row"><span>Clear copied passwords and codes</span><select id="clearClipboardSeconds"><option value="30">After 30 sec</option><option value="60">After 1 min</option><option value="120">After 2 min</option><option value="0">Never</option></select></label>
+            <label class="row"><span>Enter the pairing code for me<small>Needs Code Helper and its Accessibility permission.</small></span><input type="checkbox" class="sw" id="autoCode" /></label>
+          </section>
+          <section class="grp" id="advanced"><h2 class="lbl">Advanced</h2>
+            <p class="sub">Most people can leave these as they are.</p>
+            <label class="row"><span>Save new passwords without asking<small>Saves straight away and shows a short note. macOS may still ask for Touch ID.</small></span><input type="checkbox" class="sw" id="saveWithoutAsking" /></label>
+            <label class="row"><span>Lock after not being used for</span><select id="autoLockMinutes"><option value="0">Never</option><option value="15">15 min</option><option value="60">1 hour</option><option value="240">4 hours</option><option value="720">12 hours</option></select></label>
+            <label class="row"><span>Hide Chrome's address suggestions<small>“On login pages” keeps them for shopping and delivery forms.</small></span><select id="hideChromeAddresses"><option value="login">On login pages</option><option value="always">Everywhere</option><option value="off">Never</option></select></label>
           </section>
         </div>
         <div>
-          <section class="grp" id="checks"><h2 class="lbl">Checks</h2>
-            <label class="row" title="Checked when Passbridge fills, copies or saves one. Results show in the popup."><span>Weak and reused passwords</span><input type="checkbox" class="sw" id="passwordHealth" /></label>
-            <label class="row" title="Asks Have I Been Pwned. Only a 5-character hash prefix is sent."><span>Data breaches</span><input type="checkbox" class="sw" id="breachCheck" /></label>
+          <section class="grp" id="checks"><h2 class="lbl">Password checks</h2>
+            <label class="row"><span>Warn about weak or reused passwords<small>Checked when Passbridge fills, copies or saves one.</small></span><input type="checkbox" class="sw" id="passwordHealth" /></label>
+            <label class="row"><span>Check if passwords have leaked<small>Sends only the first 5 characters of a hashed version to Have I Been Pwned, never the password.</small></span><input type="checkbox" class="sw" id="breachCheck" /></label>
           </section>
-          <section class="grp" id="emails"><h2 class="lbl">Emails</h2>
-            <label class="row" title="Also on email login fields with no saved login."><span>Offer my email on sign-up</span><input type="checkbox" class="sw" id="offerEmails" /></label>
-            <label class="row" title="Remembers addresses you use as usernames."><span>Learn from my logins</span><input type="checkbox" class="sw" id="learnEmails" /></label>
-            <div class="row more"><span>Addresses</span><button class="val" type="button" data-open="emailBox" id="emailVal">0</button></div>
+          <section class="grp" id="emails"><h2 class="lbl">Email</h2>
+            <label class="row"><span>Suggest my email on sign-up forms</span><input type="checkbox" class="sw" id="offerEmails" /></label>
+            <label class="row"><span>Remember emails I sign in with</span><input type="checkbox" class="sw" id="learnEmails" /></label>
+            <div class="row more"><span>My email addresses</span><button class="val" type="button" data-open="emailBox" id="emailVal">0</button></div>
             <div class="drawer" id="emailBox" hidden>
-              <textarea id="myEmails" rows="3" spellcheck="false" placeholder="you@example.com"></textarea>
-              <div id="learnedWrap" hidden><span class="lbl">Learned</span><div id="learned" class="chips"></div></div>
+              <textarea id="myEmails" rows="3" spellcheck="false" placeholder="you@example.com" aria-label="Email addresses, one per line"></textarea>
+              <p class="sub">One per line. Kept in Chrome, and only shared with a site when you pick one.</p>
+              <div id="learnedWrap" hidden><span class="lbl">Remembered from your logins</span><div id="learned" class="chips"></div></div>
             </div>
           </section>
           <section class="grp" id="look"><h2 class="lbl">Look</h2>
             <div class="row"><span>Theme</span>
               <span class="seg" role="radiogroup" aria-label="Theme">
-                <label><input type="radio" name="theme" value="system" /><span>System</span></label>
+                <label><input type="radio" name="theme" value="system" /><span>Match Mac</span></label>
                 <label><input type="radio" name="theme" value="dark" /><span>Dark</span></label>
                 <label><input type="radio" name="theme" value="light" /><span>Light</span></label>
               </span></div>
           </section>
           <section class="grp" id="keys"><h2 class="lbl">Shortcuts</h2>
             <div class="row"><span>Open Passbridge</span><span class="keys"><kbd id="shortcut">⌘⇧L</kbd> <a href="#" data-chrome="chrome://extensions/shortcuts">Change</a></span></div>
-            <div class="row"><span>Copy password · code</span><span class="keys"><kbd>⌘C</kbd> <kbd>⌘⇧O</kbd></span></div>
-            <div class="row"><span>Strong password</span><span class="keys"><kbd>⌘G</kbd></span></div>
+            <div class="row"><span>Copy password</span><span class="keys"><kbd>⌘C</kbd></span></div>
+            <div class="row"><span>Show and copy the code</span><span class="keys"><kbd>⌘⇧O</kbd></span></div>
+            <div class="row"><span>Make a strong password</span><span class="keys"><kbd>⌘G</kbd></span></div>
           </section>
         </div>
       </div>
 
       <section class="grp uninstall" id="uninstall"><h2 class="lbl">Uninstall</h2>
-        <p class="sub">Any order. Your passwords stay in iCloud Keychain.</p>
+        <p class="sub">Do these in any order. Your passwords stay in Apple Passwords whatever you remove.</p>
         <div class="steps">
-          <div><b>01</b><span>Give Chrome its password settings back</span><button class="btn" id="restoreChrome" type="button">Restore</button><em id="restoreNote"></em></div>
+          <div><b>01</b><span>Give Chrome back its own password prompts and menus</span><button class="btn" id="restoreChrome" type="button">Restore</button><em id="restoreNote"></em></div>
           <div><b>02</b><span>Remove Passbridge Helper from this Mac</span>
             <span id="macAuto" hidden><button class="btn" id="removeMac" type="button">Remove</button></span><em id="removeNote"></em></div>
           <div id="macManual" hidden class="manual"><p>The Code Helper isn't running. Open <b>Passbridge Helper</b> and click <b>Uninstall…</b>, or paste this in Terminal:</p>

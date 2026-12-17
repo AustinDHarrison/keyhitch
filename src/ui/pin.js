@@ -25,7 +25,7 @@ export function pinView({ onUnlocked, compact = false }) {
       const { autoCode } = await rpc("requestPin", { force });
       msg.textContent = autoCode
         ? "Filling in the code from your Mac… (you can also type it)"
-        : "It's in the notification on your Mac (or the iCloud dialog on Windows).";
+        : "Your Mac is showing a 6-digit code, usually at the top right of the screen. Not there? Check Notification Center, or send a new code.";
     } catch (e) {
       msg.textContent = e.message;
       root.classList.add("error");

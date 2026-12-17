@@ -27,14 +27,17 @@ $("settings").append(icon("gear", 16));
 let health = { issues: [], checked: 0 };
 const issueFor = (hostname, username) => health.issues.find((i) => i.username === username &&
   (i.hostname === hostname || i.hostname.endsWith(`.${hostname}`) || hostname.endsWith(`.${i.hostname}`)));
-const ISSUE_LABEL = { breached: "Breached", reused: "Reused", weak: "Weak" };
+const ISSUE_LABEL = { breached: "Leaked", reused: "Reused", weak: "Weak" };
 async function refreshHealth() {
   health = await rpc("healthSummary").catch(() => health);
   const n = health.issues.length;
   $("health").hidden = health.enabled === false;
   $("health").classList.toggle("alert", n > 0);
-  $("health").textContent = n ? `${n} to fix` : "Health";
-  $("health").title = n ? `Password health: ${n} to fix` : "Password health";
+  // Say what the problem is, not just how many: "1 reused password", "2 weak passwords", "3 passwords to change".
+  const kinds = new Set(health.issues.map((i) => (i.breached > 0 ? "leaked" : i.reusedOn?.length ? "reused" : "weak")));
+  const kind = kinds.size === 1 ? [...kinds][0] : null;
+  $("health").textContent = !n ? "Password checks" : kind ? `${n} ${kind} password${n === 1 ? "" : "s"}` : `${n} passwords to change`;
+  $("health").title = n ? "See which passwords to change, and open each site's change-password page" : "Weak, reused and leaked password checks";
 }
 
 function toast(text, ok = true) {
@@ -46,7 +49,7 @@ function toast(text, ok = true) {
   toast.t = setTimeout(() => t.classList.remove("show"), 1600);
 }
 
-const stateLabel = { ready: "Keychain connected", locked: "Locked", "awaiting-pin": "Waiting for code", offline: "Connecting", error: "Unavailable" };
+const stateLabel = { ready: "Connected", locked: "Locked", "awaiting-pin": "Enter the code", offline: "Connecting", error: "Not connected" };
 function setState(state) {
   $("lock").hidden = state !== "ready";
   $("state").className = `state ${state}`;
@@ -59,7 +62,7 @@ function setChip(hostname) {
   chip.textContent = hostname ?? "";
   const insecure = hostname && hostname === site.hostname && !site.secure;
   chip.classList.toggle("warn", !!insecure);
-  chip.title = insecure ? "Not secure (http): Passbridge won't fill here" : "";
+  chip.title = insecure ? "This page isn't secure (http), so Passbridge won't fill it. You can still copy." : "The website you're on";
 }
 const setTitle = (text) => slot.replaceChildren(h("span", { class: "title" }, text));
 
@@ -73,12 +76,20 @@ async function boot() {
   return showPin(status.state === "awaiting-pin");
 }
 
+// Chrome's own error text means little to most people; say what it means and keep the original as detail.
+function plainError(text = "") {
+  if (/not found|forbidden/i.test(text)) return "Passbridge isn't connected to your Mac's password helper yet. Setup takes about a minute.";
+  if (/exited|timed out/i.test(text)) return "Your Mac's password helper stopped answering. Check that iCloud Keychain is on, then quit and reopen Chrome.";
+  return "Passbridge can't reach your Mac's password helper right now.";
+}
+
 function showError(text) {
   setTitle("Can't reach your Mac");
   main.replaceChildren(h("div", { class: "pane" },
-    h("p", { style: "margin:0" }, text || "Something went wrong."),
+    h("p", { style: "margin:0" }, plainError(text)),
+    text ? h("p", { class: "note", style: "margin-top:6px" }, `Details: ${text}`) : null,
     h("div", { class: "err-acts" },
-      h("button", { class: "btn primary", onclick: () => { chrome.tabs.create({ url: chrome.runtime.getURL("src/setup/setup.html#connect") }); window.close(); } }, "Open setup guide"),
+      h("button", { class: "btn primary", onclick: () => { chrome.tabs.create({ url: chrome.runtime.getURL("src/setup/setup.html#connect") }); window.close(); } }, "Open setup"),
       h("button", { class: "btn", onclick: () => location.reload() }, "Try again"))));
 }
 
@@ -161,10 +172,10 @@ async function showList() {
     const code = revealed.get(c.username);
     if (!code) return h("div", { class: "hero-code" },
       h("span", { class: "code hidden" }, "••• •••"),
-      h("button", { class: "btn reveal", title: "Show codes (Touch ID)", onclick: () => revealAll() }, "Show code", h("kbd", {}, "⌘⇧O")));
+      h("button", { class: "btn reveal", title: "Show the verification code (asks for Touch ID)", onclick: () => revealAll() }, "Show code", h("kbd", {}, "⌘⇧O")));
     if (codesExpired()) return h("div", { class: "hero-code" },
       h("span", { class: "code expired" }, groupCode(code)),
-      h("button", { class: "btn reveal", title: "Refresh codes (Touch ID)", onclick: () => revealAll() }, icon("refresh", 14), "Refresh"));
+      h("button", { class: "btn reveal", title: "Get a new verification code (asks for Touch ID)", onclick: () => revealAll() }, icon("refresh", 14), "New code"));
     const left = totpRemaining();
     return h("div", { class: `hero-code ${fresh()}` }, ring(left), h("span", { class: "code" }, groupCode(code)), h("span", { class: "secs" }, `${left}s`));
   };
@@ -175,21 +186,23 @@ async function showList() {
     const fillable = canFill();
     const el = h("section", { class: "hero", "aria-label": "Top login" },
       h("div", { class: "hero-head" },
-        h("span", { class: "eyebrow" }, `${fillable ? "Fill on" : "Copy from"} ${host()}`),
+        h("span", { class: "eyebrow" }, fillable ? "Ready to fill" : "Copy only on this page"),
         issueTag(l),
         h("button", { class: `icon-btn ${pinned ? "on" : ""}`, title: pinned ? "Default for this site. Press to unpin." : "Make this the default for this site",
           "aria-pressed": pinned ? "true" : "false", onclick: () => togglePin(l) }, icon("pin", 14)),
         h("button", { class: "icon-btn", title: "Edit in Apple's Passwords app", onclick: () => openInPasswords(l) }, icon("edit", 14))),
       h("div", { class: "hero-user", title: l.username || "" }, l.username || "(no username)"),
+      h("div", { class: "hero-site" }, `Saved for ${l.sites?.[0] ?? host()}`,
+        fillable && (l.sites?.[0] ?? host()) !== host() ? h("span", { class: "muted" }, ` · filling ${host()}`) : null),
       c ? heroCode(c) : null,
       h("div", { class: "keys" },
         fillable
-          ? h("button", { class: "key primary", onclick: () => fill(l) }, h("span", {}, "Fill"), h("kbd", {}, "↵"))
+          ? h("button", { class: "key primary", title: "Fill the username and password on this page", onclick: () => fill(l) }, h("span", {}, "Fill login"), h("kbd", {}, "↵"))
           : h("button", { class: "key primary", onclick: () => copyLogin(l, "password") }, h("span", {}, "Copy password"), h("kbd", {}, "↵")),
-        h("button", { class: "key", onclick: () => (fillable ? copyLogin(l, "password") : copyLogin(l, "username")) },
-          h("span", {}, fillable ? "Password" : "Username"), h("kbd", {}, fillable ? "⌘C" : "⌘⇧C")),
-        c ? h("button", { class: "key", onclick: () => (fillable ? fillCode(c) : copyCode(c)) }, h("span", {}, "Code"), h("kbd", {}, "⌘⇧O"))
-          : h("button", { class: "key", onclick: () => copyLogin(l, fillable ? "username" : "password") }, h("span", {}, fillable ? "Username" : "Password"), h("kbd", {}, fillable ? "⌘⇧C" : "⌘C"))));
+        h("button", { class: "key", title: fillable ? "Copy password (⌘C)" : "Copy username (⌘⇧C)", onclick: () => (fillable ? copyLogin(l, "password") : copyLogin(l, "username")) },
+          h("span", {}, fillable ? "Copy password" : "Copy username"), h("kbd", {}, fillable ? "⌘C" : "⌘⇧C")),
+        c ? h("button", { class: "key", title: fillable ? "Fill the verification code on this page (⌘⇧O)" : "Copy the verification code (⌘⇧O)", onclick: () => (fillable ? fillCode(c) : copyCode(c)) }, h("span", {}, fillable ? "Fill code" : "Copy code"), h("kbd", {}, "⌘⇧O"))
+          : h("button", { class: "key", title: fillable ? "Copy username (⌘⇧C)" : "Copy password (⌘C)", onclick: () => copyLogin(l, fillable ? "username" : "password") }, h("span", {}, fillable ? "Copy username" : "Copy password"), h("kbd", {}, fillable ? "⌘⇧C" : "⌘C"))));
     el.item = { type: "login", value: l, hero: true };
     return el;
   };
@@ -206,7 +219,7 @@ async function showList() {
         h("button", { class: "icon-btn", title: "Make default for this site", onclick: (e) => { e.stopPropagation(); togglePin(l); } }, icon("pin", 15)),
         h("button", { class: "icon-btn", title: "Copy username (⌘⇧C)", onclick: (e) => { e.stopPropagation(); copyLogin(l, "username"); } }, icon("user", 15)),
         h("button", { class: "icon-btn", title: "Copy password (⌘C)", onclick: (e) => { e.stopPropagation(); copyLogin(l, "password"); } }, icon("copy", 15)),
-        canFill() ? h("button", { class: "icon-btn", title: "Fill (↵)", onclick: (e) => { e.stopPropagation(); fill(l); } }, icon("fill", 15)) : null));
+        canFill() ? h("button", { class: "icon-btn", title: "Fill login (↵)", onclick: (e) => { e.stopPropagation(); fill(l); } }, icon("fill", 15)) : null));
     row.item = { type: "login", value: l };
     row.addEventListener("click", () => (canFill() ? fill(l) : copyLogin(l, "password")));
     return row;
@@ -219,12 +232,12 @@ async function showList() {
     const row = h("div", { class: `row otp ${expired ? "expired" : ""} ${code && !expired ? fresh() : ""}`, role: "option" },
       h("div", { class: "txt" },
         h("div", { class: "u", title: c.username || c.domain || "" }, c.username || c.domain || "(account)"),
-        h("div", { class: "s" }, expired ? "Expired. Press to refresh" : c.domain || host())),
+        h("div", { class: "s" }, expired ? "Expired. Press for a new code" : `Verification code · ${c.domain || host()}`)),
       h("div", { class: "code-wrap" },
         code && !expired ? ring(left, 18) : null,
         h("span", { class: `code ${code && !expired ? "" : "hidden"}` }, code ? groupCode(code) : "••• •••"),
         expired
-          ? h("button", { class: "icon-btn", title: "Refresh codes (Touch ID)", onclick: (e) => { e.stopPropagation(); revealAll(); } }, icon("refresh", 15))
+          ? h("button", { class: "icon-btn", title: "Get a new code (asks for Touch ID)", onclick: (e) => { e.stopPropagation(); revealAll(); } }, icon("refresh", 15))
           : h("button", { class: "icon-btn", title: "Copy code (⌘⇧O)", onclick: (e) => { e.stopPropagation(); copyCode(c); } }, icon("copy", 15))));
     row.item = { type: "otp", value: c };
     row.addEventListener("click", () => (expired ? revealAll() : canFill() ? fillCode(c) : copyCode(c)));
@@ -253,7 +266,7 @@ async function showList() {
     if (looksLikeSite) rows.push(section("Other sites", 1), Object.assign(h("div", { class: "row lookup", onclick: () => load(q) },
       h("div", { class: "txt" }, h("div", { class: "u" }, `Look up ${q}`), h("div", { class: "s" }, "Saved logins and codes"))), { item: { type: "site" } }));
     if (!rows.length && !ranked.top) rows.push(h("div", { class: "empty" },
-      data.logins.length || data.codes.length ? "No logins match." : host() ? `Nothing saved for ${host()}.` : "Type a site to look up its logins."));
+      data.logins.length || data.codes.length ? "No logins match." : host() ? `No saved logins for ${host()} in Apple Passwords.` : "Type a website to look up its logins."));
     if (browsing) rows.push(Object.assign(h("div", { class: "row back", onclick: () => { input.value = ""; load(site.hostname); } },
       h("div", { class: "txt" }, h("div", { class: "u" }, `Back to ${site.hostname ?? "current tab"}`))), { item: { type: "back" } }));
     // Re-rendering (every second while codes count down) must not move the scroll position.
@@ -274,7 +287,7 @@ async function showList() {
   const openInPasswords = async (l) => {
     const hostname = l.sites[0] ?? host();
     const res = await rpc("openInPasswords", { hostname }).catch((e) => ({ error: e.message }));
-    if (res.error === "no-helper") return toast("Editing needs the Passbridge Helper Mac app", false);
+    if (res.error === "no-helper") return toast("Editing needs the Passbridge Helper app on your Mac", false);
     if (res.error === "old-helper") return toast("Update Passbridge Helper to edit from here", false);
     if (res.error) return toast(res.error, false);
     if (res.search) { window.close(); return; }
@@ -302,7 +315,7 @@ async function showList() {
       revealedWindow = windowNow();
       revealedAt = Date.now();
       render();
-      if (!codes.length) toast("No codes came back. Try again and approve Touch ID.", false);
+      if (!codes.length) toast("No code came back. Try again and approve Touch ID.", false);
     } catch (e) { toast(e.message, false); }
     finally { revealing = null; }
   })());
@@ -371,14 +384,14 @@ function showGenerator() {
         try { await rpc("fillNew", { tabId: site.tabId, hostname: site.hostname, password: pw }); window.close(); }
         catch (e) { toast(e.message, false); }
       } }, h("span", {}, "Fill"), h("kbd", {}, "↵")) : null),
-    h("div", { class: "note" }, "Fill puts it in the page's new-password fields. Passbridge offers to save it when you submit.")));
+    h("div", { class: "note" }, "Fill puts it in this page's new-password fields. When you submit the form, Passbridge offers to save it to Apple Passwords.")));
 }
 $("gen").addEventListener("click", showGenerator);
 
 // Password health: issues found in passwords Passbridge has filled, copied, saved or checked.
 async function showHealth() {
   if (main.querySelector(".health")) return lastView?.();
-  setTitle("Password health");
+  setTitle("Password checks");
   const list = h("div", { class: "list" });
   const note = h("div", { class: "note" });
   const status = (await rpc("status").catch(() => ({}))).state;
@@ -389,31 +402,34 @@ async function showHealth() {
         try { health = await rpc("healthCheckSite", { hostname: site.hostname }); paint(); toast(`Checked ${site.hostname}`); }
         catch (e) { toast(e.message, false); }
         checkBtn.disabled = false;
-        checkBtn.textContent = `Check ${site.hostname}`;
-      } }, `Check ${site.hostname}`)
+        checkBtn.textContent = `Check passwords for ${site.hostname}`;
+      } }, `Check passwords for ${site.hostname}`)
     : null;
   const describe = (i) => [
-    i.breached > 0 ? `Seen in ${i.breached.toLocaleString()} data breach${i.breached === 1 ? "" : "es"}` : null,
+    i.breached > 0 ? `Found in ${i.breached.toLocaleString()} data leak${i.breached === 1 ? "" : "s"}` : null,
     i.reusedOn.length ? `Also used on ${i.reusedOn.slice(0, 2).join(", ")}${i.reusedOn.length > 2 ? ` +${i.reusedOn.length - 2}` : ""}` : null,
-    i.weak ? `Weak (${i.reasons.map((r) => ({ short: "too short", common: "common", simple: "one kind of character", pattern: "predictable pattern" })[r] ?? r).join(", ")})` : null,
+    i.weak ? `Easy to guess (${i.reasons.map((r) => ({ short: "too short", common: "a common password", simple: "one kind of character", pattern: "a predictable pattern" })[r] ?? r).join(", ")})` : null,
   ].filter(Boolean).join(" · ");
   const paint = () => {
     refreshHealth();
-    note.textContent = `Passbridge checks a password when it fills, copies or saves it (${health.checked} so far). ` +
-      "Breach checks send only the first 5 characters of a hash to Have I Been Pwned.";
+    note.textContent = health.issues.length
+      ? "To fix one: press Change password, set a new password on the site, and save it to Apple Passwords when Passbridge asks. " +
+        `Passbridge checks a password when it fills, copies or saves it (${health.checked} so far).`
+      : `Passbridge checks a password when it fills, copies or saves it (${health.checked} so far). ` +
+        "The leak check sends only the first 5 characters of a hashed version to Have I Been Pwned.";
     list.replaceChildren(...(health.issues.length ? health.issues.map((i) => h("div", { class: "row health-row" },
       h("div", { class: "txt" },
-        h("div", { class: "u" }, i.username || "(no username)", h("span", { class: "muted" }, ` · ${i.hostname}`)),
-        h("div", { class: `s ${i.breached > 0 ? "bad" : ""}` }, describe(i))),
+        h("div", { class: "u" }, i.username || "(no username)"),
+        h("div", { class: `s ${i.breached > 0 ? "bad" : ""}` }, `${i.hostname} · ${describe(i)}`)),
       h("div", { class: "acts" },
-        h("button", { class: "btn", title: "Open the site's change-password page", onclick: () =>
-          chrome.tabs.create({ url: `https://${i.hostname}/.well-known/change-password` }) }, "Change"),
-        h("button", { class: "icon-btn", title: "Dismiss (it comes back if the password is still a problem next time)", "aria-label": "Dismiss", onclick: async () => {
+        h("button", { class: "btn", title: "Opens the site's change-password page, if it has one", onclick: () =>
+          chrome.tabs.create({ url: `https://${i.hostname}/.well-known/change-password` }) }, "Change password"),
+        h("button", { class: "icon-btn", title: "Hide for now (it comes back if the password is still a problem next time)", "aria-label": "Dismiss", onclick: async () => {
           health = await rpc("healthForget", { hostname: i.hostname, username: i.username }); paint(); } }, "✕"))))
-      : [h("div", { class: "empty" }, health.checked ? "No problems found." : "Nothing checked yet.")]));
+      : [h("div", { class: "empty" }, health.checked ? "No problems found in the passwords checked so far." : "Nothing checked yet. Passwords are checked as you use them.")]));
   };
   main.replaceChildren(h("div", { class: "pane health" },
-    h("div", { class: "pane-head" }, back(), h("b", {}, "Password health")),
+    h("div", { class: "pane-head" }, back(), h("b", {}, "Password checks")),
     checkBtn ? h("div", { style: "margin-bottom:8px" }, checkBtn) : null,
     list, note));
   await refreshHealth();

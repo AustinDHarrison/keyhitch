@@ -95,3 +95,12 @@ next-gen, delve, robust, game-changer), raw hex values outside the tokens file.
 - Hybrid: the top login for the site (large, code, three keys), then "Also on this site" rows. Typing hides the top block and shows results from every site.
 - Top login ranking: a per-site pin wins; then the username already typed on the page; then the login last used on this site (stored locally: site and login id only); then exact host over subdomain; then most recently changed. A tie with no history shows no top block.
 - Mode follows the system; Settings has System / Dark / Light.
+
+## Words
+
+- Say **Apple Passwords** for where passwords live; add "(iCloud Keychain)" once on a screen where people may know it by that name. Passbridge *uses* those passwords; it never "stores", "syncs" or "copies" them, and it is not a second password manager.
+- Name actions by what they do: **Fill login**, **Copy password**, **Fill code**, **Show code**, **Change password**. No bare "Fill" or "Code".
+- Status says what is wrong and what to do next ("1 reused password", "Can't reach your Mac. Open setup"), never a bare count ("1 to fix").
+- Explain a permission or install step in plain language *before* asking for it: what it is, why Chrome needs it, what it can and can't do.
+- Settings labels are short and in the first person where natural ("Lock when my Mac locks"). A one-line hint only where the label isn't enough. Options most people never change go under **Advanced**.
+- Keep disclosures exact (what is sent, to whom, for how long). Don't claim encryption, storage or permissions the code doesn't have.

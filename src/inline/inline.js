@@ -54,7 +54,7 @@ function renderGenerator(hostname) {
   rows = [use];
   sel = -1;
   root.replaceChildren(h("div", { class: "list" }, rows),
-    h("div", { class: "note" }, "Passbridge offers to save it to iCloud Keychain when you submit."), head(hostname));
+    h("div", { class: "note" }, "When you submit, Passbridge offers to save it to Apple Passwords."), head(hostname));
 }
 
 async function pickNew(pw) {

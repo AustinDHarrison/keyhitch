@@ -61,12 +61,12 @@ async function refreshStatus() {
   note.replaceChildren();
   const sq = document.createElement("span"); sq.className = "sq";
   const link = (text, href) => { const a = document.createElement("a"); a.textContent = text; a.href = href; return a; };
-  if (st.state === "error") note.append(sq, "Not connected. ", link("Fix in setup", "../setup/setup.html#connect"));
+  if (st.state === "error") note.append(sq, "Can't reach your Mac. ", link("Open setup", "../setup/setup.html#connect"));
   else if (!up) note.append(sq, "Connecting…");
-  else if (st.state !== "ready") note.append(sq, "Locked. Open Passbridge to pair.");
+  else if (st.state !== "ready") note.append(sq, "Locked. Click the Passbridge icon to enter a code.");
   else if (r?.ok && !r.accessibility) {
-    note.append(sq, "Code Helper needs Accessibility ", link("Fix", "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"));
-  } else { sq.classList.add("ok"); note.append(sq, "Unlocked until Chrome quits"); }
+    note.append(sq, "Code Helper needs the Accessibility permission. ", link("Open System Settings", "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"));
+  } else { sq.classList.add("ok"); note.append(sq, "Ready. Stays unlocked until Chrome quits."); }
 }
 refreshStatus();
 setInterval(() => { if (document.visibilityState === "visible") refreshStatus(); }, 3000);
@@ -75,8 +75,8 @@ async function chromeStatus() {
   const r = await rpc("chromePasswordStatus").catch(() => null);
   const el = $("chromeStatus");
   if (!r?.available) { el.textContent = ""; return; }
-  el.textContent = r.levelOfControl === "controlled_by_other_extensions" ? "another extension controls it" :
-    r.levelOfControl === "not_controllable" ? "set by your organization" : "";
+  el.textContent = r.levelOfControl === "controlled_by_other_extensions" ? "Another extension controls this." :
+    r.levelOfControl === "not_controllable" ? "Your organization controls this." : "";
 }
 chromeStatus();
 chrome.storage.onChanged.addListener(() => setTimeout(chromeStatus, 300));
@@ -150,7 +150,7 @@ const io = new IntersectionObserver((entries) => {
 }, { rootMargin: "0px 0px -55% 0px" });
 groups.forEach((g) => io.observe(g));
 const start = location.hash.slice(1);
-if ($(start)?.classList.contains("grp")) { $(start).scrollIntoView(); mark(start); } else mark("autofill");
+if ($(start)?.classList.contains("grp")) { $(start).scrollIntoView(); mark(start); } else mark("filling");
 
 // ---------- uninstall ----------
 $("removeCmd").textContent =

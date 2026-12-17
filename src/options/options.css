@@ -126,3 +126,9 @@ div.row { cursor: default; }
 /* base.css's .row is the popup's list row; settings rows are flat */
 .grp .row { padding: 0; border-radius: 0; min-height: 44px; }
 .grp .row:hover, .grp .row.sel { background: none; }
+
+/* short hints, only where a label isn't enough */
+.grp .row { padding: var(--s2) 0; }
+.row small { display: block; font-weight: 400; font-size: 13px; line-height: 1.4; color: var(--fg-2); margin-top: 1px; max-width: 46ch; }
+.row small em { margin: 0; font-family: var(--body); font-size: 13px; }
+#advanced .sub { margin: var(--s2) 0 0; }

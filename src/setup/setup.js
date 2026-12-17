@@ -143,17 +143,17 @@ function explain(error = "") {
   const add = (tag, text) => { const el = document.createElement(tag); el.textContent = text; box.append(el); return el; };
   if (/not found|forbidden/i.test(raw)) {
     add("b", "Chrome isn't allowed to start the helper for Passbridge yet.");
-    add("p", platform === "mac" ? "Open Passbridge Helper (or run the Terminal command), then wait a moment. If you already did, do it again: older installs may not include this copy of Passbridge." :
+    add("p", platform === "mac" ? "Open Passbridge Helper and wait a few seconds. If you already did, open it again: an older version may not include this copy of Passbridge." :
       "Run the installer. If you already did, run it again from the latest source.");
   } else if (/exited|timed out/i.test(raw)) {
-    add("b", "The helper started but stopped answering.");
+    add("b", "Apple's helper started but stopped answering.");
     add("p", "Check that iCloud Keychain is on (System Settings › your name › iCloud › Passwords). Then quit and reopen Chrome.");
   } else if (/protocol/i.test(raw)) {
     add("b", "This version of macOS uses a pairing method Passbridge doesn't support yet.");
   } else {
-    add("b", "Passbridge can't reach the helper.");
+    add("b", "Passbridge can't reach your Mac's password helper.");
   }
-  const p = add("p", "Chrome said: ");
+  const p = add("p", "Details for troubleshooting: ");
   const c = document.createElement("code"); c.textContent = raw || "unknown error"; p.append(c);
   box.hidden = false;
 }
@@ -184,12 +184,12 @@ function renderChain() {
 function renderConnect() {
   const el = $("connStatus");
   if (connected()) {
-    setLive(el, "ok", status.host === "com.apple.passwordmanager" ? "Connected through Apple's own registration" : "Connected to your Mac's password helper");
+    setLive(el, "ok", status.host === "com.apple.passwordmanager" ? "Connected. Moving on to pairing…" : "Connected. Moving on to pairing…");
     $("connTrouble").hidden = true;
   } else if (status.state === "error") {
     // Give people time to open the app before showing red and troubleshooting.
     const early = /not found|forbidden/i.test(status.error ?? "") && Date.now() - connectSince < 20000;
-    setLive(el, early ? "wait" : "bad", early ? "Checking every 2 seconds. This page moves on when it connects." : "Not connected yet. Checking every 2 seconds.");
+    setLive(el, early ? "wait" : "bad", early ? "Waiting for Passbridge Helper. This page moves on when it connects." : "Not connected yet. Still checking every 2 seconds.");
     if (early) $("connTrouble").hidden = true; else explain(status.error);
   } else setLive(el, "wait", "Connecting…");
 }
@@ -199,9 +199,9 @@ function renderPair() {
   const el = $("pairStatus");
   const box = $("pairBox");
   const mode = paired() ? "ready" : connected() ? "pair" : "blocked";
-  if (mode === "ready") setLive(el, "ok", "Paired. Passbridge is unlocked.");
-  else if (mode === "pair") setLive(el, "wait", status.state === "awaiting-pin" ? "Waiting for the code" : "Ready to pair");
-  else setLive(el, status.state === "error" ? "bad" : "wait", status.state === "error" ? "Not connected. Finish Connect first." : "Connecting…");
+  if (mode === "ready") setLive(el, "ok", "Paired. Passbridge can now use your passwords.");
+  else if (mode === "pair") setLive(el, "wait", status.state === "awaiting-pin" ? "Waiting for you to enter the code" : "Asking your Mac for a code…");
+  else setLive(el, status.state === "error" ? "bad" : "wait", status.state === "error" ? "Not connected yet. Go back to Connect." : "Connecting…");
   if (mode === pairShown || (pairShown === "pin" && mode === "pair")) return;
   pairShown = mode;
   box.replaceChildren();
@@ -219,10 +219,10 @@ function renderHelper() {
   const el = $("helperStatus");
   if (!el) return;
   if (!helper) return setLive(el, "wait", "Checking…");
-  if (helper.ok && helper.accessibility) setLive(el, "ok", "Installed and allowed");
-  else if (helper.ok) setLive(el, "warn", "Installed. Turn on Accessibility for it.");
+  if (helper.ok && helper.accessibility) setLive(el, "ok", "Code Helper is ready");
+  else if (helper.ok) setLive(el, "warn", "Installed. It needs the Accessibility permission.");
   else if (helper.error === "agent-not-running") setLive(el, "warn", "Installed but not running. Open Passbridge Helper again.");
-  else setLive(el, "wait", "Not installed");
+  else setLive(el, "wait", "Not installed. It comes with Passbridge Helper.");
 }
 
 function renderFinish() {

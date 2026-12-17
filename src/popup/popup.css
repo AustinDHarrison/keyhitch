@@ -23,6 +23,7 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .hero-head .icon-btn.on { color: var(--accent-ink); }
 .hero-user { margin-top: 6px; font: 700 19px/1.15 var(--display); font-stretch: 125%; letter-spacing: -0.02em;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero-site { margin-top: 3px; font: 500 12px var(--mono); color: var(--fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hero-code { display: flex; align-items: center; gap: var(--s3); margin-top: var(--s3); min-height: 28px; }
 .hero-code .code { font-size: 28px; line-height: 1; }
 .hero-code .secs { font: 500 11.5px var(--mono); color: var(--fg-2); }
@@ -31,6 +32,10 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .hero-code .reveal { margin-left: auto; }
 .keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 14px; }
 .keys .key > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.keys .key { padding: 0 8px; font-size: 12.5px; }
+.keys .key kbd { font-size: 10.5px; }
+.keys .key:not(.primary) { justify-content: center; }
+.keys .key:not(.primary) kbd { display: none; } /* shortcut is in the button's tooltip */
 
 /* List */
 .list { flex: 1; min-height: 0; max-height: 300px; overflow-y: auto; padding: 4px 6px 8px; }
@@ -63,7 +68,7 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .gen .pw .dg { color: var(--accent-ink); }
 .row-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: var(--s3); }
 .row-btns.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.note { color: var(--fg-2); font-size: 11.5px; margin-top: var(--s3); }
+.note { color: var(--fg-2); font-size: 12.5px; line-height: 1.45; margin-top: var(--s3); }
 .health .list { padding: 0; max-height: 320px; }
 .health-row .s { white-space: normal; font-family: var(--body); }
 .health-row .s.bad { color: var(--danger); }

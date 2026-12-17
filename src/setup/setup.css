@@ -8,7 +8,7 @@ a { color: var(--fg); text-decoration: underline; text-decoration-color: var(--l
 a:hover { text-decoration-color: currentColor; }
 code { font: 500 13px var(--mono); background: var(--raised); padding: 1px 5px; border-radius: var(--r-sm); }
 kbd { font: 500 12.5px var(--mono); box-shadow: inset 0 0 0 1px var(--line-2), inset 0 -1px 0 var(--line-2); border-radius: var(--r-sm); padding: 2px 6px; }
-.small { font-size: 13.5px; color: var(--fg-2); }
+.small { font-size: 14px; color: var(--fg-2); line-height: 1.5; }
 .mark { display: inline-grid; color: var(--accent-ink); }
 .d { font: 700 40px/1.06 var(--display); font-stretch: 125%; letter-spacing: -0.03em; margin: var(--s3) 0 0; text-wrap: balance; }
 .d:focus { outline: none; }
@@ -24,7 +24,7 @@ kbd { font: 500 12.5px var(--mono); box-shadow: inset 0 0 0 1px var(--line-2), i
 .node { display: flex; flex-direction: column; gap: 6px; min-width: 128px; }
 .node .box { height: 52px; display: flex; align-items: center; padding: 0 var(--s4); border-radius: var(--r-md);
   box-shadow: inset 0 0 0 1px var(--line-2); font-weight: 500; color: var(--fg-2); transition: opacity .2s var(--ease); }
-.node .st { font: 500 11px var(--mono); color: var(--fg-2); white-space: nowrap; }
+.node .st { font: 500 12px var(--mono); color: var(--fg-2); white-space: nowrap; }
 .node.ok .box { box-shadow: inset 0 0 0 1px var(--fg); color: var(--fg); }
 .node.ok .st { color: var(--ok); }
 .node.ok .st::before { content: "✓ "; }
@@ -53,13 +53,15 @@ main { padding: var(--s7) var(--s7) var(--s6); }
 .rules > li { counter-increment: r; position: relative; padding: var(--s3) 0 var(--s3) 32px; border-bottom: 1px solid var(--line); color: var(--fg-2); }
 .rules > li::before { content: counter(r, decimal-leading-zero); position: absolute; left: 0; top: var(--s3); font: 500 11px/22px var(--mono); }
 .rules b { color: var(--fg); font-weight: 500; }
+/* install and pairing steps are instructions, so they read at full contrast */
+[data-task="connect"] .rules > li, [data-task="pair"] .rules > li, [data-task="finish"] .rules > li { color: var(--fg); }
 .col .rules { margin-top: var(--s5); }
 
 .accept { display: flex; gap: 10px; align-items: flex-start; font-weight: 500; cursor: pointer; }
 .accept input { width: 16px; height: 16px; margin: 3px 0 0; accent-color: var(--accent-ink); flex: none; cursor: pointer; }
 
 /* live status: a square pip and a mono line */
-.live { display: flex; align-items: center; gap: 10px; margin-top: var(--s5); font: 500 12px var(--mono); color: var(--fg-2); }
+.live { display: flex; align-items: center; gap: 10px; margin-top: var(--s5); font: 500 13px var(--mono); color: var(--fg-2); }
 .pip { width: 8px; height: 8px; background: var(--fg-2); position: relative; flex: none; }
 .live[data-tone="wait"] .pip { background: var(--warn); }
 .live[data-tone="wait"] .pip::after { content: ""; position: absolute; inset: 0; background: inherit; animation: breathe 2s var(--ease) infinite; }
@@ -148,3 +150,16 @@ details.more p { margin: var(--s2) 0 0; color: var(--fg-2); max-width: 60ch; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
 }
 .alt[aria-disabled] { opacity: .4; pointer-events: none; }
+
+/* plain-language explanations, placed before the steps they explain */
+.plain { color: var(--fg); margin: 0 0 var(--s5); max-width: 52ch; }
+.explain { margin: 0 0 var(--s5); max-width: 54ch; border-left: 2px solid var(--accent-ink); padding-left: var(--s4); }
+.explain dt { font-weight: 600; font-size: 14.5px; }
+.explain dd { margin: 2px 0 var(--s3); color: var(--fg); font-size: 14.5px; line-height: 1.5; }
+.explain dd:last-child { margin-bottom: 0; }
+.side .explain { margin-top: var(--s4); }
+.eyebrow.rec { color: var(--accent-ink); margin-top: var(--s5); }
+.acts.tight { margin-top: var(--s2); }
+.fallback { margin-top: var(--s5); padding-top: var(--s4); border-top: 1px solid var(--line); }
+.fallback > .alt { font-size: 14px; }
+.col .lead { color: var(--fg); }

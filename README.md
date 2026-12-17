@@ -8,7 +8,7 @@
 <p align="center">
   <a href="https://github.com/AustinDHarrison/passbridge-chrome/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/AustinDHarrison/passbridge-chrome?label=release&color=4A5A00"></a>
   <img alt="Manifest V3" src="https://img.shields.io/badge/Chrome-Manifest%20V3-1f2328">
-  <img alt="macOS 14+ and Windows" src="https://img.shields.io/badge/macOS%2014%2B%20%C2%B7%20Windows-1f2328">
+  <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-1f2328">
   <a href="LICENSE"><img alt="Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-1f2328"></a>
 </p>
 
@@ -73,8 +73,8 @@ Apple Passwords, and Chrome's own "Save password?" prompt stays out of the way u
 
 ## Install
 
-You need macOS 14 (Sonoma) or later with iCloud Keychain turned on, or Windows with iCloud for
-Windows and Passwords turned on. Chrome, Edge, Brave, Arc and Vivaldi all work.
+You need a Mac with macOS 14 (Sonoma) or later and iCloud Keychain turned on. Passbridge works in
+Chrome, Edge and Brave.
 
 1. **Add the extension.** Download this repository (or `git clone https://github.com/AustinDHarrison/passbridge-chrome`),
    open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick the folder.
@@ -83,7 +83,7 @@ Windows and Passwords turned on. Chrome, Edge, Brave, Arc and Vivaldi all work.
    app, which connects Chrome to Apple's password helper and installs the optional Code Helper.
 3. **Pair once.** Type the code your Mac shows. You won't be asked again until the browser quits.
 
-The by-hand steps, for Windows or if you'd rather use Terminal, are under [Manual install](#manual-install).
+The by-hand steps, if you'd rather use Terminal, are under [Manual install](#manual-install).
 
 ## How often you'll see the code, honestly
 
@@ -113,8 +113,8 @@ optional Code Helper. The steps below are the same thing by hand.
 To see the first run again without losing your setup, run `./scripts/first-run-sandbox.sh`. It opens
 a throwaway Chrome profile and puts your real setup back when that window quits (or with `--restore`).
 
-You need macOS 14 (Sonoma) or later with iCloud Keychain turned on, or Windows with iCloud
-for Windows and Passwords turned on. Chrome, Edge and Brave all work.
+You need a Mac with macOS 14 (Sonoma) or later and iCloud Keychain turned on. Passbridge works in
+Chrome, Edge and Brave.
 
 ### 1. Get the code
 
@@ -133,14 +133,15 @@ check that the card shows that ID.
 
 This registers Apple's helper for Passbridge's extension ID. It doesn't change Apple's own setup.
 
-- macOS: `./scripts/install-macos.sh`
-- Windows: `powershell -ExecutionPolicy Bypass -File scripts\install-windows.ps1`
+```bash
+./scripts/install-macos.sh
+```
 
 Then reload the extension (↻ on its card).
 
 ### 4. Pair once
 
-Click the Passbridge icon (or press ⌘⇧L / Ctrl+Shift+L). Your Mac shows a 6-digit code; type
+Click the Passbridge icon (or press ⌘⇧L). Your Mac shows a 6-digit code; type
 or paste it in. You won't be asked again until the browser quits or the helper restarts.
 
 ### 5. Optional: skip typing the code (macOS)
@@ -166,7 +167,7 @@ The easiest way is **Settings > Uninstall** in Passbridge: it puts Chrome's own 
 back, removes the Mac helpers and then the extension. By hand:
 
 - Mac code helper: `./mac/install.sh --remove`
-- Helper registration: `./scripts/install-macos.sh --remove` (Windows: add `-Remove`)
+- Helper registration: `./scripts/install-macos.sh --remove`
 - Extension: Remove on `chrome://extensions`
 
 The installers register a host named `dev.passbridge.helper` that points at Apple's helper
@@ -239,7 +240,7 @@ src/popup/               search popup
 src/inline/              inline chooser frame
 src/content/autofill.js  field detection and filling
 src/options/             settings
-scripts/                 helper registration for macOS and Windows
+scripts/                 helper registration for macOS
 mac/                     Passbridge Code Helper (Swift): optional automatic code entry
 docs/images/             README pictures
 test/                    offline tests against a mock helper (node test/session.test.mjs)

@@ -187,13 +187,14 @@ h2.d { margin: 0; font-size: clamp(30px, 3.6vw, 44px); line-height: 1.02; }
 .where li { padding: var(--s3) 0; border-top: 1px solid var(--line); color: var(--fg-2); font-size: 15px; }
 
 @media (max-width: 900px) {
-  .wrap { padding: 0 var(--s5); }
+  .wrap { padding-left: var(--s5); padding-right: var(--s5); }
   .nav nav a { display: none; }
   .hero, .split, .code, .donate-page { grid-template-columns: 1fr; gap: var(--s6); }
   .split { padding-top: var(--s7); padding-bottom: var(--s7); }
   .split .shot { max-width: 400px; }
   .caps, .three { grid-template-columns: 1fr 1fr; }
-  .steps ol { grid-template-columns: 1fr; }
+  .steps ol { grid-template-columns: 1fr; border-top: 0; }
+  .steps li { border-top: 1px solid var(--line-2); }
   .steps li { padding-bottom: var(--s5); }
   .give { flex-direction: column; align-items: flex-start; }
 }

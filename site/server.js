@@ -6,6 +6,7 @@ import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import Stripe from "stripe";
 import nodemailer from "nodemailer";
+import { confirmationEmail, notificationEmail } from "./email.js";
 
 const ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "public");
 const PORT = Number(process.env.PORT || 3000);
@@ -91,6 +92,7 @@ async function serveFile(res, rel, method) {
     const ext = extname(path);
     const cache = ext === ".html" ? "no-cache" : /\/(fonts|img)\//.test(path) ? "public, max-age=2592000" : "public, max-age=3600";
     const headers = { "Content-Type": TYPES[ext] || "application/octet-stream", "Cache-Control": cache, "Content-Length": info.size };
+    if (ext === ".woff2") headers["Access-Control-Allow-Origin"] = "*"; // lets email clients load the brand fonts
     if (method === "HEAD") return send(res, 200, null, headers);
     return send(res, 200, await readFile(path), headers);
   } catch { return send(res, 404, "Not found", { "Content-Type": "text/plain" }); }
@@ -151,10 +153,12 @@ export async function handle(req, res) {
       if (!out.success) return json(res, 400, { error: "The spam check didn't pass. Please try again." });
     } catch { return json(res, 502, { error: "Couldn't run the spam check. Please try again, or email us." }); }
     try {
+      const topicLabel = TOPICS[topic];
       await mailer.sendMail({ from: { name: "Passbridge contact form", address: CONTACT_FROM }, to: CONTACT_TO,
-        replyTo: name ? { name, address: email } : email,
-        subject: `[Passbridge] ${TOPICS[topic]}${name ? ` from ${name}` : ""}`,
-        text: `Topic: ${TOPICS[topic]}\nFrom: ${name || "(no name)"} <${email}>\n\n${message}\n\nSent from usepassbridge.com/contact. Reply to this email to answer them.` });
+        replyTo: name ? { name, address: email } : email, ...notificationEmail(SITE_URL, { name, email, topicLabel, message }) });
+      // Confirmation to the visitor. It never repeats their message. A failure here doesn't fail the request.
+      mailer.sendMail({ from: { name: "Passbridge", address: CONTACT_FROM }, to: name ? { name, address: email } : email,
+        ...confirmationEmail(SITE_URL, { name, topicLabel }) }).catch((e) => console.error("contact confirmation failed:", e?.code || e?.message));
       return json(res, 200, { ok: true });
     } catch (e) {
       console.error("contact mail failed:", e?.code || e?.message); // never log the message or address

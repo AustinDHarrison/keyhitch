@@ -44,4 +44,4 @@ The extension's Donate buttons link to `https://usepassbridge.com/donate`.
 6. In Stripe, try a test card (4242 4242 4242 4242) with test keys, then switch `.env` to live keys and restart.
 
 Payments and receipts are in your Stripe dashboard. The site keeps no record of donations and sets no cookies.
-Stripe's own script and frames are the only third-party content, and only on `/donate`.
+Third-party content: Cloudflare Web Analytics' cookieless beacon on every page, and Stripe's script and frames on `/donate` only.

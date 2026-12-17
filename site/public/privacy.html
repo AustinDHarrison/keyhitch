@@ -29,7 +29,7 @@
       <p class="eyebrow">Privacy policy</p>
       <h1 class="d">Your passwords never reach us.</h1>
       <p class="lead">This page explains everything Passbridge, the Passbridge Helper Mac app, this website and donations handle: what it is, where it goes, how long it's kept and what you can do about it.</p>
-      <p class="stamp">Effective 17 December 2026 · Version 1.0</p>
+      <p class="stamp">Effective 17 December 2026 · Version 1.1</p>
     </header>
 
     <div class="policy-body">
@@ -73,11 +73,11 @@
               <tr><td>Password health results</td><td>This Chrome profile only. Never synced.</td><td><b>No</b></td></tr>
               <tr><td>Breach check</td><td>The first 5 characters of a hash go to Have I Been Pwned. You can turn it off.</td><td><b>No</b></td></tr>
               <tr><td>Pairing code read by the Mac helper</td><td>Held in memory for a moment, then gone.</td><td><b>No</b></td></tr>
-              <tr><td>Visiting this website</td><td>Standard server logs, deleted after 14 days. No cookies, no analytics.</td><td>Logs only</td></tr>
+              <tr><td>Visiting this website</td><td>Standard server logs, deleted after 14 days. Cookieless visit counts from Cloudflare Web Analytics. No cookies of ours.</td><td>Totals only</td></tr>
               <tr><td>Donating</td><td>Stripe handles your card. We see the amount, your name and email, and the last 4 digits of the card.</td><td>Partly</td></tr>
             </tbody>
           </table>
-          <p>Passbridge has no accounts, no analytics, no advertising and no servers that receive your data. We don't sell or share personal information, and we never will.</p>
+          <p>The extension has no accounts, no analytics, no advertising and no servers that receive your data. This website counts visits without cookies and never tracks you across sites. We don't sell or share personal information, and we never will.</p>
         </section>
 
         <section id="who">
@@ -204,8 +204,9 @@
             <dt>Rate limiting</dt><dd>To stop people abusing the donation form, the site counts how many payments each IP address starts. The count is kept in memory for 10 minutes and never written to disk.</dd>
             <dt>Error logs</dt><dd>These record what went wrong, such as a failed connection to Stripe. They don't contain IP addresses, emails or payment details.</dd>
             <dt>No cookies of ours</dt><dd>The site sets no cookies. If you switch between light and dark mode, that choice is saved in your browser's local storage and never sent to us. On the donate page only, Stripe sets its own cookies (see <a href="#donations">section 11</a>).</dd>
-            <dt>No tracking</dt><dd>No analytics, no advertising, no tracking pixels, no social media embeds. Fonts and images are served from this site, not from Google or anyone else.</dd>
-            <dt>Hosting</dt><dd>The site runs on a server rented from IONOS SE in Germany. Domain name lookups are answered by Cloudflare, which only resolves the address and doesn't see your visits.</dd>
+            <dt>Visit counts</dt><dd>We use <a href="https://www.cloudflare.com/web-analytics/">Cloudflare Web Analytics</a> to see how many people visit and which pages they read. A small script from Cloudflare reports the page address, the referring page, your browser and device type, your country and how fast the page loaded. It sets no cookies, doesn't use local storage, doesn't fingerprint your device and doesn't follow you to other sites. Cloudflare says it doesn't track individual visitors or use this data for advertising. We see only totals, never individual visitors. Blocking the script with a content blocker doesn't affect the site.</dd>
+            <dt>Nothing else</dt><dd>No advertising, no tracking pixels, no social media embeds. Fonts and images are served from this site, not from Google or anyone else.</dd>
+            <dt>Hosting</dt><dd>The site runs on a server rented from IONOS SE in Germany. Domain name lookups are answered by Cloudflare. Page requests go straight to our server, not through Cloudflare.</dd>
           </dl>
         </section>
 
@@ -243,7 +244,7 @@
               <tr><td><a href="https://haveibeenpwned.com/Privacy">Have I Been Pwned</a> and <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a></td><td>Answers breach checks.</td><td>Only if the breach check is on</td></tr>
               <tr><td><a href="https://stripe.com/gb/privacy">Stripe</a></td><td>Takes payments as our processor. Also an independent controller for fraud prevention and its legal duties.</td><td>Only when you donate</td></tr>
               <tr><td><a href="https://www.ionos.co.uk/terms-gtc/privacy-policy/">IONOS</a></td><td>Hosts this website's server, as our processor.</td><td>When you visit this site</td></tr>
-              <tr><td><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a></td><td>Answers lookups for the usepassbridge.com domain.</td><td>When your device looks up the site</td></tr>
+              <tr><td><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a></td><td>Answers lookups for the usepassbridge.com domain, and provides cookieless visit counts (Web Analytics) as our processor.</td><td>When you visit this site</td></tr>
               <tr><td><a href="https://policies.google.com/privacy">Google</a></td><td>Chrome Web Store and, if you use it, Chrome sync.</td><td>Installing, updating, syncing</td></tr>
               <tr><td><a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a></td><td>Hosts the Mac app download and source code.</td><td>Downloading</td></tr>
             </tbody>
@@ -255,7 +256,7 @@
           <h2 class="d"><span>14</span>Legal bases</h2>
           <p>Data protection law requires a legal reason for each use of personal information. Ours are:</p>
           <dl class="perms">
-            <dt>Server logs, security and rate limiting</dt><dd>Our legitimate interest in keeping the site available and safe. These are kept short-term and used only for that.</dd>
+            <dt>Server logs, visit counts, security and rate limiting</dt><dd>Our legitimate interest in keeping the site available and safe. These are kept short-term and used only for that.</dd>
             <dt>Processing a donation</dt><dd>Taking the steps you asked for when you chose to donate.</dd>
             <dt>Keeping donation records</dt><dd>Our legal obligation to keep financial records.</dd>
             <dt>Refunds, disputes and fraud</dt><dd>Our legitimate interest in handling payments properly.</dd>
@@ -275,6 +276,7 @@
             <tbody>
               <tr><td>Web server logs</td><td>14 days, then deleted automatically</td></tr>
               <tr><td>Rate-limit counts</td><td>10 minutes, in memory only</td></tr>
+              <tr><td>Visit counts</td><td>Aggregated totals only, kept by Cloudflare under its own retention limits</td></tr>
               <tr><td>Donation records in Stripe</td><td>6 years after the end of the financial year, as UK tax law requires, then deleted</td></tr>
               <tr><td>Emails you send us</td><td>As long as needed to answer, then up to 12 months</td></tr>
               <tr><td>Anything the extension or Mac helper stores</td><td>On your computer, until you clear it or uninstall</td></tr>
@@ -302,7 +304,7 @@
           <h2 class="d"><span>18</span>Security</h2>
           <ul>
             <li>The connection to Apple's helper is encrypted with a session key agreed using the pairing code. The key is held in memory only.</li>
-            <li>This website uses HTTPS only, with a strict content security policy that allows no third-party code except Stripe's, and only on the donate page.</li>
+            <li>This website uses HTTPS only, with a strict content security policy that allows no third-party code except Cloudflare's analytics script and, on the donate page, Stripe's.</li>
             <li>Server logs are readable only by the server's administrators.</li>
             <li>Passbridge's source code is public, so anyone can check what it does.</li>
           </ul>
@@ -353,5 +355,7 @@
   </footer>
 
   <script src="/site.js"></script>
+  <!-- Cloudflare Web Analytics: cookieless page counts, see /privacy#website -->
+  <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "b123a63d38334bf199d8920bfbac83a8"}'></script>
 </body>
 </html>

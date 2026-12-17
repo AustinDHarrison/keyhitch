@@ -20,6 +20,13 @@ for (const [k, v] of Object.entries(s)) {
     row?.classList.remove("saved-flash"); void row?.offsetWidth; row?.classList.add("saved-flash");
   });
 }
+// Appearance (local to this browser; theme.js applies it on every Passbridge page)
+const THEME = "pb.theme";
+const cur = (await chrome.storage.local.get(THEME))[THEME] ?? "system";
+for (const r of document.querySelectorAll('input[name="theme"]')) {
+  r.checked = r.value === cur;
+  r.addEventListener("change", () => { chrome.storage.local.set({ [THEME]: r.value }); localStorage.setItem(THEME, r.value); });
+}
 $("extid").textContent = chrome.runtime.id;
 $("version").textContent = `Version ${chrome.runtime.getManifest().version}`;
 for (const a of document.querySelectorAll("[data-open]")) {

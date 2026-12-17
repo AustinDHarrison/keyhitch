@@ -5,53 +5,59 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Welcome to Passbridge</title>
   <link rel="icon" href="../../icons/32.png" />
+  <script src="../ui/theme.js"></script>
   <link rel="stylesheet" href="../ui/base.css" />
   <link rel="stylesheet" href="welcome.css" />
 </head>
 <body>
   <main class="welcome">
+    <header class="top">
+      <span class="brand"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v15h-5.5v-3.5a4.5 4.5 0 0 0-9 0V20H2z" fill="currentColor"/></svg> Passbridge</span>
+      <span class="eyebrow">Setup · about 2 minutes</span>
+    </header>
+
+    <div class="copy">
+      <h1>Your iCloud passwords, right in Chrome.</h1>
+      <p class="lead">Passbridge fills logins, verification codes and new passwords from the iCloud Keychain on
+        your Mac.</p>
+    </div>
+
     <div class="stage" aria-hidden="true">
       <div class="browser">
-        <div class="chrome-bar">
-          <span class="dots"><i></i><i></i><i></i></span>
-          <span class="url"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> github.com/login</span>
-        </div>
+        <div class="chrome-bar"><span class="url">github.com/login</span></div>
         <div class="page">
           <div class="form">
             <div class="form-title">Sign in</div>
             <div class="field f-user"><span class="label">Email</span><span class="input"><span class="val" id="userVal"></span><span class="caret"></span></span></div>
             <div class="chooser" id="chooser">
-              <div class="opt sel"><span class="tile" style="--h:210">G</span><span class="t"><b>you@icloud.com</b><small>github.com</small></span><span class="key">↵</span></div>
-              <div class="opt"><span class="tile" style="--h:28">G</span><span class="t"><b>work@company.com</b><small>github.com</small></span></div>
+              <div class="opt sel"><span class="t"><b>you@icloud.com</b><small>github.com · last used</small></span><span class="key">↵</span></div>
+              <div class="opt"><span class="t"><b>work@company.com</b><small>github.com</small></span></div>
+              <div class="foot"><svg width="12" height="12" viewBox="0 0 24 24"><path d="M2 5h20v15h-5.5v-3.5a4.5 4.5 0 0 0-9 0V20H2z" fill="currentColor"/></svg><b>Passbridge</b><span>↑↓ ↵</span></div>
             </div>
             <div class="field f-pass"><span class="label">Password</span><span class="input"><span class="val dots-val" id="passVal"></span></span></div>
             <div class="submit">Sign in</div>
           </div>
-          <div class="filled" id="filled"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg> Filled from iCloud Keychain</div>
+          <div class="filled" id="filled"><span class="sq"></span> Filled from iCloud Keychain</div>
         </div>
       </div>
     </div>
 
-    <div class="copy">
-      <div class="mark"><img src="../../icons/128.png" width="44" height="44" alt="" /></div>
-      <h1>Your iCloud passwords,<br />right in Chrome.</h1>
-      <p>Passbridge fills logins, verification codes and new passwords from the iCloud Keychain on
-        your Mac. Setup takes about two minutes.</p>
-      <div class="consent">
-        <ul>
-          <li>Unofficial: not made or supported by Apple, and it may stop working if Apple changes things.</li>
-          <li>Your passwords stay on your Mac. No tracking, no servers of ours. The optional breach check sends only a 5-character hash prefix to Have I Been Pwned.</li>
-          <li>The optional Code Helper reads Apple's pairing code off your screen and enters it for you.</li>
-          <li>Provided as is, without warranty. You use it at your own risk.</li>
-        </ul>
-        <label><input type="checkbox" id="accept" /> <span>I've read and accept the <a href="../legal/legal.html" target="_blank">privacy notice and disclaimer</a>.</span></label>
-      </div>
+    <div class="consent">
+      <h2>Before you continue</h2>
+      <ol>
+        <li>Unofficial: not made or supported by Apple, and it may stop working if Apple changes things.</li>
+        <li>Your passwords stay on your Mac. No tracking, no servers of ours. The optional breach check sends only a 5-character hash prefix to Have I Been Pwned.</li>
+        <li>The optional Code Helper reads Apple's pairing code off your screen and enters it for you.</li>
+        <li>Provided as is, without warranty. You use it at your own risk.</li>
+      </ol>
+      <label><input type="checkbox" id="accept" /> <span>I've read and accept the <a href="../legal/legal.html" target="_blank">privacy notice and disclaimer</a>.</span></label>
       <div class="actions">
         <a class="btn primary big" href="../setup/setup.html" id="go">Continue to setup <span class="arrow">→</span></a>
         <a class="quiet" href="../options/options.html">I've set it up before</a>
       </div>
-      <p class="fine">Apple, iCloud and iCloud Keychain are trademarks of Apple Inc. Passbridge is not affiliated with Apple.</p>
     </div>
+
+    <p class="fine">Apple, iCloud and iCloud Keychain are trademarks of Apple Inc. Passbridge is not affiliated with Apple.</p>
   </main>
   <script type="module" src="welcome.js"></script>
 </body>

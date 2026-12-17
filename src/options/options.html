@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Passbridge settings</title>
   <link rel="icon" href="../../icons/32.png" />
+  <script src="../ui/theme.js"></script>
   <link rel="stylesheet" href="../ui/base.css" />
   <link rel="stylesheet" href="../ui/page.css" />
 </head>
@@ -43,6 +44,15 @@
             <div class="status" id="helperStatus" data-tone="wait"><span class="pip"></span><span class="txt">Checking…</span></div>
             <p class="muted small" id="helperNote"></p>
           </div>
+        </div>
+        <h2>Appearance</h2>
+        <div class="prefs">
+          <div class="seg-row"><span>Theme<small>System follows your Mac's light or dark setting.</small></span>
+            <span class="seg" role="radiogroup" aria-label="Theme">
+              <label><input type="radio" name="theme" value="system" /><span>System</span></label>
+              <label><input type="radio" name="theme" value="dark" /><span>Dark</span></label>
+              <label><input type="radio" name="theme" value="light" /><span>Light</span></label>
+            </span></div>
         </div>
         <h2>Shortcuts</h2>
         <dl class="tips">

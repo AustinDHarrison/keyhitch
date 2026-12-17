@@ -17,15 +17,15 @@ async function play() {
   for (;;) {
     stage.classList.remove("fade");
     $("userVal").textContent = ""; $("passVal").textContent = "";
-    opts.forEach((o, i) => o.classList.toggle("sel", i === 1));
+    opts[0].classList.remove("press");
     await wait(900);
     user.classList.add("focus");                       // click into the field
     await wait(550);
     $("chooser").classList.add("open");                // Passbridge's list drops down
     await wait(800);
-    opts.forEach((o, i) => o.classList.toggle("sel", i === 0)); // ↑ to the first login
-    await wait(650);
-    $("chooser").classList.remove("open");             // ↵
+    opts[0].classList.add("press");                    // ↵ on the first row (already selected)
+    await wait(160);
+    $("chooser").classList.remove("open");
     for (let i = 1; i <= EMAIL.length; i++) { $("userVal").textContent = EMAIL.slice(0, i); await wait(14); }
     user.classList.remove("focus");
     for (let i = 1; i <= 14; i++) { $("passVal").textContent = "•".repeat(i); await wait(22); }

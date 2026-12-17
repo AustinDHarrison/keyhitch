@@ -105,7 +105,7 @@ Not made by Apple. iCloud and Apple Passwords are trademarks of Apple Inc.
 **Listing fields:** homepage `https://usepassbridge.com`, support `https://usepassbridge.com/contact`,
 privacy policy `https://usepassbridge.com/privacy`. Screenshots: `store/store-1.png` to
 `store-5.png` (1280×800, captured from the real extension with a fake helper), small promo tile
-`store/promo-small-440x280.png`.
+`store/promo-small-440x280.png`, marquee tile `store/promo-marquee-1400x560.png`.
 
 ## Permission reasons (Privacy tab)
 

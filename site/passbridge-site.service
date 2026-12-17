@@ -1,0 +1,20 @@
+# systemd unit for usepassbridge.com. Copy to /etc/systemd/system/, then:
+#   sudo systemctl daemon-reload && sudo systemctl enable --now passbridge-site
+[Unit]
+Description=usepassbridge.com
+After=network.target
+
+[Service]
+Type=simple
+User=passbridge
+WorkingDirectory=/srv/passbridge-site
+EnvironmentFile=/srv/passbridge-site/.env
+ExecStart=/usr/bin/node server.js
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

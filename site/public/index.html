@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Passbridge: your Mac's passwords, right in Chrome</title>
+  <meta name="description" content="An unofficial Chrome extension that fills the passwords and codes already in Apple Passwords. Free, no account, no tracking." />
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/img/favicon-16.png" />
+  <script src="/theme.js"></script>
+  <link rel="stylesheet" href="/site.css" />
+</head>
+<body>
+  <header class="wrap nav">
+    <a class="brand" href="#top" aria-label="Passbridge home">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M2 5h20v15h-5.5v-3.5a4.5 4.5 0 0 0-9 0V20H2z"/></svg>
+      Passbridge
+    </a>
+    <nav aria-label="Sections">
+      <a href="#how">How it works</a>
+      <a href="#setup">Setup</a>
+      <a href="#privacy">Privacy</a>
+      <button class="mode" id="mode" type="button" aria-label="Switch light or dark">Dark</button>
+    </nav>
+  </header>
+
+  <main id="top">
+    <!-- Hero: headline left, a sign-in you can try right -->
+    <section class="wrap hero">
+      <div class="hero-copy">
+        <h1 class="d">Your Mac's passwords, right in Chrome.</h1>
+        <p class="lead">Passbridge fills the logins and codes already in Apple Passwords. Nothing is copied. They stay where they are.</p>
+        <div class="acts">
+          <a class="btn primary" href="https://chromewebstore.google.com/detail/cpadhoekiamjneflelmcdoieicpdelcf">Add to Chrome</a>
+          <a class="btn" href="https://github.com/AustinDHarrison/passbridge-chrome/releases/latest/download/Passbridge-Helper.zip">Download the Mac helper</a>
+        </div>
+        <p class="fine">Free. For macOS 14 or later, or Windows with iCloud for Windows. Not made by Apple.</p>
+      </div>
+
+      <figure class="try" aria-label="Try it: a sample sign-in page">
+        <div class="try-bar"><span></span><span></span><span></span><i>myaccount.example.com</i></div>
+        <form class="try-page" id="try" autocomplete="off">
+          <b class="try-h">Sign in</b>
+          <label for="tryUser">Email</label>
+          <div class="try-field">
+            <input id="tryUser" type="text" readonly placeholder="Click here" />
+            <div class="try-list" id="tryList" hidden role="listbox" aria-label="Saved logins">
+              <button type="button" role="option" data-u="you@icloud.com"><b>you@icloud.com</b><small>example.com · last used</small></button>
+              <button type="button" role="option" data-u="family@icloud.com"><b>family@icloud.com</b><small>example.com</small></button>
+              <button type="button" role="option" data-u="you@work.com"><b>you@work.com</b><small>shop.example.com</small></button>
+              <div class="try-foot"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M2 5h20v15h-5.5v-3.5a4.5 4.5 0 0 0-9 0V20H2z"/></svg>Passbridge<span>↑↓ ↵</span></div>
+            </div>
+          </div>
+          <label for="tryPass">Password</label>
+          <input id="tryPass" type="password" readonly />
+          <button class="try-go" type="button" id="tryGo" disabled>Sign in</button>
+        </form>
+        <figcaption id="tryNote">Try it. Click the email field.</figcaption>
+      </figure>
+    </section>
+
+    <!-- Keys: one band, four caps -->
+    <section class="band" id="how">
+      <div class="wrap">
+        <div class="head">
+          <h2 class="d">Four keys.</h2>
+          <p>Press ⌘⇧L on any page and the popup opens with search ready. The login for the site you're on is already at the top.</p>
+        </div>
+        <ol class="caps">
+          <li><kbd>⌘⇧L</kbd><b>Open</b><span>Search is ready to type.</span></li>
+          <li><kbd>↵</kbd><b>Fill login</b><span>Username and password together.</span></li>
+          <li><kbd>⌘C</kbd><b>Copy password</b><span>Cleared from the clipboard after a minute.</span></li>
+          <li><kbd>⌘⇧O</kbd><b>Fill code</b><span>The verification code, with its countdown.</span></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Popup: real screenshot, text beside -->
+    <section class="wrap split">
+      <div class="shot">
+        <img id="popShot" src="/img/popup-light.png" width="400" height="409"
+          alt="The Passbridge popup on example.com: the login you@icloud.com at the top with Fill login, Copy password and Fill code, and two more logins below." />
+      </div>
+      <div class="split-copy">
+        <h2 class="d">The right login, first.</h2>
+        <p>Passbridge puts the login you used last on this site at the top. Pin a different one and it stays there. Everything else for the site is one row below.</p>
+        <p>Codes saved in Apple Passwords sit inside the login they belong to. Weak or reused passwords get a quiet note, with a button to change them.</p>
+      </div>
+    </section>
+
+    <!-- Setup: three ruled steps -->
+    <section class="wrap steps" id="setup">
+      <h2 class="d">Set up once.</h2>
+      <ol>
+        <li><b>Add the extension.</b> The setup page opens by itself.</li>
+        <li><b>Open Passbridge Helper.</b> It lets Chrome reach the password helper that's already on your Mac.</li>
+        <li><b>Enter the code your Mac shows.</b> You won't see it again until Chrome restarts.</li>
+      </ol>
+    </section>
+
+    <!-- The code, honestly: inverted block -->
+    <section class="inv" id="code">
+      <div class="wrap code">
+        <div>
+          <h2 class="d">How often you'll see the code.</h2>
+          <p>Apple's helper asks for a 6-digit code each time it connects. Passbridge keeps one connection open while Chrome runs, so it asks far less. It still asks after a restart.</p>
+        </div>
+        <table>
+          <thead><tr><th>When</th><th>Apple's extension</th><th>Passbridge</th></tr></thead>
+          <tbody>
+            <tr><td>New tab or window</td><td class="dim">Sometimes asks</td><td><b>No code</b></td></tr>
+            <tr><td>Chrome sits idle for a while</td><td class="dim">Asks again</td><td><b>No code</b></td></tr>
+            <tr><td>Chrome quits or restarts</td><td class="dim">Asks</td><td>Asks</td></tr>
+            <tr><td>Mac restarts or logs out</td><td class="dim">Asks</td><td>Asks</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Privacy: one large sentence, three small facts -->
+    <section class="wrap privacy" id="privacy">
+      <p class="big d">Your passwords stay in Apple Passwords. <span>No account, no tracking, nothing sent to us.</span></p>
+      <div class="three">
+        <p>The optional leak check sends only the first 5 characters of a hashed password to Have I Been Pwned.</p>
+        <p>The connection key lives in memory and is gone when Chrome quits.</p>
+        <p>The pairing code is never saved. The Mac helper only reads Apple's pairing window, and only when you turn that on.</p>
+      </div>
+    </section>
+
+    <!-- Donate -->
+    <section class="wrap give">
+      <p>Passbridge is free. If it saves you time, you can chip in.</p>
+      <a class="btn love" href="/donate">
+        <svg class="heart" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.4C.9 8.2 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.2 1.8-2 3.3-3.2 5.4-3.2 3.6 0 5.7 3.7 4.2 7.1C19.5 16.4 12 21 12 21z"/></svg>
+        Donate</a>
+    </section>
+  </main>
+
+  <footer class="wrap foot">
+    <span>Apple, iCloud and Apple Passwords are trademarks of Apple Inc. Passbridge is not affiliated with Apple.</span>
+    <a href="https://github.com/AustinDHarrison/passbridge-chrome/blob/main/PRIVACY.md">Privacy notice</a>
+    <a href="https://github.com/AustinDHarrison/passbridge-chrome">Source</a>
+    <a href="https://github.com/AustinDHarrison/passbridge-chrome/blob/main/LICENSE">Apache-2.0</a>
+  </footer>
+
+  <script src="/site.js"></script>
+</body>
+</html>

@@ -46,7 +46,7 @@ Helpers from before 1.0.0 can't update themselves; Settings links their users to
 - **Privacy:** paste the permission reasons below. Under data usage, tick *Authentication
   information* and *Personally identifiable information* (email addresses), and confirm the
   three statements (no selling, no unrelated use, no creditworthiness). The privacy policy
-  needs a public URL: paste `PRIVACY.md` into a GitHub gist and use its link.
+  URL is `https://usepassbridge.com/privacy`.
 - **Distribution:** set Visibility to **Unlisted**.
 - Submit for review.
 
@@ -80,33 +80,47 @@ and enter the code once to pair.
 
 ## Listing text
 
-**Summary (132 characters max):** Your iCloud Keychain passwords, codes and passkeys in Chrome,
-with a fast modern popup and fewer pairing codes.
+**Summary (132 characters max):** Your iCloud Keychain passwords and verification codes in Chrome
+on your Mac, with logins right under the field and a fast popup.
 
 **Description:**
-Passbridge is an unofficial front end for iCloud Passwords in Chrome. It talks to Apple's own
-password helper on your Mac, so your passwords stay in iCloud Keychain.
-• Search popup with keyboard shortcuts, inline suggestions on login fields
-• Verification (2FA) codes, passkey sign-in, a strong password generator
-• Saves new and changed passwords to iCloud Keychain
-• Password health: weak, reused and breached passwords (breach check is privacy-safe)
-• Asks for Apple's pairing code about once per browser launch
-Requires macOS 14 or later (or iCloud for Windows) and a one-time helper registration script.
-Not affiliated with Apple.
+Passbridge is an unofficial front end for Apple Passwords (iCloud Keychain) in Chrome. It talks to
+Apple's own password helper on your Mac, so your passwords stay in iCloud Keychain and nothing is
+copied into Chrome.
+
+• Your logins listed right under the sign-in field. Click one, or use the arrow keys and Enter.
+• A popup with the best login for the site at the top, search and keyboard shortcuts.
+• Verification (2FA) codes saved in Apple Passwords, with a countdown, filled in one step.
+• A strong password suggested when you sign up, and new or changed passwords saved to Apple Passwords.
+• Password checks: weak, reused and leaked passwords (the leak check never sends your password).
+• Asks for Apple's pairing code about once per browser launch. Passbridge Helper can enter it for you.
+• Passkey sign-in and your own email addresses on sign-up forms.
+
+Needs a Mac with macOS 14 or later and iCloud Keychain turned on, plus the free Passbridge Helper
+app for the one-time connection (usepassbridge.com/download/mac). No account, no servers, no
+analytics.
+
+Not made by Apple. iCloud and Apple Passwords are trademarks of Apple Inc.
+
+**Listing fields:** homepage `https://usepassbridge.com`, support `https://usepassbridge.com/contact`,
+privacy policy `https://usepassbridge.com/privacy`. Screenshots: `store/store-1.png` to
+`store-5.png` (1280×800, captured from the real extension with a fake helper), small promo tile
+`store/promo-small-440x280.png`.
 
 ## Permission reasons (Privacy tab)
 
 - **Single purpose:** fill, save and manage the user's iCloud Keychain logins in Chrome.
-- **nativeMessaging:** talks to Apple's password helper installed on the computer, which holds the passwords.
-- **Host permission (all https sites):** shows login suggestions and fills credentials on the sites the user signs in to; also reaches api.pwnedpasswords.com for the k-anonymity breach check.
+- **nativeMessaging:** talks to Apple's password helper on the Mac, which holds the passwords, and to the optional Passbridge Helper app, which enters the pairing code and installs its own updates.
+- **Host permission (all https sites):** shows login suggestions and fills credentials on whichever site the user signs in to, which can be any site. Also reaches api.pwnedpasswords.com for the optional k-anonymity breach check and api.github.com to check for a newer release.
 - **Content scripts:** find login, verification-code and sign-up fields and fill them. (No "scripting" permission: the store rejected it as unused.)
-- **tabs, webNavigation:** checks which site and frame a fill goes to, so credentials only go to the matching site.
-- **storage:** settings, the user's email addresses and password-health results (no passwords).
+- **tabs, webNavigation:** check which site and frame a fill goes to, so credentials only go to the matching site.
+- **storage:** settings, the user's email addresses, password-health results, which login was last used or pinned on each site, and the last update check (never passwords).
 - **clipboardWrite, clipboardRead, offscreen:** copy a password or code, then clear it from the clipboard after a set time if it hasn't changed.
-- **idle, alarms:** optional auto-lock after inactivity or when the screen locks; clipboard clearing timer.
+- **idle, alarms:** optional auto-lock after inactivity or when the screen locks; clipboard clearing timer; the twice-daily update check.
 - **privacy:** turns off Chrome's own password-saving prompt (and, if chosen, address suggestions on login pages) so the two don't clash; Chrome restores them if Passbridge is removed.
-- **favicon:** site icons in the list.
+- **favicon:** site icons in the list, from Chrome's own cache.
 - **Remote code:** none. All code ships in the package.
+- **Data usage:** tick *Authentication information* and *Personally identifiable information* (email addresses), and the three statements (no selling, no unrelated use, no creditworthiness).
 
 ## Review risks
 - The name uses "iCloud". If review objects, rename to just "Passbridge" with "for iCloud

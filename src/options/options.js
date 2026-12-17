@@ -155,7 +155,7 @@ if ($(start)?.classList.contains("grp")) { $(start).scrollIntoView(); mark(start
 // ---------- uninstall ----------
 $("removeCmd").textContent =
   "launchctl bootout gui/$(id -u)/dev.passbridge.codehelper 2>/dev/null; rm -f ~/Library/LaunchAgents/dev.passbridge.codehelper.plist; " +
-  "rm -rf ~/Applications/PassbridgeCodeHelper.app ~/Library/Application\\ Support/Passbridge; tccutil reset Accessibility dev.passbridge.codehelper; " +
+  "rm -rf ~/Applications/Passbridge\\ Helper.app ~/Applications/PassbridgeCodeHelper.app ~/Library/Application\\ Support/Passbridge; tccutil reset Accessibility dev.passbridge.codehelper; " +
   "find ~/Library/Application\\ Support -maxdepth 4 -path '*/NativeMessagingHosts/dev.passbridge.*.json' -print -delete";
 for (const btn of document.querySelectorAll(".cmd .copy")) {
   btn.addEventListener("click", async () => {

@@ -1,0 +1,99 @@
+/* Settings tour: one group lit, the rest dimmed, a card beside the group with a short looping clip.
+   Clips are small copies of the real UI drawn with the tokens, so they follow dark and light mode.
+   Motion: transform and opacity only. */
+
+body.touring .grp, body.touring .strip, body.touring .index { transition: opacity .24s var(--ease); }
+body.touring .grp:not(.lit), body.touring .strip, body.touring .index { opacity: .28; }
+body.touring .grp.lit { position: relative; isolation: isolate; }
+body.touring .grp.lit::before { content: ""; position: absolute; inset: 10px -12px -6px; z-index: -1; border-radius: var(--r-md);
+  background: var(--surface); box-shadow: inset 0 0 0 1px var(--fg); }
+body.touring .grp.lit > .lbl { color: var(--fg); }
+
+.tour { position: absolute; z-index: 50; width: 400px; box-sizing: border-box; padding: var(--s5); border-radius: 10px;
+  background: var(--surface); color: var(--fg); box-shadow: var(--shadow); font-size: 14px; line-height: 1.45; }
+.tour:focus { outline: none; }
+.tour.enter { animation: tourIn .24s var(--ease); }
+@keyframes tourIn { from { opacity: 0; transform: translateY(6px); } }
+.tour .t-top { display: flex; align-items: center; justify-content: space-between; }
+.tour .t-skip { border: 0; background: none; padding: 0; font-size: 13px; color: var(--fg-2); }
+.tour .t-skip:hover { color: var(--fg); }
+.tour h3 { margin: var(--s2) 0 0; font: 700 19px/1.15 var(--display); font-stretch: 125%; letter-spacing: -0.02em; }
+.tour p.t-text { margin: var(--s2) 0 0; color: var(--fg-2); min-height: 40px; }
+.tour .t-foot { display: flex; align-items: center; gap: var(--s2); margin-top: 20px; }
+.tour .t-dots { display: flex; gap: 4px; flex: 1; }
+.tour .t-dots i { width: 14px; height: 3px; background: var(--line-2); }
+.tour .t-dots i.now { background: var(--fg); }
+.tour .t-dots i.done { background: var(--accent-ink); }
+.tour .btn { height: 36px; padding: 0 14px; font-size: 13.5px; }
+.tour .btn.ghost { background: none; box-shadow: inset 0 0 0 1px var(--line-2); font-weight: 500; }
+
+/* ---- clips ---- */
+.clip { position: relative; margin-top: var(--s4); height: 176px; border-radius: var(--r-md); background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; font-size: 12.5px; }
+.clip .L { animation-duration: 3.4s; animation-iteration-count: infinite; animation-timing-function: var(--ease); }
+.clip .abs { position: absolute; }
+.clip .mono { font-family: var(--mono); }
+.clip .host { font: 500 10.5px var(--mono); color: var(--fg-2); }
+.clip .eyebrow { font-size: 10px; }
+.clip .disp { font: 700 15px var(--display); font-stretch: 125%; }
+.clip .fl { font-size: 11.5px; font-weight: 500; }
+.clip .field { margin-top: 4px; height: 30px; border-radius: var(--r-sm); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-2); position: relative; font-size: 13px; }
+.clip .field.on { box-shadow: inset 0 0 0 1px var(--accent-ink); }
+.clip .field > * { position: absolute; left: 10px; top: 5px; }
+.clip .caret { top: 6px; width: 1px; height: 18px; background: var(--fg); }
+.clip .dots { top: 3px; font-size: 15px; letter-spacing: 2px; }
+.clip .float { border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow); overflow: hidden; }
+.clip .menu { border-radius: var(--r-md); background: var(--surface); position: relative; z-index: 2; box-shadow: var(--shadow); overflow: hidden; }
+.clip .menu .rows { position: relative; padding: 3px; }
+.clip .menu .sel { position: absolute; left: 3px; right: 3px; top: 3px; height: 36px; border-radius: var(--r-md); background: var(--raised); }
+.clip .menu .r { position: relative; height: 36px; padding: 0 10px; display: flex; flex-direction: column; justify-content: center; }
+.clip .menu .r b { font-weight: 500; line-height: 1.25; }
+.clip .menu .mf { display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-top: 1px solid var(--line); font-size: 11px; color: var(--fg-2); }
+.clip .menu .mf svg { color: var(--accent-ink); }
+.clip .menu .mf span { margin-left: auto; font-family: var(--mono); }
+.clip .key { height: 32px; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; border-radius: var(--r-md); font-size: 12px; flex: 1; }
+.clip .key.p { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.clip .key.s { box-shadow: inset 0 0 0 1px var(--line-2); font-weight: 500; }
+.clip .key kbd { font: 500 11px var(--mono); box-shadow: none; padding: 0; }
+.clip .stat { height: 32px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: var(--s2); padding: 0 14px; font-size: 12px; position: relative; }
+.clip .sq { width: 6px; height: 6px; background: var(--ok); flex: none; }
+.clip .warnt { color: var(--warn); font-weight: 500; }
+.clip .tk { width: 20px; height: 20px; border-radius: var(--r-sm); background: var(--ok); display: grid; place-items: center; flex: none; }
+.clip .tk::after { content: ""; width: 9px; height: 4px; margin-top: -3px; border: solid var(--surface); border-width: 0 0 2.5px 2.5px; transform: translateY(-1px) rotate(-45deg); }
+.clip .kc { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-md); background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-2), inset 0 -2px 0 var(--line-2); font: 500 14px var(--mono); }
+.clip .heart { width: 13px; height: 13px; }
+
+.a-list { animation-name: a-list; } @keyframes a-list { 0%, 10% { opacity: 0; transform: translateY(-6px); } 18%, 52% { opacity: 1; transform: none; } 58%, 100% { opacity: 0; } }
+.a-sel { animation-name: a-sel; } @keyframes a-sel { 0%, 30% { transform: none; } 36%, 100% { transform: translateY(36px); } }
+.a-on { animation-name: a-on; } @keyframes a-on { 0%, 56% { opacity: 0; } 62%, 100% { opacity: 1; } }
+.a-off { animation-name: a-off; } @keyframes a-off { 0%, 56% { opacity: 1; } 62%, 100% { opacity: 0; } }
+.a-bar { animation-name: a-bar; } @keyframes a-bar { 0%, 12% { transform: translateY(130%); } 24%, 86% { transform: none; } 96%, 100% { transform: translateY(130%); } }
+.a-press { animation-name: a-press; } @keyframes a-press { 0%, 44%, 50%, 100% { transform: none; } 46%, 48% { transform: scale(.94); } }
+.a-on2 { animation-name: a-on2; } @keyframes a-on2 { 0%, 50% { opacity: 0; } 54%, 100% { opacity: 1; } }
+.a-off2 { animation-name: a-off2; } @keyframes a-off2 { 0%, 50% { opacity: 1; } 54%, 100% { opacity: 0; } }
+.a-dark { animation-name: a-dark; } @keyframes a-dark { 0%, 34% { opacity: 0; } 40%, 54% { opacity: .92; } 60%, 100% { opacity: 0; } }
+.a-toast { animation-name: a-toast; } @keyframes a-toast { 0%, 4% { opacity: 0; transform: translateY(8px); } 10%, 28% { opacity: 1; transform: none; } 32%, 100% { opacity: 0; } }
+.a-shrink { animation-name: a-shrink; transform-origin: left; } @keyframes a-shrink { 0%, 10% { transform: scaleX(1); } 30%, 100% { transform: scaleX(.7); } }
+.a-flag { animation-name: a-flag; } @keyframes a-flag { 0%, 28% { opacity: 0; transform: translateX(-6px); } 36%, 100% { opacity: 1; transform: none; } }
+.a-fade { animation-name: a-fade; } @keyframes a-fade { 0%, 36% { opacity: 0; } 46%, 84% { opacity: 1; } 94%, 100% { opacity: 0; } }
+.k1 { animation-name: k1; } @keyframes k1 { 0%, 8%, 36%, 100% { transform: none; } 12%, 32% { transform: translateY(2px); } }
+.k2 { animation-name: k2; } @keyframes k2 { 0%, 14%, 36%, 100% { transform: none; } 18%, 32% { transform: translateY(2px); } }
+.k3 { animation-name: k3; } @keyframes k3 { 0%, 20%, 36%, 100% { transform: none; } 24%, 32% { transform: translateY(2px); } }
+.a-pop { animation-name: a-pop; } @keyframes a-pop { 0%, 30% { opacity: 0; transform: translateY(-6px); } 40%, 88% { opacity: 1; transform: none; } 96%, 100% { opacity: 0; } }
+.t1, .t2, .t3 { animation-name: tk; } .t2 { animation-delay: .5s; } .t3 { animation-delay: 1s; }
+@keyframes tk { 0%, 14% { opacity: 0; transform: scale(.4); } 22%, 90% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+/* starting states, so a clip reads correctly before its first frame */
+.a-list, .a-on, .a-on2, .a-toast, .a-dark, .a-fade, .a-pop { opacity: 0; }
+
+@media (max-width: 960px) { .tour { width: min(400px, calc(100vw - 32px)); } }
+@media (prefers-reduced-motion: reduce) {
+  .tour.enter, .clip .L { animation: none !important; }
+  .a-on, .a-on2, .a-pop, .a-flag, .t1, .t2, .t3 { opacity: 1; }
+  .a-list, .a-off, .a-off2, .a-toast, .a-dark, .a-fade { opacity: 0; }
+  body.touring .grp, body.touring .strip, body.touring .index { transition: none; }
+}
+
+/* The Look clip shows both modes, whatever mode the page is in. Values are base.css's light and dark tokens. */
+.clip .lt { --bg: #F4F3EE; --surface: #FBFAF7; --fg: #12130F; --fg-2: #585B51; --line-2: rgba(18, 19, 15, .20); --on-accent: #12130F; background: var(--surface); color: var(--fg); }
+.clip .dk { --bg: #0D0E0B; --surface: #161713; --fg: #ECEDE6; --fg-2: #A3A69B; --line-2: rgba(236, 237, 230, .18); --on-accent: #0D0E0B; background: var(--surface); color: var(--fg); }
+.clip .screen-off { background: rgba(0, 0, 0, .9); color: #ECEDE6; display: grid; place-items: center; }

@@ -1,4 +1,5 @@
 import { rpc } from "../ui/rpc.js";
+import { startTour } from "./tour.js";
 
 const DEFAULTS = {
   inlineSuggestions: true, lockOnScreenLock: false, autoLockMinutes: 0, autoCode: false,
@@ -225,6 +226,10 @@ const io = new IntersectionObserver((entries) => {
 groups.forEach((g) => io.observe(g));
 const start = location.hash.slice(1);
 if ($(start)?.classList.contains("grp")) { $(start).scrollIntoView(); mark(start); } else mark("filling");
+
+// ---------- tour ----------
+$("tourLink").addEventListener("click", (e) => { e.preventDefault(); startTour(); });
+if (start === "tour") requestAnimationFrame(() => startTour());
 
 // ---------- uninstall ----------
 $("removeCmd").textContent =

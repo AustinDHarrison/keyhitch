@@ -10,209 +10,173 @@
   <link rel="stylesheet" href="setup.css" />
 </head>
 <body>
-  <div class="circuit">
-    <header class="top">
-      <span class="brand"><span class="mark"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v15h-5.5v-3.5a4.5 4.5 0 0 0-9 0V20H2z" fill="currentColor"/></svg></span> Passbridge</span>
-      <span class="lbl" id="stepLabel">Setup</span>
-    </header>
+  <!-- Three steps, one task each. Nothing moves by itself: checks turn the status line green and
+       unlock the main button, and the person presses it. The button row and status line never move. -->
+  <header class="top">
+    <span class="brand"><span class="mark"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v15h-5.5v-3.5a4.5 4.5 0 0 0-9 0V20H2z" fill="currentColor"/></svg></span> Passbridge</span>
+    <a href="#help" class="quiet" id="helpLink">Install help</a>
+  </header>
 
-    <!-- The real connection, left to right. Each link fills when its live check passes. -->
-    <div class="chain" id="chain" aria-label="Setup progress">
-      <div class="node" data-node="chrome"><div class="box">Chrome</div><span class="st">extension loaded</span></div>
-      <div class="wire" data-wire="terms"><i></i></div>
-      <div class="node" data-node="terms"><div class="box">Passbridge</div><span class="st" id="stTerms">accept the terms</span></div>
-      <div class="wire" data-wire="connect"><i></i></div>
-      <div class="node" data-node="connect"><div class="box"><span data-os="mac">Mac helper</span><span data-os="win">iCloud helper</span></div><span class="st" id="stConnect">not connected</span></div>
-      <div class="wire" data-wire="pair"><i></i></div>
-      <div class="node" data-node="pair"><div class="box">iCloud Keychain</div><span class="st" id="stPair">pair with a code</span></div>
-    </div>
+  <main class="stage" id="stage">
+    <div class="col">
+      <div class="prog" aria-hidden="true"><span class="segs"><i></i><i></i><i></i></span><span class="lbl" id="stepLabel">Step 1 of 3 · Welcome</span></div>
 
-    <main id="tasks">
-      <!-- 1 · terms (was the welcome page) -->
-      <section class="task" data-task="terms">
-        <div class="col">
-          <span class="eyebrow">Now</span>
-          <h1 class="d"><span data-os="mac">Your Mac's passwords,</span><span data-os="win">Your saved passwords,</span> right in Chrome.</h1>
-          <p class="lead">Use the passwords and codes already in Apple Passwords. They stay there. Nothing is copied.</p>
+      <div class="body">
+        <!-- 1 · welcome -->
+        <section class="task" data-task="welcome">
+          <h1 class="d"><span data-os="mac">Your Mac's passwords, in Chrome.</span><span data-os="win">Your saved passwords, in Chrome.</span></h1>
+          <p class="lead">Passbridge fills logins and codes from Apple Passwords. They stay in Apple Passwords. Setup takes about two minutes.</p>
           <label class="accept"><input type="checkbox" id="accept" /> <span>I accept the <a href="../legal/legal.html" target="_blank">privacy notice and disclaimer</a></span></label>
-          <div class="acts"><button class="btn primary lg" id="acceptGo" type="button" disabled>Continue</button>
-            <a class="alt" href="../options/options.html" id="setBefore">I've set it up before</a></div>
-          <ul class="facts">
-            <li>Passbridge isn't made by Apple, and could stop working if Apple changes things.</li>
-            <li>There's no account and no tracking. Nothing is sent to us.</li>
-            <li>It comes with no warranty.</li>
-            <li class="req" data-os="mac">You need macOS 14 or later, with iCloud Keychain turned on.</li>
-            <li class="req" data-os="win">You need iCloud for Windows, with Passwords turned on.</li>
-            <li class="tm">Apple, iCloud and Apple Passwords are trademarks of Apple Inc.</li>
-          </ul>
-        </div>
-        <div class="side terms-side">
-        <figure class="demo" aria-hidden="true">
-          <div class="demo-bar"><span></span><span></span><span></span><i>myaccount.example.com</i></div>
-          <div class="demo-page">
-            <b class="demo-h">Sign in</b>
-            <span class="demo-l">Username or email</span>
-            <span class="demo-f"><span class="demo-caret"></span></span>
-            <div class="demo-list">
-              <span class="demo-sel"></span>
-              <div class="demo-row"><b>you@icloud.com</b><small>example.com · last used</small></div>
-              <div class="demo-row"><b>family@icloud.com</b><small>example.com</small></div>
-              <div class="demo-row"><b>you@work.com</b><small>shop.example.com</small></div>
-              <div class="demo-foot"><svg viewBox="0 0 24 24" width="12" height="12"><path fill="currentColor" d="M2 5h20v15h-5.5v-3.5a4.5 4.5 0 0 0-9 0V20H2z"/></svg>Passbridge<span class="k">↑↓ ↵</span></div>
-            </div>
-          </div>
-          <figcaption>Click a login field. Your logins from Apple Passwords appear under it.</figcaption>
-        </figure>
-        </div>
-      </section>
+          <p class="fine" data-os="mac">Not made by Apple. No account, no tracking, no warranty. Needs macOS 14 and iCloud Keychain.</p>
+          <p class="fine" data-os="win">Not made by Apple. No account, no tracking, no warranty. Needs iCloud for Windows with Passwords on.</p>
+          <p class="fine"><a href="../options/options.html" id="setBefore">I've set it up before</a></p>
+        </section>
 
-      <!-- 2 · connect -->
-      <section class="task" data-task="connect">
-        <div class="col">
-          <span class="eyebrow">Now</span>
+        <!-- 2 · connect -->
+        <section class="task" data-task="connect">
           <h1 class="d">Connect your Mac.</h1>
-          <p class="lead" data-os="mac">A small app lets Chrome reach the password helper that's already on your Mac. It doesn't read or store your passwords.</p>
-          <p class="lead" data-os="win">An installer lets Chrome reach the password helper iCloud for Windows already installed.</p>
-          <div class="acts" data-os="mac"><a class="btn primary lg" id="dlHelper" href="#">Download Passbridge Helper</a></div>
-          <div class="live" id="connStatus" data-tone="wait"><span class="pip"></span><span class="txt">Checking…</span></div>
-          <div class="trouble" id="connTrouble" hidden></div>
-        </div>
-        <div>
-          <ol class="rules" data-os="mac">
-            <li>Open it from Downloads.</li>
-            <li>If macOS blocks it, click <b>Done</b>, then <a href="x-apple.systempreferences:com.apple.preference.security">Privacy &amp; Security</a> › <b>Open Anyway</b>.</li>
-            <li>Come back here. This page moves on by itself.</li>
-          </ol>
-          <ol class="rules" data-os="win">
-            <li>Open PowerShell in the Passbridge folder and run:<div class="cmd"><pre>powershell -ExecutionPolicy Bypass -File scripts\install-windows.ps1</pre><button class="copy" type="button">Copy</button></div></li>
-            <li>Come back here. This page moves on by itself.</li>
-          </ol>
-          <details class="more" data-os="mac">
-            <summary>What it installs, and why</summary>
-            <p>Chrome only lets an extension talk to Mac apps registered for it. Passbridge Helper registers Apple's own password
-              helper (the one Apple's iCloud Passwords extension uses) with one small file per browser, and adds the optional Passbridge Helper.
-              macOS asks you to confirm because the app isn't from the App Store. Remove both any time in Settings › Uninstall.</p>
-          </details>
+          <p class="lead" data-os="mac">Chrome needs a small helper app to reach Apple Passwords. It doesn't read or keep your passwords.</p>
+          <p class="lead" data-os="win">Chrome needs to be allowed to reach the password helper iCloud for Windows installed.</p>
+          <div class="row-acts" data-os="mac"><a class="btn dark lg" id="dlHelper" href="#">Download Passbridge Helper</a></div>
           <details class="more" data-os="mac">
             <summary>Use Terminal instead</summary>
             <p>Paste this in Terminal and press Return. It does the registration only, without Passbridge Helper.</p>
             <div class="cmd" id="cmdConnect"><pre></pre><button class="copy" type="button">Copy</button></div>
           </details>
-        </div>
-      </section>
+        </section>
 
-      <!-- 3 · pair, with the optional Passbridge Helper beside it -->
-      <section class="task" data-task="pair">
-        <div class="col">
-          <span class="eyebrow">Now</span>
-          <h1 class="d">Enter the code from your Mac.</h1>
-          <p class="lead">You only do this once each time Chrome starts.</p>
-          <div class="pair-box" id="pairBox"></div>
-          <div class="live" id="pairStatus" data-tone="wait"><span class="pip"></span><span class="txt">Checking…</span></div>
-          <details class="more">
-            <summary>No code?</summary>
-            <p>Open Notification Center (click the clock in the menu bar) and check that a Focus mode isn't hiding notifications.
-              Then press Send a new code.</p>
-          </details>
-        </div>
-        <div class="side" data-os="mac">
-          <span class="eyebrow">Optional</span>
-          <label class="row-sw big"><span>Enter the code for me next time</span>
-            <input type="checkbox" class="sw" data-setting="autoCode" id="autoCode-box" /></label>
-          <div class="live" id="helperStatus" data-tone="wait"><span class="pip"></span><span class="txt">Checking…</span></div>
-          <details class="more">
-            <summary>What Accessibility allows</summary>
-            <p>It lets an app read and press things on screen. Passbridge Helper only reads Apple's pairing dialog and the pairing notification, for up to 60 seconds after
-              Passbridge asks for a code, then types it and presses Done. It also opens Apple Passwords when you press Edit in the popup.
-              It never stores or sends the code. <a href="x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility">Open Accessibility settings</a> · <a href="../legal/legal.html#autocode" target="_blank">Details</a></p>
-          </details>
-        </div>
-      </section>
+        <!-- 3 · pair -->
+        <section class="task" data-task="pair">
+          <h1 class="d">Pair with a code.</h1>
+          <p class="lead">When you press Get code, your Mac shows a 6-digit code at the top right of the screen. Type it below. You do this once each time Chrome starts.</p>
+          <div class="code-slot" id="codeSlot">
+            <div class="ghost" id="codeGhost" aria-hidden="true"><i></i><i></i><i></i><b></b><i></i><i></i><i></i></div>
+          </div>
+        </section>
 
-      <!-- 4 · finish -->
-      <section class="task" data-task="finish">
-        <div class="col">
-          <span class="eyebrow" id="finishEyebrow">Connected</span>
+        <!-- done -->
+        <section class="task" data-task="done">
           <h1 class="d">You're set.</h1>
-          <p class="lead">Click into a login field on any site. Your logins appear under it.</p>
+          <p class="lead">Click into a login field on any site and your logins appear under it. Or press <kbd id="shortcut">⌘⇧L</kbd> to open Passbridge.</p>
+          <p class="fine wide">Settings start at sensible defaults. The tour shows what each one does, in about a minute.</p>
           <p class="warn" id="doneWarn" hidden></p>
-          <ol class="rules">
-            <li>Pin Passbridge: puzzle piece at the top right of Chrome › pin.</li>
-            <li>Or press <kbd id="shortcut">⌘⇧L</kbd> on any page. <a href="#" data-open="chrome://extensions/shortcuts">Change</a></li>
-          </ol>
-          <div class="acts"><button class="btn primary lg" id="closeTab" type="button">Done</button>
-            <a class="alt" href="#" id="openOptions">Settings</a></div>
-        </div>
-        <div class="side">
-          <span class="eyebrow">Already on</span>
-          <div class="defaults">
-            <label class="row-sw"><span>Ask to save new passwords to Apple Passwords</span><input type="checkbox" class="sw" data-setting="offerToSave" /></label>
-            <label class="row-sw"><span>Stop Chrome asking too</span><input type="checkbox" class="sw" data-setting="replaceChromePasswords" /></label>
-            <label class="row-sw"><span>Show logins under login fields</span><input type="checkbox" class="sw" data-setting="inlineSuggestions" /></label>
-            <label class="row-sw"><span>Hide Chrome's own password list</span><input type="checkbox" class="sw" data-setting="hideChromeMenu" /></label>
-            <label class="row-sw"><span>Lock when my Mac locks</span><input type="checkbox" class="sw" data-setting="lockOnScreenLock" /></label>
+        </section>
+      </div>
+
+      <!-- always this line, always this height -->
+      <div class="status" id="status" aria-live="polite">
+        <div class="line"><span class="sig" id="sig"></span><span class="txt" id="statusTxt"></span><button class="link" type="button" id="resend" hidden>Send again</button></div>
+        <p class="detail" id="statusDetail"></p>
+      </div>
+
+      <!-- the button row never moves -->
+      <div class="acts">
+        <button class="btn primary lg" id="primary" type="button">Continue</button>
+        <a class="btn primary lg" id="tourBtn" href="../options/options.html#tour" hidden>Take the Settings tour</a>
+        <button class="btn lg" id="closeBtn" type="button" hidden>Close</button>
+        <button class="link back" id="backBtn" type="button" hidden>Back</button>
+      </div>
+    </div>
+
+    <!-- one picture of what happens -->
+    <aside class="pic" aria-hidden="true">
+      <div class="scene" data-pic="welcome">
+        <div class="mini-page">
+          <b class="mini-h">Sign in</b>
+          <span class="mini-l">Email</span>
+          <span class="mini-f on"><span class="caret"></span></span>
+          <div class="mini-list">
+            <span class="mini-sel"></span>
+            <div class="mini-row"><b>you@icloud.com</b><small>example.com · last used</small></div>
+            <div class="mini-row"><b>family@icloud.com</b><small>example.com</small></div>
+            <div class="mini-foot"><svg viewBox="0 0 24 24" width="11" height="11"><path fill="currentColor" d="M2 5h20v15h-5.5v-3.5a4.5 4.5 0 0 0-9 0V20H2z"/></svg>Passbridge<span>↑↓ ↵</span></div>
           </div>
-          <div class="donate">
-            <p>Passbridge is free. If it saves you time, you can chip in.</p>
-            <a class="btn love" href="https://usepassbridge.com/donate" target="_blank" rel="noopener"><svg class="heart" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.4C.9 8.2 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.2 1.8-2 3.3-3.2 5.4-3.2 3.6 0 5.7 3.7 4.2 7.1C19.5 16.4 12 21 12 21z"/></svg>Donate</a>
-          </div>
         </div>
-      </section>
+        <p class="cap">Your logins appear under the field you click.</p>
+      </div>
 
-      <section class="task help" data-task="help">
-        <span class="eyebrow">Reference</span>
-        <h1 class="d">Install help</h1>
-
-        <h3>Which copy do I have?</h3>
-        <p id="copyKind"></p>
-        <ul class="plain">
-          <li>If you installed it from the Chrome Web Store, Chrome keeps it up to date.</li>
-          <li>If you loaded it from a folder with “Load unpacked”, update it by running <code>git pull</code>
-            in that folder, then press ↻ on Passbridge's card at <a href="#" data-open="chrome://extensions">chrome://extensions</a>.</li>
-        </ul>
-        <p>Keep only one turned on. Two copies would both fill fields and both show menus. The Connect command
-          already allows both, so you don't need to run it again when you switch.</p>
-
-        <h3>Error messages</h3>
-        <div class="errs">
-          <div><code>Specified native messaging host not found</code>
-            <p>Chrome can't find the registration. Run the command in <a href="#connect">Connect</a>. If you use a browser
-              other than Chrome, Brave, Edge, Arc or Vivaldi, its folder isn't covered yet.</p></div>
-          <div><code>Access to the specified native messaging host is forbidden</code>
-            <p>The registration exists but doesn't list this copy of Passbridge, usually because it was written by an
-              older installer. Run the command in <a href="#connect">Connect</a> again: it's built for this copy.</p></div>
-          <div><code>Native host has exited</code> or <code>Helper timed out</code>
-            <p>The helper started and then stopped. Check that iCloud Keychain is on (System Settings › your name ›
-              iCloud › Passwords), then quit and reopen Chrome. A Mac restart fixes the rest.</p></div>
-          <div><code>No code appears when pairing</code>
-            <p>The code shows in a dialog or a notification, sometimes behind other windows. Check Notification
-              Center, and that Focus isn't hiding notifications. “Send a new code” asks again.</p></div>
+      <div class="scene" data-pic="connect">
+        <div class="chain" id="chain">
+          <div class="tile ok" data-tile="chrome"><span class="ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M6 6.5h.01M8.5 6.5h.01"/></svg><span class="tick"></span></span><b>Chrome</b><small>extension loaded</small></div>
+          <span class="wire" data-wire="1"><i class="fill"></i><i class="run"></i></span>
+          <div class="tile mark-tile" data-tile="helper"><span class="ic"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M2 5h20v15h-5.5v-3.5a4.5 4.5 0 0 0-9 0V20H2z" fill="currentColor"/></svg><span class="tick"></span></span><b><span data-os="mac">Passbridge Helper</span><span data-os="win">iCloud helper</span></b><small id="stHelper">not open yet</small></div>
+          <span class="wire" data-wire="2"><i class="fill"></i></span>
+          <div class="tile" data-tile="apple"><span class="ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M17.5 12v3.5M20.5 12v2.5"/></svg><span class="tick"></span></span><b>Apple Passwords</b><small id="stApple">waiting</small></div>
         </div>
+        <ol class="todo" data-os="mac">
+          <li id="tdDownload"><span class="box">1</span><span><b>Download Passbridge Helper</b><span class="n" id="tdDownloadNote">A small Mac app, from the Passbridge releases on GitHub.</span></span></li>
+          <li id="tdOpen"><span class="box">2</span><span><b>Open it</b><span class="n">macOS may say it can't check the app. Click Done, then <a href="x-apple.systempreferences:com.apple.preference.security">Privacy &amp; Security</a> › Open Anyway.</span></span></li>
+          <li id="tdLink"><span class="box">3</span><span><b>It connects your browsers</b><span class="n" id="tdLinkNote">One click. It registers Apple's password helper for Chrome, Edge and Brave.</span></span></li>
+        </ol>
+        <ol class="todo" data-os="win">
+          <li id="tdWin"><span class="box">1</span><span><b>Run the installer</b><span class="n">In PowerShell, in the Passbridge folder:</span>
+            <span class="cmd"><pre>powershell -ExecutionPolicy Bypass -File scripts\install-windows.ps1</pre><button class="copy" type="button">Copy</button></span></span></li>
+        </ol>
+      </div>
 
-        <h3>Passbridge Helper isn't filling the code</h3>
-        <p>In System Settings › Privacy &amp; Security › Accessibility, switch <b>Passbridge Code Helper</b> off and on
-          again (rebuilding resets it). Logs are in <code>/tmp/passbridge-codehelper.log</code>.</p>
+      <div class="scene" data-pic="pair">
+        <div class="menubar"><span>Wi-Fi</span><span id="clock"></span></div>
+        <div class="banner" id="banner">
+          <span class="bi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+          <span><b>Passwords</b><span style="white-space: nowrap">Enter this code in Chrome: <b class="mono" id="bannerCode">••• •••</b></span></span>
+        </div>
+        <div class="pair-foot">
+          <span class="lbl" id="pairPicLbl">Where the code will appear</span>
+          <p>Not there? Open Notification Center by clicking the clock, and check that a Focus mode isn't hiding it.</p>
+        </div>
+      </div>
 
-        <h3>Uninstall</h3>
-        <p>Remove the extension on <a href="#" data-open="chrome://extensions">chrome://extensions</a>. To also remove the helper registration:</p>
-        <div class="cmd" id="cmdRemove" data-os="mac"><pre></pre><button class="copy" type="button">Copy</button></div>
-        <div class="cmd" data-os="win"><pre>powershell -ExecutionPolicy Bypass -File scripts\install-windows.ps1 -Remove</pre><button class="copy" type="button">Copy</button></div>
-        <p data-os="mac">And Passbridge Helper, from the source folder: <code>./mac/install.sh --remove</code></p>
+      <div class="scene" data-pic="done">
+        <div class="mini-pop">
+          <div class="mp-host">example.com</div>
+          <div class="mp-user">you@icloud.com</div>
+          <div class="mp-keys"><span class="k1">Fill login</span><span class="k2">Copy password</span></div>
+          <div class="mp-status"><i></i>Keychain connected</div>
+        </div>
+      </div>
+    </aside>
+  </main>
 
-        <p class="muted small">Extension ID: <code id="extId"></code> · <a href="../legal/legal.html" target="_blank">Privacy and disclaimer</a></p>
-      </section>
-    </main>
+  <!-- install help: a reference page of its own -->
+  <section class="help" id="help" hidden>
+    <a href="#" class="quiet" id="helpBack">← Back to setup</a>
+    <h1 class="d">Install help</h1>
 
-    <footer class="ledger" id="ledger">
-      <a href="#terms" data-step="terms"><b>01</b> Terms</a>
-      <a href="#connect" data-step="connect"><b>02</b> Connect</a>
-      <a href="#pair" data-step="pair"><b>03</b> Pair</a>
-      <a href="#finish" data-step="finish"><b>04</b> Finish</a>
-      <span class="sp"></span>
-      <a href="#help" data-step="help">Install help</a>
-      <span class="ver" id="version"></span>
-    </footer>
-  </div>
+    <h3>Which copy do I have?</h3>
+    <p id="copyKind"></p>
+    <ul class="plain">
+      <li>If you installed it from the Chrome Web Store, Chrome keeps it up to date.</li>
+      <li>If you loaded it from a folder with “Load unpacked”, update it by running <code>git pull</code>
+        in that folder, then press ↻ on Passbridge's card at <a href="#" data-open="chrome://extensions">chrome://extensions</a>.</li>
+    </ul>
+    <p>Keep only one turned on. Two copies would both fill fields and both show menus.</p>
+
+    <h3>Error messages</h3>
+    <div class="errs">
+      <div><code>Specified native messaging host not found</code>
+        <p>Chrome can't find the registration. Open Passbridge Helper again, or use the Terminal command on the Connect step.</p></div>
+      <div><code>Access to the specified native messaging host is forbidden</code>
+        <p>The registration exists but doesn't list this copy of Passbridge, usually because an older installer wrote it. Open the latest Passbridge Helper again.</p></div>
+      <div><code>Native host has exited</code> or <code>Helper timed out</code>
+        <p>The helper started and then stopped. Check that iCloud Keychain is on (System Settings › your name ›
+          iCloud › Passwords), then quit and reopen Chrome. A Mac restart fixes the rest.</p></div>
+      <div><code>No code appears when pairing</code>
+        <p>The code shows in a dialog or a notification, sometimes behind other windows. Check Notification
+          Center, and that Focus isn't hiding notifications. Send again asks for a new one.</p></div>
+    </div>
+
+    <h3>Passbridge Helper isn't entering the code</h3>
+    <p>In System Settings › Privacy &amp; Security › Accessibility, switch <b>Passbridge Code Helper</b> off and on
+      again. Logs are in <code>/tmp/passbridge-codehelper.log</code>.</p>
+
+    <h3>Uninstall</h3>
+    <p>Settings › Uninstall does it for you. By hand: remove the extension on <a href="#" data-open="chrome://extensions">chrome://extensions</a>, then remove the helper registration:</p>
+    <div class="cmd" id="cmdRemove" data-os="mac"><pre></pre><button class="copy" type="button">Copy</button></div>
+    <div class="cmd" data-os="win"><pre>powershell -ExecutionPolicy Bypass -File scripts\install-windows.ps1 -Remove</pre><button class="copy" type="button">Copy</button></div>
+
+    <p class="fine">Extension ID: <code id="extId"></code> · <span id="version"></span> · <a href="../legal/legal.html" target="_blank">Privacy and disclaimer</a></p>
+  </section>
+
   <div id="toast" class="toast"></div>
   <script type="module" src="setup.js"></script>
 </body>

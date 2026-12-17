@@ -90,18 +90,18 @@
           <details class="more" data-os="mac">
             <summary>What it installs, and why</summary>
             <p>Chrome only lets an extension talk to Mac apps registered for it. Passbridge Helper registers Apple's own password
-              helper (the one Apple's iCloud Passwords extension uses) with one small file per browser, and adds the optional Code Helper.
+              helper (the one Apple's iCloud Passwords extension uses) with one small file per browser, and adds the optional Passbridge Helper.
               macOS asks you to confirm because the app isn't from the App Store. Remove both any time in Settings › Uninstall.</p>
           </details>
           <details class="more" data-os="mac">
             <summary>Use Terminal instead</summary>
-            <p>Paste this in Terminal and press Return. It does the registration only, without Code Helper.</p>
+            <p>Paste this in Terminal and press Return. It does the registration only, without Passbridge Helper.</p>
             <div class="cmd" id="cmdConnect"><pre></pre><button class="copy" type="button">Copy</button></div>
           </details>
         </div>
       </section>
 
-      <!-- 3 · pair, with the optional Code Helper beside it -->
+      <!-- 3 · pair, with the optional Passbridge Helper beside it -->
       <section class="task" data-task="pair">
         <div class="col">
           <span class="eyebrow">Now</span>
@@ -122,7 +122,7 @@
           <div class="live" id="helperStatus" data-tone="wait"><span class="pip"></span><span class="txt">Checking…</span></div>
           <details class="more">
             <summary>What Accessibility allows</summary>
-            <p>It lets an app read and press things on screen. Code Helper only reads Apple's pairing dialog, for up to 60 seconds after
+            <p>It lets an app read and press things on screen. Passbridge Helper only reads Apple's pairing dialog and the pairing notification, for up to 60 seconds after
               Passbridge asks for a code, then types it and presses Done. It also opens Apple Passwords when you press Edit in the popup.
               It never stores or sends the code. <a href="x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility">Open Accessibility settings</a> · <a href="../legal/legal.html#autocode" target="_blank">Details</a></p>
           </details>
@@ -189,7 +189,7 @@
               Center, and that Focus isn't hiding notifications. “Send a new code” asks again.</p></div>
         </div>
 
-        <h3>Code Helper isn't filling the code</h3>
+        <h3>Passbridge Helper isn't filling the code</h3>
         <p>In System Settings › Privacy &amp; Security › Accessibility, switch <b>Passbridge Code Helper</b> off and on
           again (rebuilding resets it). Logs are in <code>/tmp/passbridge-codehelper.log</code>.</p>
 
@@ -197,7 +197,7 @@
         <p>Remove the extension on <a href="#" data-open="chrome://extensions">chrome://extensions</a>. To also remove the helper registration:</p>
         <div class="cmd" id="cmdRemove" data-os="mac"><pre></pre><button class="copy" type="button">Copy</button></div>
         <div class="cmd" data-os="win"><pre>powershell -ExecutionPolicy Bypass -File scripts\install-windows.ps1 -Remove</pre><button class="copy" type="button">Copy</button></div>
-        <p data-os="mac">And the Code Helper, from the source folder: <code>./mac/install.sh --remove</code></p>
+        <p data-os="mac">And Passbridge Helper, from the source folder: <code>./mac/install.sh --remove</code></p>
 
         <p class="muted small">Extension ID: <code id="extId"></code> · <a href="../legal/legal.html" target="_blank">Privacy and disclaimer</a></p>
       </section>

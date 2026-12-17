@@ -352,7 +352,7 @@ async function showList() {
       else items[sel]?.click();
     } else if (mod && e.shiftKey && e.key.toLowerCase() === "o") {
       const c = cur?.type === "otp" ? cur.value : data.codes.find((x) => sameUser(x.username, cur?.value?.username)) ?? data.codes[0];
-      if (c) copyCode(c); e.preventDefault();
+      if (c) canFill() ? fillCode(c) : copyCode(c); e.preventDefault();
     } else if (mod && e.key.toLowerCase() === "c" && input.selectionStart === input.selectionEnd) {
       if (cur?.type === "login") { copyLogin(cur.value, e.shiftKey ? "username" : "password"); e.preventDefault(); }
       else if (cur?.type === "otp") { copyCode(cur.value); e.preventDefault(); }

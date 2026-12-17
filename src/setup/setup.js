@@ -2,6 +2,7 @@
 // is whichever step isn't done yet, and the page moves on by itself when a live check passes.
 import { rpc } from "../ui/rpc.js";
 import { pinView } from "../ui/pin.js";
+import { NOTICE_KEY, NOTICE_VERSION, acceptedVersion, acceptNotice } from "../lib/notice.js";
 
 const DEV_ID = "nafclhgdbmcmhnmhkdmmcilioojcbpjm";
 // The Mac app built by .github/workflows/mac-app.yml and attached to each release.
@@ -15,9 +16,7 @@ const BROWSERS = ["Google/Chrome", "Google/Chrome Beta", "Google/Chrome Canary",
 const $ = (id) => document.getElementById(id);
 
 // The first step asks people to accept the privacy notice and disclaimer (stored with its version).
-const NOTICE_VERSION = 1;
-const { noticeAccepted } = await chrome.storage.local.get("noticeAccepted");
-let accepted = noticeAccepted?.version === NOTICE_VERSION;
+let accepted = (await acceptedVersion()) >= NOTICE_VERSION;
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // ---------- platform ----------
@@ -106,11 +105,11 @@ accept.checked = accepted;
 const syncAccept = () => { $("acceptGo").disabled = !accept.checked; $("setBefore").toggleAttribute("aria-disabled", !accept.checked); };
 accept.addEventListener("change", () => {
   syncAccept();
-  if (!accept.checked) { accepted = false; chrome.storage.local.remove("noticeAccepted"); renderAll(); }
+  if (!accept.checked) { accepted = false; chrome.storage.local.remove(NOTICE_KEY); renderAll(); }
 });
 const saveAccept = () => {
   accepted = true;
-  chrome.storage.local.set({ noticeAccepted: { version: NOTICE_VERSION, at: new Date().toISOString() } });
+  acceptNotice();
 };
 $("acceptGo").addEventListener("click", () => { saveAccept(); renderAll(); go(nextStep()); });
 $("setBefore").addEventListener("click", (e) => { if (!accept.checked) e.preventDefault(); else saveAccept(); });
@@ -118,7 +117,7 @@ syncAccept();
 
 // ---------- live status ----------
 let status = { state: "offline" };
-let helper = null; // Code Helper ping result
+let helper = null; // Passbridge Helper ping result
 let connectSince = Date.now();
 const connected = () => ["locked", "awaiting-pin", "ready"].includes(status.state);
 const paired = () => status.state === "ready";
@@ -218,7 +217,7 @@ function renderHelper() {
   const el = $("helperStatus");
   if (!el) return;
   if (!helper) return setLive(el, "wait", "Checking…");
-  if (helper.ok && helper.accessibility) setLive(el, "ok", "Code Helper is ready");
+  if (helper.ok && helper.accessibility) setLive(el, "ok", "Passbridge Helper is ready");
   else if (helper.ok) setLive(el, "warn", "Installed. It needs the Accessibility permission.");
   else if (helper.error === "agent-not-running") setLive(el, "warn", "Installed but not running. Open Passbridge Helper again.");
   else setLive(el, "wait", "Not installed. It comes with Passbridge Helper.");

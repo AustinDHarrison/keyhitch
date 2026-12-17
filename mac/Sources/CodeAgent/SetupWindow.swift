@@ -14,6 +14,8 @@ final class SetupModel: ObservableObject {
   @Published var browsers: [String] = []
   @Published var finished = false
   @Published var removed = false
+  /// Opened again with this build already set up: show status, don't reinstall.
+  @Published var alreadyInstalled = false
   private var timer: Timer?
 
   /// The one task the window shows right now.
@@ -25,6 +27,35 @@ final class SetupModel: ObservableObject {
   }
 
   func start() {
+    if Setup.isCurrentInstall {
+      alreadyInstalled = true
+      browsers = []
+      states[.connect] = .done
+      states[.codeHelper] = .done
+      if CodeReader.trusted {
+        states[.accessibility] = .done
+        finished = true
+      } else {
+        states[.accessibility] = .working
+        watchAccessibility()
+      }
+      return
+    }
+    install()
+  }
+
+  /// Runs setup again on purpose, for example after a browser was added. Same as a first run.
+  func repair() {
+    timer?.invalidate()
+    withAnimation(.easeOut(duration: 0.25)) {
+      alreadyInstalled = false
+      finished = false
+      states = [.connect: .waiting, .codeHelper: .waiting, .accessibility: .waiting]
+    }
+    install()
+  }
+
+  private func install() {
     states[.connect] = .working
     Task.detached(priority: .userInitiated) {
       let result = Result { try Setup.install() }
@@ -187,7 +218,7 @@ struct SetupView: View {
       ArchMark().fill(PB.accentInk).frame(width: 20, height: 20)
       Text("Passbridge Helper").font(.system(size: 14, weight: .bold).width(.expanded))
       Spacer()
-      Text(model.removed ? "REMOVED" : model.finished ? "DONE" : "SETUP").font(PB.mono(10.5)).tracking(1.2).foregroundStyle(PB.fg2)
+      Text(model.removed ? "REMOVED" : model.alreadyInstalled && model.finished ? "INSTALLED" : model.finished ? "DONE" : "SETUP").font(PB.mono(10.5)).tracking(1.2).foregroundStyle(PB.fg2)
     }
   }
 
@@ -233,13 +264,22 @@ struct SetupView: View {
   }
 
   private var taskKey: String {
-    model.removed ? "removed" : model.finished ? "finished" : "\(model.current?.rawValue ?? -1)-\(failure(model.states[.connect]) ?? "")"
+    model.removed ? "removed" : model.finished ? (model.alreadyInstalled ? "installed" : "finished") : "\(model.current?.rawValue ?? -1)-\(failure(model.states[.connect]) ?? "")"
   }
 
   @ViewBuilder private var task: some View {
     if model.removed {
       taskText(eyebrow: "Uninstalled", title: "Passbridge Helper is removed.",
                lead: "Everything this app added is gone. You can move it to the Bin. To remove the extension too, open Passbridge's Settings in Chrome.")
+    } else if model.finished && model.alreadyInstalled {
+      VStack(alignment: .leading, spacing: 0) {
+        taskText(eyebrow: "Installed", title: "All set up.",
+                 lead: "Passbridge Helper is already installed and running, so there's nothing to do. Chrome can reach your Mac's passwords, and the pairing code fills itself in.")
+        Button("Run setup again") { model.repair() }.buttonStyle(.plain)
+          .font(.system(size: 13)).foregroundStyle(PB.fg2)
+          .padding(.top, 18)
+          .help("Use this if you've added a browser or something stopped working.")
+      }
     } else if model.finished {
       taskText(eyebrow: model.states[.accessibility] == .skipped ? "Connected" : "Connected and ready",
                title: "You're set.",

@@ -136,6 +136,18 @@ enum Setup {
 
   static var isInstalled: Bool { FileManager.default.fileExists(atPath: installedApp.path) }
 
+  /// True when this exact build is already installed, its login item exists and the agent answers:
+  /// opening the app again then shows its status instead of running setup a second time.
+  static var isCurrentInstall: Bool {
+    let fm = FileManager.default
+    let exe = "Contents/MacOS/PassbridgeCodeHelper"
+    let source = Bundle.main.bundleURL.resolvingSymlinksInPath().standardizedFileURL
+    let dest = installedApp.standardizedFileURL
+    let sameBuild = source == dest || fm.contentsEqual(atPath: source.appendingPathComponent(exe).path,
+                                                       andPath: dest.appendingPathComponent(exe).path)
+    return isInstalled && sameBuild && fm.fileExists(atPath: plistURL.path) && agentRunning()
+  }
+
   /// Removes everything install() (or mac/install.sh / scripts/install-macos.sh) added: both native
   /// host registrations in every browser, the login item, the socket folder, the Accessibility
   /// entry and the installed app. Stops the agent last (which ends this process if it is the agent).

@@ -212,3 +212,6 @@ h2.d { margin: 0; font-size: clamp(30px, 3.6vw, 44px); line-height: 1.02; }
 #checkout { min-height: 420px; }
 .back { margin-top: var(--s3); border: 0; background: none; color: var(--fg-2); font: 500 13px var(--body); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .thanks { grid-template-columns: 1fr; min-height: 50vh; }
+.thanks .heart.big { width: 36px; height: 36px; margin-bottom: var(--s4); display: block; }
+.thanks .heart.big[hidden], .thanks .note[hidden] { display: none; }
+.thanks .note { margin: var(--s3) 0 0; font-size: 13px; color: var(--fg-2); }

@@ -52,3 +52,16 @@ rows.forEach((r, i) => {
 user.addEventListener("blur", () => setTimeout(close, 120));
 go.addEventListener("click", () => { note.textContent = "That's it. No real sign-in happens here."; });
 }
+
+// Privacy policy: highlight the index entry for the section in view.
+const toc = document.querySelector(".toc");
+if (toc && "IntersectionObserver" in window) {
+  const links = new Map([...toc.querySelectorAll("a")].map((a) => [a.getAttribute("href").slice(1), a]));
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) {
+      links.forEach((a) => a.classList.remove("on"));
+      links.get(e.target.id)?.classList.add("on");
+    }
+  }, { rootMargin: "-20% 0px -70% 0px" });
+  document.querySelectorAll(".doc section[id]").forEach((s) => io.observe(s));
+}

@@ -19,7 +19,7 @@ const PUBLISHABLE = process.env.STRIPE_PUBLISHABLE_KEY || "";
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
   ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8", ".ico": "image/x-icon" };
-const ROUTES = { "/": "index.html", "/donate": "donate.html", "/donate/": "donate.html", "/donate/thanks": "thanks.html" };
+const ROUTES = { "/": "index.html", "/donate": "donate.html", "/donate/": "donate.html", "/donate/thanks": "thanks.html", "/privacy": "privacy.html", "/privacy/": "privacy.html" };
 
 // Stripe's embedded checkout needs js.stripe.com scripts and frames. Everything else is same-origin.
 const CSP = [

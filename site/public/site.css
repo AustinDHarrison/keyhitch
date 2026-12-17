@@ -216,3 +216,56 @@ h2.d { margin: 0; font-size: clamp(30px, 3.6vw, 44px); line-height: 1.02; }
 .thanks .heart.big { width: 36px; height: 36px; margin-bottom: var(--s4); display: block; }
 .thanks .heart.big[hidden], .thanks .note[hidden] { display: none; }
 .thanks .note { margin: var(--s3) 0 0; font-size: 13px; color: var(--fg-2); }
+
+/* privacy policy: sticky numbered index + ruled sections */
+.nav nav a[aria-current="page"] { color: var(--fg); }
+.policy { padding-bottom: var(--s8); }
+.policy-head { padding: var(--s7) 0 var(--s6); border-bottom: 1px solid var(--line-2); }
+.eyebrow { margin: 0 0 var(--s4); font: 500 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent-ink); }
+.policy-head h1 { margin: 0; max-width: 16ch; font-size: clamp(38px, 5.4vw, 72px); line-height: 1; }
+.policy-head .lead { margin: var(--s5) 0 0; max-width: 56ch; font-size: 19px; color: var(--fg-2); }
+.stamp { margin: var(--s5) 0 0; font: 500 12px var(--mono); color: var(--fg-2); }
+.policy-body { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: var(--s7); }
+.toc { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; padding: var(--s6) 0 var(--s5); }
+.toc ol { list-style: none; counter-reset: t; margin: 0; padding: 0; }
+.toc li { counter-increment: t; }
+.toc a { display: flex; gap: var(--s3); padding: 5px 0; font-size: 14px; line-height: 1.35; color: var(--fg-2); text-decoration: none; }
+.toc a::before { content: counter(t, decimal-leading-zero); flex: none; width: 20px; font: 500 12px/1.6 var(--mono); }
+.toc a:hover, .toc a.on { color: var(--fg); }
+.toc a.on::before { color: var(--accent-ink); }
+.doc { max-width: 720px; }
+.doc section { padding: var(--s6) 0 var(--s2); border-bottom: 1px solid var(--line); scroll-margin-top: var(--s4); }
+.doc section:last-child { border-bottom: 0; }
+.doc h2.d { display: flex; align-items: baseline; gap: var(--s4); margin-bottom: var(--s5); font-size: clamp(22px, 2.4vw, 28px); line-height: 1.1; }
+.doc h2.d span { flex: none; font: 500 13px var(--mono); letter-spacing: 0; color: var(--accent-ink); }
+.doc h3 { margin: var(--s5) 0 var(--s2); font: 600 15px var(--body); color: var(--fg); }
+.doc p, .doc li, .doc dd { color: var(--fg-2); font-size: 16px; line-height: 1.65; }
+.doc p { margin: 0 0 var(--s4); max-width: 66ch; }
+.doc b { color: var(--fg); font-weight: 600; }
+.doc ul { margin: 0 0 var(--s4); padding: 0; list-style: none; }
+.doc ul li { position: relative; padding: var(--s2) 0 var(--s2) var(--s5); border-top: 1px solid var(--line); }
+.doc ul li:first-child { border-top: 0; }
+.doc ul li::before { content: ""; position: absolute; left: 2px; top: 19px; width: 7px; height: 7px; background: var(--line-2); }
+.doc a { text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.doc a:hover { color: var(--fg); }
+.ledger { width: 100%; margin: 0 0 var(--s5); border-collapse: collapse; font-size: 14.5px; }
+.ledger th { text-align: left; padding: 0 var(--s4) var(--s3) 0; font: 500 11.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--fg-2); }
+.ledger td { padding: 12px var(--s4) 12px 0; border-top: 1px solid var(--line-2); vertical-align: top; color: var(--fg-2); line-height: 1.5; }
+.ledger td:first-child { color: var(--fg); font-weight: 500; width: 32%; }
+.ledger td b { color: var(--fg); }
+.perms { margin: 0 0 var(--s4); }
+.perms dt { padding-top: var(--s3); border-top: 1px solid var(--line); font: 600 15px var(--body); color: var(--fg); }
+.perms dd { margin: var(--s1) 0 var(--s3); }
+@media (max-width: 900px) {
+  .policy-body { grid-template-columns: 1fr; gap: 0; }
+  .toc { position: static; max-height: none; padding: var(--s5) 0; border-bottom: 1px solid var(--line-2); }
+  .toc ol { columns: 2; column-gap: var(--s5); }
+  .ledger, .ledger tbody, .ledger tr, .ledger td { display: block; width: 100%; }
+  .ledger thead { display: none; }
+  .ledger tr { padding: var(--s3) 0; border-top: 1px solid var(--line-2); }
+  .ledger td { padding: 2px 0; border: 0; }
+  .ledger td:first-child { width: auto; }
+}
+@media (max-width: 560px) { .toc ol { columns: 1; } }
+@media (max-width: 900px) { .ledger.see td:last-child::before { content: "Do we see it? "; color: var(--fg-2); font-weight: 400; } }
+.privacy .more { margin: var(--s5) 0 0; font-size: 15px; } .privacy .more a { color: var(--fg); text-underline-offset: 3px; }

@@ -12,6 +12,7 @@ assert.equal(r.status, 200); assert.match(r.headers.get("content-security-policy
 assert.match(await r.text(), /right in Chrome/);
 assert.equal((await get("/donate")).status, 200);
 assert.equal((await get("/donate/thanks")).status, 200);
+assert.equal((await get("/privacy")).status, 200);
 assert.equal((await get("/site.css")).headers.get("content-type"), "text/css; charset=utf-8");
 assert.equal((await get("/%2e%2e/server.js")).status, 404);
 assert.equal((await get("/../package.json")).status, 404);

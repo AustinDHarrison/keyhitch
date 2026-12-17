@@ -25,7 +25,7 @@ chrome.runtime.onStartup.addListener(() => session.ensure());
 chrome.runtime.onInstalled.addListener(({ reason }) => {
   session.ensure();
   applyChromePasswordSetting();
-  if (reason === "install") chrome.tabs.create({ url: chrome.runtime.getURL("src/welcome/welcome.html") });
+  if (reason === "install") chrome.tabs.create({ url: chrome.runtime.getURL("src/setup/setup.html") });
 });
 
 // Turn Chrome's own "Save password?" prompt off while Passbridge handles saving. Chrome gives

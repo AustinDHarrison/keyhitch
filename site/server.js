@@ -6,7 +6,7 @@ import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import Stripe from "stripe";
 import nodemailer from "nodemailer";
-import { confirmationEmail, notificationEmail } from "./email.js";
+import { confirmationEmail, notificationEmail, donationThanksEmail } from "./email.js";
 
 const ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "public");
 const PORT = Number(process.env.PORT || 3000);
@@ -29,6 +29,11 @@ const mailer = process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMT
       secure: Number(process.env.SMTP_PORT) === 465, auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } })
   : null;
 const CONTACT_ON = !!(mailer && CONTACT_TO && TURNSTILE_SITE && TURNSTILE_SECRET);
+// Donation thank-you: Stripe calls /api/stripe/webhook after a paid checkout; we send one email from Austin.
+// Off unless DONATION_THANKS=1, so the design can be approved first.
+const WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || "";
+const THANKS_ON = process.env.DONATION_THANKS === "1" && !!(stripe && WEBHOOK_SECRET && mailer && CONTACT_FROM);
+const thanked = new Set(); // Stripe retries webhooks; remember recent session ids so nobody is thanked twice
 const TOPICS = { privacy: "Privacy or data request", help: "Help with setup", bug: "Bug report", donation: "Donation or refund", other: "Something else" };
 const EMAIL_RE = /^[^\s@<>"]{1,64}@[^\s@<>"]{1,190}\.[^\s@<>"]{2,}$/;
 const MESSAGE_MAX = 2000;
@@ -130,6 +135,32 @@ export async function handle(req, res) {
       console.error("checkout.sessions.create failed:", e?.message);
       return json(res, 502, { error: "Couldn't start the payment. Try again." });
     }
+  }
+
+  if (p === "/api/stripe/webhook" && req.method === "POST") {
+    if (!stripe || !WEBHOOK_SECRET) return json(res, 503, { error: "Webhook not configured." });
+    let raw = Buffer.alloc(0);
+    try {
+      const chunks = []; let size = 0;
+      for await (const c of req) { size += c.length; if (size > 512 * 1024) throw new Error("too large"); chunks.push(c); }
+      raw = Buffer.concat(chunks);
+    } catch { return json(res, 413, { error: "Too large." }); }
+    let event;
+    try { event = stripe.webhooks.constructEvent(raw, req.headers["stripe-signature"] || "", WEBHOOK_SECRET); }
+    catch { return json(res, 400, { error: "Bad signature." }); }
+    if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
+      const s = event.data.object;
+      const email = s.customer_details?.email;
+      if (THANKS_ON && s.payment_status === "paid" && email && !thanked.has(s.id)) {
+        thanked.add(s.id); if (thanked.size > 2000) thanked.delete(thanked.values().next().value);
+        const name = String(s.customer_details?.name || "").replace(/[\r\n]+/g, " ").slice(0, 100);
+        try {
+          await mailer.sendMail({ from: { name: "Austin at Passbridge", address: CONTACT_FROM }, to: name ? { name, address: email } : email,
+            ...donationThanksEmail(SITE_URL, { name, amount: s.amount_total, currency: s.currency || CURRENCY }) });
+        } catch (e) { thanked.delete(s.id); console.error("donation thanks failed:", e?.code || e?.message); return json(res, 500, { error: "Mail failed." }); }
+      }
+    }
+    return json(res, 200, { received: true });
   }
 
   if (p === "/api/contact" && req.method === "POST") {

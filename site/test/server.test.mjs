@@ -23,6 +23,7 @@ assert.equal((await get("/index.html")).status, 404);
 r = await get("/api/config"); assert.deepEqual((await r.json()).enabled, false);
 r = await get("/api/donate", { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"amount":500}' });
 assert.equal(r.status, 503);
+r = await get("/api/stripe/webhook", { method: "POST", body: "{}" }); assert.equal(r.status, 503);
 assert.equal((await get("/api/donate/status?session_id=nope")).status, 400);
 assert.equal((await get("/", { method: "DELETE" })).status, 405);
 srv.close(); console.log("site: all checks passed");

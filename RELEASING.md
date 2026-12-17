@@ -99,7 +99,7 @@ Not affiliated with Apple.
 - **Single purpose:** fill, save and manage the user's iCloud Keychain logins in Chrome.
 - **nativeMessaging:** talks to Apple's password helper installed on the computer, which holds the passwords.
 - **Host permission (all https sites):** shows login suggestions and fills credentials on the sites the user signs in to; also reaches api.pwnedpasswords.com for the k-anonymity breach check.
-- **scripting / content scripts:** finds login, verification-code and sign-up fields and fills them.
+- **Content scripts:** find login, verification-code and sign-up fields and fill them. (No "scripting" permission: the store rejected it as unused.)
 - **tabs, webNavigation:** checks which site and frame a fill goes to, so credentials only go to the matching site.
 - **storage:** settings, the user's email addresses and password-health results (no passwords).
 - **clipboardWrite, clipboardRead, offscreen:** copy a password or code, then clear it from the clipboard after a set time if it hasn't changed.

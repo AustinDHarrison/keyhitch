@@ -13,9 +13,13 @@
     go.toggleAttribute("disabled", !p);
   }
   amounts.forEach((b) => b.addEventListener("click", () => { other.value = ""; choose(Number(b.dataset.amount)); }));
+  const hint = $("otherHint");
   other.addEventListener("input", () => {
     const v = Math.round(parseFloat(other.value) * 100);
-    choose(Number.isFinite(v) && v >= 100 && v <= 50000 ? v : 0, true);
+    const ok = Number.isFinite(v) && v >= 100 && v <= 50000;
+    choose(ok ? v : 0, true);
+    hint.classList.toggle("bad", !!other.value && !ok);
+    hint.textContent = !other.value || ok ? "Any amount from £1 to £500." : v < 100 ? "The smallest donation is £1." : "The largest donation is £500.";
     if (!other.value) choose(500);
   });
 

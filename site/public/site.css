@@ -269,3 +269,41 @@ h2.d { margin: 0; font-size: clamp(30px, 3.6vw, 44px); line-height: 1.02; }
 @media (max-width: 560px) { .toc ol { columns: 1; } }
 @media (max-width: 900px) { .ledger.see td:last-child::before { content: "Do we see it? "; color: var(--fg-2); font-weight: 400; } }
 .privacy .more { margin: var(--s5) 0 0; font-size: 15px; } .privacy .more a { color: var(--fg); text-underline-offset: 3px; }
+
+/* hero order cue */
+.btn .step { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 2px; border-radius: var(--r-sm);
+  font: 600 11px var(--mono); box-shadow: inset 0 0 0 1px currentColor; opacity: .7; }
+.order { margin: var(--s4) 0 0; max-width: 46ch; font-size: 14.5px; color: var(--fg-2); }
+.try figcaption b { color: var(--fg); font-weight: 600; }
+
+/* everyday flow before the shortcuts */
+.flow { list-style: none; counter-reset: f; margin: var(--s6) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s5); }
+.flow li { counter-increment: f; padding-top: var(--s4); border-top: 2px solid var(--fg); color: var(--fg-2); font-size: 15.5px; }
+.flow li::before { content: "0" counter(f); display: block; margin-bottom: var(--s2); font: 500 12px var(--mono); color: var(--fg-2); }
+.flow li:first-child { border-top-color: var(--accent-ink); }
+.flow b { display: block; color: var(--fg); font-weight: 600; font-size: 17px; }
+.caps-lbl { margin: var(--s7) 0 0; font: 500 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--fg-2); }
+.caps-lbl + .caps { margin-top: var(--s4); }
+
+/* code section, plain words */
+.code .more a, .privacy .more a { color: inherit; text-underline-offset: 3px; }
+.code .more { margin-top: var(--s4); font-size: 15px; }
+.when { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s5); align-self: start; }
+.when .lbl { display: block; padding-bottom: var(--s3); font: 500 11.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--inv-fg-2); }
+.when ul { list-style: none; margin: 0; padding: 0; }
+.when li { padding: 14px 0; border-top: 1px solid var(--inv-line); font-size: 16px; }
+
+/* donate: hint and validation */
+.amounts .hint { margin: var(--s2) 0 0; font-size: 13px; color: var(--fg-2); }
+.amounts .hint.bad { color: var(--love); }
+
+@media (max-width: 900px) {
+  .flow { grid-template-columns: 1fr; }
+  .when { grid-template-columns: 1fr; }
+  .donate-page { padding-top: var(--s5); gap: var(--s5); }
+  .donate-page > div:first-child { display: contents; }
+  .donate-page h1 { font-size: 40px; }
+  .donate-page .lead { margin-top: 0; font-size: 16px; }
+  .donate-page .amounts { order: 1; }
+  .donate-page .where { order: 2; margin-top: 0; }
+}

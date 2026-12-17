@@ -37,15 +37,16 @@
       </div>
       <div class="amounts" id="amounts">
         <div id="pick">
-          <span class="lbl">Amount</span>
+          <span class="lbl">One-off amount</span>
           <div class="amount-row" role="radiogroup" aria-label="Amount">
             <button type="button" class="amount" role="radio" data-amount="300">£3</button>
             <button type="button" class="amount on" role="radio" aria-checked="true" data-amount="500">£5</button>
             <button type="button" class="amount" role="radio" data-amount="1000">£10</button>
           </div>
-          <label class="other"><span>Other</span><span class="cur">£</span><input id="other" type="number" inputmode="decimal" min="1" max="500" step="1" placeholder="20" /></label>
+          <label class="other"><span>Other</span><span class="cur">£</span><input id="other" type="number" inputmode="decimal" min="1" max="500" step="1" placeholder="20" aria-describedby="otherHint" /></label>
+          <p class="hint" id="otherHint">Any amount from £1 to £500.</p>
           <button type="button" class="btn love" id="go"><svg class="heart" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.4C.9 8.2 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.2 1.8-2 3.3-3.2 5.4-3.2 3.6 0 5.7 3.7 4.2 7.1C19.5 16.4 12 21 12 21z"/></svg><span id="goLabel">Donate £5</span></button>
-          <p class="note">Payment is handled by Stripe, on this page. Passbridge never sees your card.</p>
+          <p class="note">Charged once, nothing repeats. Stripe handles the payment on this page, and Passbridge never sees your card.</p>
           <p class="soon" id="soon" hidden>Donations aren't switched on yet. Check back soon.</p>
           <p class="err" id="err" hidden></p>
         </div>

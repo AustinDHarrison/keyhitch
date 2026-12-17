@@ -31,13 +31,14 @@
         <h1 class="d">Your Mac's passwords, right in Chrome.</h1>
         <p class="lead">Passbridge fills the logins and codes already in Apple Passwords. Nothing is copied. They stay where they are.</p>
         <div class="acts">
-          <a class="btn primary" href="https://chromewebstore.google.com/detail/cpadhoekiamjneflelmcdoieicpdelcf">Add to Chrome</a>
-          <a class="btn" href="https://github.com/AustinDHarrison/passbridge-chrome/releases/latest/download/Passbridge-Helper.zip">Download the Mac helper</a>
+          <a class="btn primary" href="https://chromewebstore.google.com/detail/cpadhoekiamjneflelmcdoieicpdelcf"><span class="step">1</span>Add to Chrome</a>
+          <a class="btn" href="https://github.com/AustinDHarrison/passbridge-chrome/releases/latest/download/Passbridge-Helper.zip"><span class="step">2</span>Get the Mac helper</a>
         </div>
+        <p class="order">Start with the extension. Its setup page asks for the Mac helper next, which you open once so Chrome can reach Apple Passwords.</p>
         <p class="fine">Free. For macOS 14 or later, or Windows with iCloud for Windows. Not made by Apple.</p>
       </div>
 
-      <figure class="try" aria-label="Try it: a sample sign-in page">
+      <figure class="try" aria-label="Demo: choose a sample login to see how Passbridge fills it">
         <div class="try-bar"><span></span><span></span><span></span><i>myaccount.example.com</i></div>
         <form class="try-page" id="try" autocomplete="off">
           <b class="try-h">Sign in</b>
@@ -55,7 +56,7 @@
           <input id="tryPass" type="password" readonly />
           <button class="try-go" type="button" id="tryGo" disabled>Sign in</button>
         </form>
-        <figcaption id="tryNote">Try it. Click the email field.</figcaption>
+        <figcaption id="tryNote"><b>Try it.</b> Click the email field, then choose a sample login to see Passbridge fill both fields.</figcaption>
       </figure>
     </section>
 
@@ -63,9 +64,15 @@
     <section class="band" id="how">
       <div class="wrap">
         <div class="head">
-          <h2 class="d">Four keys.</h2>
-          <p>Press ⌘⇧L on any page and the popup opens with search ready. The login for the site you're on is already at the top.</p>
+          <h2 class="d">Open, check, fill.</h2>
+          <p>On a sign-in page, the login list opens under the field, or click the Passbridge icon. The account for the site you're on is at the top.</p>
         </div>
+        <ol class="flow">
+          <li><b>Open a login.</b> Click the field, or the Passbridge icon in Chrome's toolbar.</li>
+          <li><b>Check the account.</b> The one you used last on this site comes first. Pick another if you need to.</li>
+          <li><b>Fill the password or code.</b> Both fields fill at once. If the site asks for a code, fill that too.</li>
+        </ol>
+        <p class="caps-lbl">Prefer the keyboard? Four keys do it all.</p>
         <ol class="caps">
           <li><kbd>⌘⇧L</kbd><b>Open</b><span>Search is ready to type.</span></li>
           <li><kbd>↵</kbd><b>Fill login</b><span>Username and password together.</span></li>
@@ -98,30 +105,26 @@
       </ol>
     </section>
 
-    <!-- The code, honestly: inverted block -->
+    <!-- The code, in plain words: inverted block -->
     <section class="inv" id="code">
       <div class="wrap code">
         <div>
-          <h2 class="d">How often you'll see the code.</h2>
-          <p>Apple's helper asks for a 6-digit code each time it connects. Passbridge keeps one connection open while Chrome runs, so it asks far less. It still asks after a restart.</p>
+          <h2 class="d">One code each time you open Chrome.</h2>
+          <p>Your Mac asks for a 6-digit code before anything can use Apple Passwords. Passbridge keeps that connection open while Chrome is running, so you enter the code once and you're set.</p>
+          <p class="more"><a href="https://github.com/AustinDHarrison/passbridge-chrome#how-often-youll-see-the-code-honestly">How this works</a></p>
         </div>
-        <table>
-          <thead><tr><th>When</th><th>Apple's extension</th><th>Passbridge</th></tr></thead>
-          <tbody>
-            <tr><td>New tab or window</td><td class="dim">Sometimes asks</td><td><b>No code</b></td></tr>
-            <tr><td>Chrome sits idle for a while</td><td class="dim">Asks again</td><td><b>No code</b></td></tr>
-            <tr><td>Chrome quits or restarts</td><td class="dim">Asks</td><td>Asks</td></tr>
-            <tr><td>Mac restarts or logs out</td><td class="dim">Asks</td><td>Asks</td></tr>
-          </tbody>
-        </table>
+        <div class="when">
+          <div><span class="lbl">No new code</span><ul><li>New tabs and windows</li><li>Chrome sitting idle</li></ul></div>
+          <div><span class="lbl">Enter it again</span><ul><li>After Chrome restarts</li><li>After your Mac restarts or you log out</li></ul></div>
+        </div>
       </div>
     </section>
 
     <!-- Privacy: one large sentence, three small facts -->
     <section class="wrap privacy" id="privacy">
-      <p class="big d">Your passwords stay in Apple Passwords. <span>No account, no tracking, nothing sent to us.</span></p>
+      <p class="big d">Your passwords stay in Apple Passwords and never reach us. <span>No account, no tracking. The only outside request is an optional breach check.</span></p>
       <div class="three">
-        <p>The optional leak check sends only the first 5 characters of a hashed password to Have I Been Pwned.</p>
+        <p>The breach check sends 5 characters of a scrambled password, never the password itself. Turn it off in Settings.</p>
         <p>The connection key lives in memory and is gone when Chrome quits.</p>
         <p>The pairing code is never saved. The Mac helper only reads Apple's pairing window, and only when you turn that on.</p>
       </div>

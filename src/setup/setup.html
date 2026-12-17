@@ -37,15 +37,33 @@
           <label class="accept"><input type="checkbox" id="accept" /> <span>I accept the <a href="../legal/legal.html" target="_blank">privacy notice and disclaimer</a></span></label>
           <div class="acts"><button class="btn primary lg" id="acceptGo" type="button" disabled>Continue</button>
             <a class="alt" href="../options/options.html" id="setBefore">I've set it up before</a></div>
+          <ul class="facts">
+            <li>Passbridge isn't made by Apple, and could stop working if Apple changes things.</li>
+            <li>There's no account and no tracking. Nothing is sent to us.</li>
+            <li>It comes with no warranty.</li>
+            <li class="req" data-os="mac">You need macOS 14 or later, with iCloud Keychain turned on.</li>
+            <li class="req" data-os="win">You need iCloud for Windows, with Passwords turned on.</li>
+            <li class="tm">Apple, iCloud and Apple Passwords are trademarks of Apple Inc.</li>
+          </ul>
         </div>
-        <ul class="facts">
-          <li>Passbridge isn't made by Apple, and could stop working if Apple changes things.</li>
-          <li>There's no account and no tracking. Nothing is sent to us.</li>
-          <li>It comes with no warranty.</li>
-          <li class="req" data-os="mac">You need macOS 14 or later, with iCloud Keychain turned on.</li>
-          <li class="req" data-os="win">You need iCloud for Windows, with Passwords turned on.</li>
-          <li class="tm">Apple, iCloud and Apple Passwords are trademarks of Apple Inc.</li>
-        </ul>
+        <div class="side terms-side">
+        <figure class="demo" aria-hidden="true">
+          <div class="demo-bar"><span></span><span></span><span></span><i>github.com/login</i></div>
+          <div class="demo-page">
+            <b class="demo-h">Sign in</b>
+            <span class="demo-l">Username or email</span>
+            <span class="demo-f"><span class="demo-caret"></span></span>
+            <div class="demo-list">
+              <span class="demo-sel"></span>
+              <div class="demo-row"><b>you@icloud.com</b><small>github.com · last used</small></div>
+              <div class="demo-row"><b>work@company.com</b><small>github.com</small></div>
+              <div class="demo-row"><b>ci-bot</b><small>gist.github.com</small></div>
+              <div class="demo-foot"><svg viewBox="0 0 24 24" width="12" height="12"><path fill="currentColor" d="M2 5h20v15h-5.5v-3.5a4.5 4.5 0 0 0-9 0V20H2z"/></svg>Passbridge<span class="k">↑↓ ↵</span></div>
+            </div>
+          </div>
+          <figcaption>Click a login field. Your logins from Apple Passwords appear under it.</figcaption>
+        </figure>
+        </div>
       </section>
 
       <!-- 2 · connect -->

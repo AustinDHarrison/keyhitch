@@ -27,7 +27,14 @@ The contact form stays off (the email links still work) until the Turnstile and 
 | `/contact` | Email addresses by topic, plus a form (Turnstile spam check, emailed via SMTP, nothing stored) |
 | `/api/contact` | `POST {topic, name, email, message, token}`; 5 per IP per hour |
 | `/privacy` | Privacy policy |
+| `/download/chrome` | Web Store button, plus steps to install the extension by hand (`/download` redirects here) |
+| `/download/chrome/zip` | Redirects to the extension .zip in the latest GitHub release (looked up and cached for 10 minutes) |
+| `/download/mac` | Starts the Passbridge Helper download and shows what to do next (`?start=0` skips the auto-download) |
+| `/sitemap.xml`, `/robots.txt` | For search engines. Add new public pages to the sitemap |
 | `/api/donate/status` | Returns only the session's status, never the email or amount |
+
+Every page has a canonical link, Open Graph and Twitter tags, and the share picture `public/img/og.png` (1200×630).
+The home and download pages also carry schema.org `SoftwareApplication` data. Unknown paths get `public/404.html` with a 404 status.
 
 The extension's Donate buttons link to `https://usepassbridge.com/donate`.
 

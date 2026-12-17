@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /donate/thanks
+Disallow: /download/chrome/zip
+
+Sitemap: https://usepassbridge.com/sitemap.xml

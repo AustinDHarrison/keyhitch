@@ -41,8 +41,29 @@ const MESSAGE_MAX = 2000;
 const plain = ({ subject, text, html }) => (process.env.EMAIL_HTML === "1" ? { subject, text, html } : { subject, text });
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
-  ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8", ".ico": "image/x-icon" };
-const ROUTES = { "/": "index.html", "/donate": "donate.html", "/donate/": "donate.html", "/donate/thanks": "thanks.html", "/privacy": "privacy.html", "/privacy/": "privacy.html", "/contact": "contact.html", "/contact/": "contact.html" };
+  ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8", ".ico": "image/x-icon",
+  ".xml": "application/xml; charset=utf-8", ".webmanifest": "application/manifest+json", ".jpg": "image/jpeg" };
+const ROUTES = { "/": "index.html", "/donate": "donate.html", "/donate/": "donate.html", "/donate/thanks": "thanks.html", "/privacy": "privacy.html", "/privacy/": "privacy.html", "/contact": "contact.html", "/contact/": "contact.html",
+  "/download/chrome": "download-chrome.html", "/download/chrome/": "download-chrome.html", "/download/mac": "download-mac.html", "/download/mac/": "download-mac.html" };
+const REDIRECTS = { "/download": "/download/chrome", "/download/": "/download/chrome" };
+
+// The extension zip has the version in its name, so /download/chrome/zip asks GitHub for the latest release
+// (cached for 10 minutes) and redirects to it. If GitHub can't be reached, it sends people to the release page.
+const REPO = "AustinDHarrison/passbridge-chrome";
+const RELEASES = `https://github.com/${REPO}/releases/latest`;
+let latestZip = { url: "", at: 0 };
+async function extensionZipUrl() {
+  if (latestZip.url && Date.now() - latestZip.at < 10 * 60 * 1000) return latestZip.url;
+  try {
+    const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`,
+      { headers: { Accept: "application/vnd.github+json", "User-Agent": "usepassbridge.com" }, signal: AbortSignal.timeout(4000) });
+    if (!r.ok) throw new Error(`GitHub ${r.status}`);
+    const asset = ((await r.json()).assets || []).find((a) => /^passbridge-[\d.]+\.zip$/.test(a.name));
+    if (!asset || !/^https:\/\/github\.com\//.test(asset.browser_download_url)) throw new Error("no zip in the latest release");
+    latestZip = { url: asset.browser_download_url, at: Date.now() };
+    return latestZip.url;
+  } catch (e) { console.error("latest release lookup failed:", e?.message); return latestZip.url || RELEASES; }
+}
 
 // Stripe's embedded checkout needs js.stripe.com scripts and frames; Cloudflare Web Analytics needs its beacon. Everything else is same-origin.
 const CSP = [
@@ -90,19 +111,27 @@ async function readJson(req, limit = 2048) {
   return JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
 }
 
+// A friendly page for anything that doesn't exist, with a real 404 status so search engines drop it.
+async function notFound(res, method) {
+  try {
+    const body = await readFile(join(ROOT, "404.html"));
+    return send(res, 404, method === "HEAD" ? null : body, { "Content-Type": TYPES[".html"], "Cache-Control": "no-cache" });
+  } catch { return send(res, 404, "Not found", { "Content-Type": "text/plain" }); }
+}
+
 async function serveFile(res, rel, method) {
   const path = normalize(join(ROOT, rel));
-  if (!path.startsWith(ROOT + sep)) return send(res, 404, "Not found");
+  if (!path.startsWith(ROOT + sep) || rel === "404.html") return notFound(res, method);
   try {
     const info = await stat(path);
-    if (!info.isFile()) return send(res, 404, "Not found");
+    if (!info.isFile()) return notFound(res, method);
     const ext = extname(path);
     const cache = ext === ".html" ? "no-cache" : /\/(fonts|img)\//.test(path) ? "public, max-age=2592000" : "public, max-age=3600";
     const headers = { "Content-Type": TYPES[ext] || "application/octet-stream", "Cache-Control": cache, "Content-Length": info.size };
     if (ext === ".woff2") headers["Access-Control-Allow-Origin"] = "*"; // lets email clients load the brand fonts
     if (method === "HEAD") return send(res, 200, null, headers);
     return send(res, 200, await readFile(path), headers);
-  } catch { return send(res, 404, "Not found", { "Content-Type": "text/plain" }); }
+  } catch { return notFound(res, method); }
 }
 
 export async function handle(req, res) {
@@ -210,9 +239,13 @@ export async function handle(req, res) {
   }
 
   if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, "Method not allowed", { Allow: "GET, HEAD" });
+  if (REDIRECTS[p]) return send(res, 301, null, { Location: REDIRECTS[p] });
+  if (p === "/download/chrome/zip") return send(res, 302, null, { Location: await extensionZipUrl(), "Cache-Control": "no-store" });
   if (ROUTES[p]) return serveFile(res, ROUTES[p], req.method);
-  if (p.endsWith(".html")) return send(res, 404, "Not found");
-  return serveFile(res, decodeURIComponent(p).replace(/^\/+/, ""), req.method);
+  if (p.endsWith(".html")) return notFound(res, req.method);
+  let rel;
+  try { rel = decodeURIComponent(p).replace(/^\/+/, ""); } catch { return notFound(res, req.method); }
+  return serveFile(res, rel, req.method);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

@@ -14,6 +14,21 @@ assert.equal((await get("/donate")).status, 200);
 assert.equal((await get("/donate/thanks")).status, 200);
 assert.equal((await get("/privacy")).status, 200);
 assert.equal((await get("/contact")).status, 200);
+for (const p of ["/download/chrome", "/download/mac"]) {
+  r = await get(p); assert.equal(r.status, 200); const t = await r.text();
+  assert.match(t, /rel="canonical"/); assert.match(t, /og:image/); assert.match(t, /application\/ld\+json/);
+}
+r = await get("/download", { redirect: "manual" }); assert.equal(r.status, 301); assert.equal(r.headers.get("location"), "/download/chrome");
+assert.match(await (await get("/sitemap.xml")).text(), /usepassbridge\.com\/download\/mac/);
+assert.equal((await get("/sitemap.xml")).headers.get("content-type"), "application/xml; charset=utf-8");
+assert.match(await (await get("/robots.txt")).text(), /Sitemap: https:\/\/usepassbridge\.com\/sitemap\.xml/);
+assert.equal((await get("/favicon.ico")).status, 200);
+assert.equal((await get("/site.webmanifest")).status, 200);
+assert.equal((await get("/img/og.png")).headers.get("content-type"), "image/png");
+assert.match(await (await get("/donate/thanks")).text(), /noindex/);
+r = await get("/no-such-page"); assert.equal(r.status, 404); assert.match(await r.text(), /This page isn/);
+assert.equal((await get("/404.html")).status, 404);
+assert.equal((await get("/%E0%A4%A")).status, 404);
 r = await get("/api/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"topic":"help"}' });
 assert.equal(r.status, 503);
 assert.equal((await get("/site.css")).headers.get("content-type"), "text/css; charset=utf-8");

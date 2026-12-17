@@ -3,9 +3,14 @@ import { PINS_KEY, USED_KEY, rankLogins } from "../lib/rank.js";
 import { icon } from "../ui/icons.js";
 import { pinView } from "../ui/pin.js";
 import { strongPassword } from "../ui/generator.js";
-import { guardClicks } from "../ui/visibility.js";
+import { guardClicks, visibleNow } from "../ui/visibility.js";
 
-guardClicks();
+// Some pages wrap their sign-in form in effects (fades, transforms) that make Chrome report this
+// frame as not safely visible, so clicks are ignored. Say so, and point to the keyboard instead.
+guardClicks(() => {
+  const keys = document.querySelector(".head .keys");
+  if (keys) { keys.textContent = "Use ↓ then ↵"; keys.classList.add("warn"); }
+});
 
 const params = new URLSearchParams(location.search);
 const token = params.get("t");
@@ -13,9 +18,23 @@ const kind = ["otp", "new", "email"].includes(params.get("k")) ? params.get("k")
 const emailField = params.get("e") === "1";
 const root = document.getElementById("root");
 const hasPasskey = params.get("pk") === "1";
-let rows = [], sel = -1;
+let rows = [], sel = -1, moved = false;
 
-const resize = () => rpc("inlineUi", { token, action: "resize", height: document.body.scrollHeight }).catch(() => {});
+// A row: clicking it, Enter on it, or Enter relayed from the page field all run the same action.
+const row = (act, ...kids) => {
+  const r = h("div", { class: "row", tabindex: "0", onclick: act, onkeydown: (e) => e.key === "Enter" && act(),
+    onmouseenter: () => { sel = rows.indexOf(r); highlight(false); } }, ...kids);
+  r._act = act;
+  return r;
+};
+
+const MAX_H = 380; // the page side caps the frame at this height too
+const resize = () => {
+  const list = document.querySelector(".list");
+  list?.classList.toggle("more", list.scrollHeight - list.scrollTop - list.clientHeight > 2);
+  rpc("inlineUi", { token, action: "resize", height: Math.min(document.body.scrollHeight, MAX_H) }).catch(() => {});
+};
+addEventListener("scroll", resize, true);
 new ResizeObserver(resize).observe(document.body);
 const close = () => rpc("inlineUi", { token, action: "close" }).catch(() => {});
 addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
@@ -30,17 +49,20 @@ const head = (hostname) => {
     h("span", { class: "keys" }, hostname ? "↑↓ ↵" : ""));
 };
 
-function highlight() {
+function highlight(scroll = true) {
   rows.forEach((r, i) => r.classList.toggle("sel", i === sel));
-  rows[sel]?.scrollIntoView({ block: "nearest" });
+  if (scroll) rows[sel]?.scrollIntoView({ block: "nearest" });
 }
 
 // Keys typed in the page's field, relayed by the background (validated against our token).
 chrome.runtime.onMessage.addListener((m) => {
   if (m.type !== "inline:key" || m.token !== token || !rows.length) return;
-  if (m.key === "ArrowDown") sel = (sel + 1) % rows.length;
-  else if (m.key === "ArrowUp") sel = (sel - 1 + rows.length) % rows.length;
-  else if (m.key === "Enter" && sel >= 0) return rows[sel].click();
+  if (m.key === "ArrowDown") { sel = (sel + 1) % rows.length; moved = true; }
+  else if (m.key === "ArrowUp") { sel = (sel - 1 + rows.length) % rows.length; moved = true; }
+  // The relayed keys are real keypresses in the page field (checked there). If the frame isn't
+  // reported visible, Enter still works once you've moved through the list with the arrows,
+  // so a hidden frame can't be filled from a stray Enter.
+  else if (m.key === "Enter" && sel >= 0) { if (visibleNow() || moved) rows[sel]._act?.(); return; }
   highlight();
 });
 
@@ -48,7 +70,7 @@ chrome.runtime.onMessage.addListener((m) => {
 function renderGenerator(hostname) {
   let pw = strongPassword();
   const code = h("span", { class: "code", style: "font-size:13px;letter-spacing:.02em" }, pw);
-  const use = h("div", { class: "row", tabindex: "0", onclick: () => pickNew(pw), onkeydown: (e) => e.key === "Enter" && pickNew(pw) },
+  const use = row(() => pickNew(pw),
     h("div", { class: "txt" }, h("div", { class: "u" }, "Use strong password"), h("div", { class: "s" }, code)),
     h("button", { class: "icon-btn", title: "Another one", onclick: (e) => { e.stopPropagation(); pw = strongPassword(); code.textContent = pw; } }, icon("refresh", 15)));
   rows = [use];
@@ -66,8 +88,7 @@ async function pickNew(pw) {
 async function emailRows(hostname) {
   let emails = [];
   try { emails = (await rpc("inlineEmails", { token })).emails; } catch { /* none */ }
-  return emails.map((email) => h("div", { class: "row", tabindex: "0",
-      onclick: () => pickEmail(email), onkeydown: (e) => e.key === "Enter" && pickEmail(email) },
+  return emails.map((email) => row(() => pickEmail(email),
     h("div", { class: "txt" }, h("div", { class: "u" }, email), h("div", { class: "s" }, `Use on ${hostname}`))));
 }
 
@@ -134,19 +155,18 @@ async function render() {
     const ranked = rankLogins(items, { hostname: ctx.hostname, pinned: r[PINS_KEY]?.[host], lastUsed: r[USED_KEY]?.[host]?.username });
     if (ranked.top) { items = [ranked.top, ...ranked.rest]; items.topReason = ranked.reason; }
   }
+  if (kind === "login") items = tidy(items, ctx.hostname);
   const passkeyRow = kind === "login" && hasPasskey
-    ? h("div", { class: "row", tabindex: "0", onclick: () => rpc("inlinePasskey", { token }).catch(() => {}),
-        onkeydown: (e) => e.key === "Enter" && rpc("inlinePasskey", { token }).catch(() => {}) },
+    ? row(() => rpc("inlinePasskey", { token }).catch(() => {}),
       h("div", { class: "txt" }, h("div", { class: "u" }, "Sign in with a passkey"), h("div", { class: "s" }, "iCloud Keychain · Touch ID")))
     : null;
   const why = { pinned: "default", "last-used": "last used" };
-  rows = items.map((it, i) => h("div", { class: "row", tabindex: "0",
-      onclick: () => pick(it, ctx.hostname), onkeydown: (e) => e.key === "Enter" && pick(it, ctx.hostname) },
+  rows = items.map((it, i) => row(() => pick(it),
     h("div", { class: "txt" },
       h("div", { class: "u" }, it.username || "(no username)"),
       h("div", { class: "s" }, kind === "otp" ? "Fill current code" : it.sites?.[0] ?? ctx.hostname,
         i === 0 && why[items.topReason] ? ` · ${why[items.topReason]}` : "")),
-    i === 0 && kind !== "otp" ? h("kbd", {}, "↵") : null));
+    kind !== "otp" ? h("kbd", {}, "↵") : null));
   if (passkeyRow) rows.unshift(passkeyRow);
   sel = rows.length ? 0 : -1;
   root.replaceChildren(h("div", { class: "list" }, rows), head(ctx.hostname));
@@ -157,6 +177,26 @@ function unlock(alreadyRequested) {
   const v = pinView({ compact: true, onUnlocked: render });
   root.replaceChildren(v.root);
   v.start(alreadyRequested);
+}
+
+// One row per username and site (Apple can return the same login more than once), and logins for
+// exactly this site before ones saved for a related subdomain. The ranked top login stays first.
+function tidy(items, hostname) {
+  const host = (hostname ?? "").toLowerCase().replace(/^www\./, "");
+  const site = (it) => (it.sites?.[0] ?? "").toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "").replace(/^www\./, "");
+  const seen = new Set();
+  const out = items.filter((it) => {
+    const k = `${(it.username ?? "").toLowerCase()}\n${site(it)}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  const top = items.topReason ? out.shift() : null;
+  const exact = (it) => (it.sites ?? []).some((s) => s.toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "").replace(/^www\./, "") === host);
+  out.sort((a, b) => exact(b) - exact(a)); // stable: keeps Apple's order within each group
+  const res = top ? [top, ...out] : out;
+  res.topReason = items.topReason;
+  return res;
 }
 
 async function pick(item) {

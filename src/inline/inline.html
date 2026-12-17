@@ -8,10 +8,20 @@
     /* Tight density: 40px rows, 4px frame padding, one hairline footer. */
     html, body { background: var(--bg); border-radius: var(--r-md); overflow: hidden; }
     body { box-shadow: inset 0 0 0 1px var(--line-2); }
-    .list { padding: var(--s1); }
+    body { display: flex; flex-direction: column; max-height: 380px; }
+    #root { display: flex; flex-direction: column; min-height: 0; }
+    .list { padding: var(--s1); overflow-y: auto; min-height: 0; overscroll-behavior: contain; scrollbar-width: thin; }
+    /* More rows below: fade the last visible one so the cut-off reads as "scroll". */
+    .list.more { -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent); mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
+    /* One highlight only: the hovered row becomes the selected row (set in inline.js). */
+    .row:hover { background: none; }
+    .row.sel { background: var(--raised); }
+    .head { flex: none; }
+    .head .keys.warn { color: var(--fg); }
     .row { min-height: 40px; padding: 3px 8px 3px 10px; }
     .row .u { font-size: 13px; }
     .row kbd { color: var(--fg-2); }
+    .row:not(.sel) kbd { visibility: hidden; }
     .head { display: flex; align-items: center; gap: var(--s2); height: 28px; padding: 0 10px;
       border-top: 1px solid var(--line); font-size: 11px; color: var(--fg-2); }
     .head .mark { display: grid; color: var(--accent-ink); }

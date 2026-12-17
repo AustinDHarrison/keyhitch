@@ -1,4 +1,5 @@
-import { h, rpc, siteIcon } from "../ui/rpc.js";
+import { h, rpc } from "../ui/rpc.js";
+import { PINS_KEY, USED_KEY, rankLogins } from "../lib/rank.js";
 import { icon } from "../ui/icons.js";
 import { pinView } from "../ui/pin.js";
 import { strongPassword } from "../ui/generator.js";
@@ -19,10 +20,15 @@ new ResizeObserver(resize).observe(document.body);
 const close = () => rpc("inlineUi", { token, action: "close" }).catch(() => {});
 addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
 
-const head = (hostname) => h("div", { class: "head" },
-  icon(kind === "otp" ? "shield" : kind === "new" ? "sparkle" : kind === "email" ? "mail" : "key", 14),
-  h("b", {}, kind === "otp" ? "Verification code" : kind === "new" ? "Strong password" : kind === "email" ? "Your email" : "iCloud Passwords"),
-  h("span", {}, hostname ?? ""));
+// Footer strip: the Arch mark, what this menu is, and the keys that drive it.
+const MARK = '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v15h-5.5v-3.5a4.5 4.5 0 0 0-9 0V20H2z" fill="currentColor"/></svg>';
+const head = (hostname) => {
+  const mark = h("span", { class: "mark" });
+  mark.innerHTML = MARK;
+  return h("div", { class: "head" }, mark,
+    h("b", {}, kind === "otp" ? "Verification code" : kind === "new" ? "Strong password" : kind === "email" ? "Your email" : "Passbridge"),
+    h("span", { class: "keys" }, hostname ? "↑↓ ↵" : ""));
+};
 
 function highlight() {
   rows.forEach((r, i) => r.classList.toggle("sel", i === sel));
@@ -43,18 +49,17 @@ function renderGenerator(hostname) {
   let pw = strongPassword();
   const code = h("span", { class: "code", style: "font-size:13px;letter-spacing:.02em" }, pw);
   const use = h("div", { class: "row", tabindex: "0", onclick: () => pickNew(pw), onkeydown: (e) => e.key === "Enter" && pickNew(pw) },
-    h("span", { class: "site-icon" }, icon("sparkle", 16)),
     h("div", { class: "txt" }, h("div", { class: "u" }, "Use strong password"), h("div", { class: "s" }, code)),
     h("button", { class: "icon-btn", title: "Another one", onclick: (e) => { e.stopPropagation(); pw = strongPassword(); code.textContent = pw; } }, icon("refresh", 15)));
   rows = [use];
   sel = -1;
-  root.replaceChildren(head(hostname), h("div", { class: "list" }, rows),
-    h("div", { class: "s", style: "padding:0 14px 10px;font-size:11px;color:var(--fg-3)" }, "Passbridge offers to save it to iCloud Keychain when you submit."));
+  root.replaceChildren(h("div", { class: "list" }, rows),
+    h("div", { class: "note" }, "Passbridge offers to save it to iCloud Keychain when you submit."), head(hostname));
 }
 
 async function pickNew(pw) {
   try { await rpc("inlineFillNew", { token, password: pw }); }
-  catch (e) { root.replaceChildren(head(""), h("div", { class: "err" }, e.message)); }
+  catch (e) { root.replaceChildren(h("div", { class: "err" }, e.message), head("")); }
 }
 
 // Your own email addresses (kept in Passbridge, no unlock needed).
@@ -63,7 +68,6 @@ async function emailRows(hostname) {
   try { emails = (await rpc("inlineEmails", { token })).emails; } catch { /* none */ }
   return emails.map((email) => h("div", { class: "row", tabindex: "0",
       onclick: () => pickEmail(email), onkeydown: (e) => e.key === "Enter" && pickEmail(email) },
-    h("span", { class: "site-icon" }, icon("mail", 16)),
     h("div", { class: "txt" }, h("div", { class: "u" }, email), h("div", { class: "s" }, `Use on ${hostname}`))));
 }
 
@@ -71,12 +75,12 @@ async function renderEmails(hostname) {
   rows = await emailRows(hostname);
   sel = -1;
   if (!rows.length) return close();
-  root.replaceChildren(head(hostname), h("div", { class: "list" }, rows));
+  root.replaceChildren(h("div", { class: "list" }, rows), head(hostname));
 }
 
 async function pickEmail(email) {
   try { await rpc("inlineFillEmail", { token, email }); }
-  catch (e) { root.replaceChildren(head(""), h("div", { class: "err" }, e.message)); }
+  catch (e) { root.replaceChildren(h("div", { class: "err" }, e.message), head("")); }
 }
 
 async function render() {
@@ -96,9 +100,9 @@ async function render() {
 
   if (ctx.state === "locked" || ctx.state === "awaiting-pin") {
     rows = [];
-    root.replaceChildren(head(ctx.hostname), h("div", { class: "pad" },
-      h("button", { class: "btn primary block", onclick: () => unlock(ctx.state === "awaiting-pin") }, icon("unlock", 15), "Unlock to fill")),
-      ...(emailField && kind === "login" ? [h("div", { class: "list" }, rows = await emailRows(ctx.hostname))] : []));
+    root.replaceChildren(h("div", { class: "pad" },
+      h("button", { class: "btn primary block", onclick: () => unlock(ctx.state === "awaiting-pin") }, "Unlock to fill")),
+      ...(emailField && kind === "login" ? [h("div", { class: "list" }, rows = await emailRows(ctx.hostname))] : []), head(ctx.hostname));
     sel = -1;
     return;
   }
@@ -117,27 +121,36 @@ async function render() {
     if (kind !== "otp") return close();
     // Say why instead of flashing and vanishing.
     rows = [];
-    root.replaceChildren(head(ctx.hostname), h("div", { class: "err", style: "color:var(--fg-2)" },
-      "No verification code saved for this site in Apple Passwords."));
+    root.replaceChildren(h("div", { class: "err", style: "color:var(--fg-2)" },
+      "No verification code saved for this site in Apple Passwords."), head(ctx.hostname));
     setTimeout(close, 2500);
     return;
   }
 
+  // Logins in the popup's order: pinned, then last used on this site, then the rest.
+  if (kind === "login" && items.length > 1) {
+    const r = await chrome.storage.local.get([PINS_KEY, USED_KEY]).catch(() => ({}));
+    const host = (ctx.hostname ?? "").toLowerCase();
+    const ranked = rankLogins(items, { hostname: ctx.hostname, pinned: r[PINS_KEY]?.[host], lastUsed: r[USED_KEY]?.[host]?.username });
+    if (ranked.top) { items = [ranked.top, ...ranked.rest]; items.topReason = ranked.reason; }
+  }
   const passkeyRow = kind === "login" && hasPasskey
     ? h("div", { class: "row", tabindex: "0", onclick: () => rpc("inlinePasskey", { token }).catch(() => {}),
         onkeydown: (e) => e.key === "Enter" && rpc("inlinePasskey", { token }).catch(() => {}) },
-      h("span", { class: "site-icon", style: "color:var(--accent)" }, icon("key", 16)),
       h("div", { class: "txt" }, h("div", { class: "u" }, "Sign in with a passkey"), h("div", { class: "s" }, "iCloud Keychain · Touch ID")))
     : null;
-  rows = items.map((it) => h("div", { class: "row", tabindex: "0",
+  const why = { pinned: "default", "last-used": "last used" };
+  rows = items.map((it, i) => h("div", { class: "row", tabindex: "0",
       onclick: () => pick(it, ctx.hostname), onkeydown: (e) => e.key === "Enter" && pick(it, ctx.hostname) },
-    siteIcon(kind === "otp" ? it.domain || ctx.hostname : it.sites?.[0] ?? ctx.hostname),
     h("div", { class: "txt" },
       h("div", { class: "u" }, it.username || "(no username)"),
-      h("div", { class: "s" }, kind === "otp" ? "Fill current code" : it.sites?.[0] ?? ctx.hostname))));
+      h("div", { class: "s" }, kind === "otp" ? "Fill current code" : it.sites?.[0] ?? ctx.hostname,
+        i === 0 && why[items.topReason] ? ` · ${why[items.topReason]}` : "")),
+    i === 0 && kind !== "otp" ? h("kbd", {}, "↵") : null));
   if (passkeyRow) rows.unshift(passkeyRow);
-  sel = -1;
-  root.replaceChildren(head(ctx.hostname), h("div", { class: "list" }, rows));
+  sel = rows.length ? 0 : -1;
+  root.replaceChildren(h("div", { class: "list" }, rows), head(ctx.hostname));
+  highlight();
 }
 
 function unlock(alreadyRequested) {
@@ -151,7 +164,7 @@ async function pick(item) {
     if (kind === "otp") await rpc("inlineFillCode", { token, username: item.username });
     else await rpc("inlineFill", { token, login: item });
   } catch (e) {
-    root.replaceChildren(head(""), h("div", { class: "err" }, e.message));
+    root.replaceChildren(h("div", { class: "err" }, e.message), head(""));
   }
 }
 

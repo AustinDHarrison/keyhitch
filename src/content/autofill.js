@@ -268,8 +268,8 @@
       frame.src = chrome.runtime.getURL(`src/inline/inline.html?t=${encodeURIComponent(token)}&k=${kind}${passkeyReady && kind === "login" ? "&pk=1" : ""}${kind === "login" && isEmailField(field) ? "&e=1" : ""}`);
       frameKind = variant;
       Object.assign(frame.style, {
-        width: "320px", height: "60px", border: "0", borderRadius: "14px", colorScheme: "normal", display: "block",
-        boxShadow: "0 12px 36px rgba(0,0,0,.18), 0 0 0 1px rgba(0,0,0,.07)", background: "transparent",
+        width: "320px", height: "60px", border: "0", borderRadius: "6px", colorScheme: "normal", display: "block",
+        boxShadow: "0 0 0 1px rgba(0,0,0,.08), 0 20px 40px rgba(0,0,0,.14)", background: "transparent",
       });
       shadow.append(frame);
       Object.assign(host.style, { position: "fixed", zIndex: "2147483647", display: "block" });
@@ -370,11 +370,13 @@
     const f = document.createElement("iframe");
     f.src = chrome.runtime.getURL(`src/save/save.html?t=${encodeURIComponent(token)}`);
     Object.assign(f.style, {
-      width: "340px", height: "150px", border: "0", borderRadius: "16px", display: "block", colorScheme: "normal",
-      boxShadow: "0 16px 48px rgba(0,0,0,.22), 0 0 0 1px rgba(0,0,0,.08)", background: "transparent",
+      width: "100%", height: "56px", border: "0", borderRadius: "8px", display: "block", colorScheme: "normal",
+      boxShadow: "0 0 0 1px rgba(0,0,0,.08), 0 20px 40px rgba(0,0,0,.18)", background: "transparent",
     });
     shadow.append(f);
-    Object.assign(saveHost.style, { position: "fixed", top: "14px", right: "14px", zIndex: "2147483647" });
+    // A bar along the bottom centre of the window. No transform: protect() pins it to none.
+    Object.assign(saveHost.style, { position: "fixed", bottom: "20px", zIndex: "2147483647", display: "block",
+      width: "min(620px, calc(100vw - 24px))", left: "max(12px, calc(50vw - 310px))" });
     protect(saveHost);
     saveHost.frame = f;
     document.documentElement.append(saveHost);
@@ -386,7 +388,7 @@
   chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     if (msg.type === "save:show") return showSave(msg.token);
     if (msg.type === "save:close") { saveHost?.remove(); saveHost = null; return; }
-    if (msg.type === "save:resize" && saveHost) { saveHost.frame.style.height = `${Math.min(msg.height, 320)}px`; return; }
+    if (msg.type === "save:resize" && saveHost) { saveHost.frame.style.height = `${Math.min(msg.height, 260)}px`; return; }
     if (msg.type === "fill") {
       if (location.hostname !== msg.hostname) return reply({ filled: false });
       reply({ filled: msg.newPassword ? fillNewPassword(String(msg.newPassword)) : msg.code ? fillCode(String(msg.code)) : msg.email ? fillEmail(String(msg.email)) : fillLogin(msg) });

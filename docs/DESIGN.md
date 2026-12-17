@@ -88,7 +88,8 @@ Exact values only. Each colour has one role.
 
 Gradients, glow, glassmorphism, nested cards, pill buttons, blue, indigo or purple accents,
 Inter or Geist, layered shadows, hover lifts, emoji, marketing words (elevate, seamless,
-next-gen, delve, robust, game-changer), raw hex values outside the tokens file.
+next-gen, delve, robust, game-changer), raw hex values outside the tokens file,
+bold lead-in labels followed by an explanation ("**Private.** No account..."): write a plain sentence instead.
 
 ## Popup behaviour
 

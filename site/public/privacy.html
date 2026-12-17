@@ -30,7 +30,7 @@
       <p class="eyebrow">Privacy policy</p>
       <h1 class="d">Your passwords never reach us.</h1>
       <p class="lead">This page explains everything Passbridge, the Passbridge Helper Mac app, this website and donations handle: what it is, where it goes, how long it's kept and what you can do about it.</p>
-      <p class="stamp">Effective 17 December 2026 · Version 1.2</p>
+      <p class="stamp">Effective 17 December 2026 · Version 1.3</p>
     </header>
 
     <div class="policy-body">
@@ -135,7 +135,7 @@
               <tr><td>Never-save list</td><td>Sites where you said not to offer to save passwords.</td><td>This profile only</td></tr>
               <tr><td>Password health</td><td>See <a href="#health">section 8</a>.</td><td>This profile only</td></tr>
               <tr><td>Session key</td><td>The encrypted session with Apple's helper, so you aren't asked for a code on every page.</td><td>Memory only, gone when the browser quits</td></tr>
-              <tr><td>Clipboard check</td><td>A hash of the last thing Passbridge copied, until it's cleared.</td><td>This profile only, briefly</td></tr>
+              <tr><td>Clipboard check</td><td>A hash of the last thing Passbridge copied, until it's cleared.</td><td>Memory only, until it's cleared</td></tr>
               <tr><td>Appearance and setup</td><td>Light or dark mode, whether setup is done, and when you accepted the notice.</td><td>This profile only</td></tr>
             </tbody>
           </table>
@@ -150,7 +150,6 @@
             <dt>Communicate with cooperating native applications</dt><dd>To talk to Apple's password helper and, if you use it, Passbridge Helper.</dd>
             <dt>Storage</dt><dd>For the items in <a href="#stored">section 5</a>.</dd>
             <dt>Tabs and web navigation</dt><dd>To know which site the current tab is on, so the popup shows the right logins, and to list the frames in a tab, so a login is filled only into frames whose address matches the site.</dd>
-            <dt>Scripting</dt><dd>Lets an extension run its own code in a page. The current version doesn't use it, and it will be removed in a future update.</dd>
             <dt>Clipboard write and read</dt><dd>To copy passwords and codes, and to check the clipboard before clearing it, as described above. It doesn't read the clipboard at any other time.</dd>
             <dt>Privacy settings</dt><dd>To turn off Chrome's own password saving and, on login pages only, its address autofill, so you don't get two prompts. You can switch this off in Settings.</dd>
             <dt>Idle detection</dt><dd>To lock Passbridge when your screen locks or after the time you choose.</dd>
@@ -169,12 +168,12 @@
 
         <section id="health">
           <h2 class="d"><span>08</span>Password health</h2>
-          <p>Password health flags weak, reused and breached passwords. It's on by default, and you can turn it off in Settings › Password health.</p>
+          <p>Password health flags weak, reused and breached passwords. It's on by default, and you can turn it off in Settings › Password checks › "Warn about weak or reused passwords".</p>
           <dl class="perms">
             <dt>When it runs</dt><dd>Only when you fill, copy or save a password, or press "Check this site". It never scans your whole keychain.</dd>
             <dt>Weak and reused</dt><dd>Worked out on your computer. To spot reuse, it keeps a 32-bit fingerprint of each password, made with a random key created on your computer. Millions of other passwords share every fingerprint, so it can't be turned back into your password.</dd>
             <dt>What it stores</dt><dd>Kept in this profile only. For each login checked, the site, the username, whether the password looked weak and why, its breach count, the fingerprint and when it was checked. Never the password.</dd>
-            <dt>Breach check</dt><dd>If "Check for data breaches" is on, Passbridge works out the SHA-1 hash of the password and sends only its first 5 characters to <a href="https://haveibeenpwned.com/Privacy">Have I Been Pwned</a> (api.pwnedpasswords.com, run by Troy Hunt and served through Cloudflare). The service replies with hundreds of matching hashes, plus padding so the reply's size gives nothing away, and the match is made on your computer. The password and the full hash never leave your computer. Like any website, the service sees your IP address and the time of the request.</dd>
+            <dt>Breach check</dt><dd>If "Check if passwords have leaked" is on, Passbridge works out the SHA-1 hash of the password and sends only its first 5 characters to <a href="https://haveibeenpwned.com/Privacy">Have I Been Pwned</a> (api.pwnedpasswords.com, run by Troy Hunt and served through Cloudflare). The service replies with hundreds of matching hashes, plus padding so the reply's size gives nothing away, and the match is made on your computer. The password and the full hash never leave your computer. Like any website, the service sees your IP address and the time of the request.</dd>
             <dt>Clearing it</dt><dd>Turning password health off deletes everything it stored.</dd>
           </dl>
           <p>Results are a guide, not a security audit. A password that isn't flagged can still be weak or leaked.</p>
@@ -185,7 +184,7 @@
           <p>Passbridge Helper is optional. It does two things, and both need the macOS Accessibility permission. That's a broad permission that lets an app read and control what's on screen, so here's exactly how it's used.</p>
           <h3>Automatic code entry</h3>
           <ul>
-            <li>Off until you install the app and turn on "Fill the code automatically".</li>
+            <li>Off until you install the app and turn on "Enter the pairing code for me" in Settings.</li>
             <li>It reads the text of Apple's "Enable Password AutoFill" dialog and of Notification Center to find the 6-digit pairing code. It only looks while Passbridge is waiting for a pairing it just started, for at most 60 seconds, and only at those system windows. It doesn't read your browser, messages or other apps.</li>
             <li>It passes the code to Passbridge, which enters it, then presses the dialog's Done button.</li>
             <li>The code is held in memory only long enough to pass it on. It isn't stored, logged or sent anywhere.</li>
@@ -339,7 +338,7 @@
 
         <section id="changes">
           <h2 class="d"><span>22</span>Changes to this policy</h2>
-          <p>If Passbridge starts handling data in a new way, we'll update this page first and change the date at the top. For significant changes, the extension will show a notice before the change takes effect. Earlier versions are kept in the project's public source history.</p>
+          <p>If Passbridge starts handling data in a new way, we'll update this page first and change the date at the top. The extension carries the same notice. When an update changes how it handles data, it opens the notice, lists what changed and keeps anything new switched off until you accept. Earlier versions are kept in the project's public source history.</p>
         </section>
 
         <section id="contact">

@@ -10,7 +10,8 @@
   },
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
-    "test": "node test/server.test.mjs"
+    "test": "node test/server.test.mjs",
+    "pdf": "node scripts/privacy-pdf.mjs"
   },
   "dependencies": {
     "nodemailer": "^10.6.7",

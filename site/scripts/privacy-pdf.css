@@ -1,0 +1,51 @@
+/* Print styles for public/privacy.pdf (scripts/privacy-pdf.mjs). Colours and type follow site.css, light mode. */
+@page { size: A4; }
+@page :first { margin-top: 0; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; color: #12130F; background: #fff; font: 400 9.6pt/1.6 "IBM Plex Sans", sans-serif; }
+a { color: inherit; text-decoration-thickness: .5pt; text-underline-offset: 2pt; }
+
+.cover { break-after: page; }
+.band { background: #0D0E0B; color: #ECEDE6; padding: 22mm 18mm 16mm; }
+.brand { display: flex; align-items: center; gap: 8pt; font: 700 11pt "Archivo Expanded", sans-serif; font-stretch: 125%; letter-spacing: -.02em; }
+.brand svg { width: 16pt; height: 16pt; color: #D7F55B; }
+.eyebrow { margin: 0 0 8pt; font: 500 7.5pt "IBM Plex Mono", monospace; letter-spacing: .1em; text-transform: uppercase; color: #4A5A00; }
+.band .eyebrow { margin-top: 30mm; color: #D7F55B; }
+h1 { margin: 0; max-width: 14ch; font: 700 34pt/1 "Archivo Expanded", sans-serif; font-stretch: 125%; letter-spacing: -.035em; }
+.band .lead { margin: 14pt 0 0; max-width: 60ch; font-size: 11pt; line-height: 1.55; color: #A3A69B; }
+
+.meta { display: grid; grid-template-columns: 58mm 1fr; gap: 12mm; padding: 10mm 18mm 0; }
+.meta dl { margin: 0; }
+.meta dl div { padding: 6pt 0 7pt; border-top: 1px solid rgba(18,19,15,.2); }
+.meta dt { font: 500 7pt "IBM Plex Mono", monospace; letter-spacing: .1em; text-transform: uppercase; color: #585B51; }
+.meta dd { margin: 2pt 0 0; font-size: 9.5pt; font-weight: 500; }
+.toc ol { list-style: none; counter-reset: t; margin: 0; padding: 0; columns: 2; column-gap: 8mm; }
+.toc li { counter-increment: t; break-inside: avoid; }
+.toc a { display: flex; gap: 8pt; padding: 3.2pt 0; border-top: 1px solid rgba(18,19,15,.1); font-size: 8.8pt; color: #12130F; text-decoration: none; }
+.toc a::before { content: counter(t, decimal-leading-zero); flex: none; width: 14pt; font: 500 7.5pt/1.7 "IBM Plex Mono", monospace; color: #4A5A00; }
+
+.doc { padding: 0 18mm; }
+.doc section { padding: 10pt 0 4pt; border-top: 1px solid rgba(18,19,15,.2); }
+.doc section:first-child { border-top: 0; padding-top: 0; }
+.doc h2 { display: flex; align-items: baseline; gap: 10pt; margin: 0 0 9pt; font: 700 14pt/1.15 "Archivo Expanded", sans-serif; font-stretch: 125%; letter-spacing: -.03em; break-after: avoid; }
+.doc h2 span { flex: none; font: 500 8pt "IBM Plex Mono", monospace; letter-spacing: 0; color: #4A5A00; }
+.doc h3 { margin: 10pt 0 3pt; font: 600 9.8pt "IBM Plex Sans", sans-serif; break-after: avoid; }
+.doc p, .doc li, .doc dd { color: #3A3C35; }
+.doc p { margin: 0 0 7pt; orphans: 3; widows: 3; }
+.doc b { color: #12130F; font-weight: 600; }
+.doc ul { margin: 0 0 7pt; padding: 0; list-style: none; }
+.doc ul li { position: relative; padding: 3.5pt 0 3.5pt 13pt; border-top: 1px solid rgba(18,19,15,.1); break-inside: avoid; }
+.doc ul li:first-child { border-top: 0; }
+.doc ul li::before { content: ""; position: absolute; left: 1pt; top: 9.5pt; width: 4.5pt; height: 4.5pt; background: #D7F55B; outline: .5pt solid #4A5A00; }
+.ledger { width: 100%; margin: 0 0 9pt; border-collapse: collapse; font-size: 8.8pt; }
+.ledger th { text-align: left; padding: 0 8pt 5pt 0; font: 500 7pt "IBM Plex Mono", monospace; letter-spacing: .1em; text-transform: uppercase; color: #585B51; }
+.ledger td { padding: 5.5pt 8pt 5.5pt 0; border-top: 1px solid rgba(18,19,15,.2); vertical-align: top; color: #3A3C35; line-height: 1.45; }
+.ledger td:first-child { color: #12130F; font-weight: 500; width: 30%; }
+.ledger tr { break-inside: avoid; }
+.ledger.see th:last-child, .ledger.see td:last-child { width: 15%; white-space: nowrap; padding-right: 0; }
+.ledger.see td:last-child b { background: #D7F55B; padding: 0 3pt; border-radius: 2pt; }
+.perms { margin: 0 0 7pt; }
+.perms dt { padding-top: 5pt; border-top: 1px solid rgba(18,19,15,.1); font-weight: 600; break-after: avoid; }
+.perms dd { margin: 1pt 0 5pt; }
+.end { margin: 14pt 18mm 0; padding-top: 7pt; border-top: 1px solid rgba(18,19,15,.2); font: 500 7.5pt "IBM Plex Mono", monospace; color: #585B51; }

@@ -226,6 +226,11 @@ h2.d { margin: 0; font-size: clamp(30px, 3.6vw, 44px); line-height: 1.02; }
 .policy-head h1 { margin: 0; max-width: 16ch; font-size: clamp(38px, 5.4vw, 72px); line-height: 1; }
 .policy-head .lead { margin: var(--s5) 0 0; max-width: 56ch; font-size: 19px; color: var(--fg-2); }
 .stamp { margin: var(--s5) 0 0; font: 500 12px var(--mono); color: var(--fg-2); }
+.policy-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); margin-top: var(--s5); }
+.policy-actions .stamp { margin: 0; }
+.policy-actions .btn { height: 40px; padding: 0 14px; font-size: 14px; }
+.policy-actions .size { font: 500 11px var(--mono); color: var(--fg-2); }
+@media print { .policy-actions .btn, .nav, .toc, .foot { display: none; } }
 .policy-body { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: var(--s7); }
 .toc { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; padding: var(--s6) 0 var(--s5); }
 .toc ol { list-style: none; counter-reset: t; margin: 0; padding: 0; }

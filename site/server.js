@@ -42,7 +42,7 @@ const plain = ({ subject, text, html }) => (process.env.EMAIL_HTML === "1" ? { s
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
   ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8", ".ico": "image/x-icon",
-  ".xml": "application/xml; charset=utf-8", ".webmanifest": "application/manifest+json", ".jpg": "image/jpeg" };
+  ".xml": "application/xml; charset=utf-8", ".webmanifest": "application/manifest+json", ".jpg": "image/jpeg", ".pdf": "application/pdf" };
 const ROUTES = { "/": "index.html", "/donate": "donate.html", "/donate/": "donate.html", "/donate/thanks": "thanks.html", "/privacy": "privacy.html", "/privacy/": "privacy.html", "/contact": "contact.html", "/contact/": "contact.html",
   "/download/chrome": "download-chrome.html", "/download/chrome/": "download-chrome.html", "/download/mac": "download-mac.html", "/download/mac/": "download-mac.html" };
 const REDIRECTS = { "/download": "/download/chrome", "/download/": "/download/chrome" };

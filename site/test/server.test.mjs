@@ -12,7 +12,14 @@ assert.equal(r.status, 200); assert.match(r.headers.get("content-security-policy
 assert.match(await r.text(), /right in Chrome/);
 assert.equal((await get("/donate")).status, 200);
 assert.equal((await get("/donate/thanks")).status, 200);
-assert.equal((await get("/privacy")).status, 200);
+r = await get("/privacy"); assert.equal(r.status, 200);
+{ // The PDF must be rebuilt (npm run pdf) whenever the policy's version changes.
+  const page = await r.text(), v = page.match(/Version ([\d.]+)/)[1];
+  assert.match(page, new RegExp(`download="Passbridge-privacy-policy-v${v.replace(".", "\\.")}\\.pdf"`));
+  const pdf = await get("/privacy.pdf"); assert.equal(pdf.headers.get("content-type"), "application/pdf");
+  const title = Buffer.from(await pdf.arrayBuffer()).toString("latin1").match(/\/Title \(([^)]*)\)/)?.[1] || "";
+  assert.ok(title.endsWith(`version ${v}`), `privacy.pdf is out of date (${title || "no title"}); run npm run pdf`);
+}
 assert.equal((await get("/contact")).status, 200);
 for (const p of ["/download/chrome", "/download/mac"]) {
   r = await get(p); assert.equal(r.status, 200); const t = await r.text();

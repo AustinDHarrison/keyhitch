@@ -1,12 +1,12 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
-    <img src="docs/images/hero-light.png" alt="Passbridge: the popup listing logins for github.com, with a verification code shown in the first row" width="100%">
+    <img src="docs/images/hero-light.png" alt="Passbridge: your Mac's passwords, right in Chrome. The popup shows the login for example.com ready to fill." width="100%">
   </picture>
 </p>
 
 <p align="center">
-  <a href="https://github.com/AustinDHarrison/passbridge-chrome/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/AustinDHarrison/passbridge-chrome?label=release&color=0a84ff"></a>
+  <a href="https://github.com/AustinDHarrison/passbridge-chrome/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/AustinDHarrison/passbridge-chrome?label=release&color=4A5A00"></a>
   <img alt="Manifest V3" src="https://img.shields.io/badge/Chrome-Manifest%20V3-1f2328">
   <img alt="macOS 14+ and Windows" src="https://img.shields.io/badge/macOS%2014%2B%20%C2%B7%20Windows-1f2328">
   <a href="LICENSE"><img alt="Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-1f2328"></a>
@@ -19,6 +19,7 @@
 </p>
 
 <p align="center">
+  <a href="https://usepassbridge.com">Website</a> &nbsp;&middot;&nbsp;
   <a href="#install">Install</a> &nbsp;&middot;&nbsp;
   <a href="#features">Features</a> &nbsp;&middot;&nbsp;
   <a href="PRIVACY.md">Privacy</a> &nbsp;&middot;&nbsp;
@@ -37,7 +38,7 @@
     <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/images/demo-dark.gif">
-        <img src="docs/images/demo-light.gif" alt="A sign-in form: the field is clicked, a list of logins appears, one is picked and the email and password fill in" width="100%">
+        <img src="docs/images/demo-light.gif" alt="A sign-in form: the email field is clicked, the Passbridge list of logins appears under it, and the email and password fill in" width="100%">
       </picture>
     </td>
   </tr>
@@ -45,21 +46,21 @@
 
 ## Features
 
-- **Search popup.** Press <kbd>⌘</kbd><kbd>⇧</kbd><kbd>L</kbd> to open it with the search box ready. <kbd>↵</kbd> fills, <kbd>⌘</kbd><kbd>C</kbd> copies the password, <kbd>⌘</kbd><kbd>⇧</kbd><kbd>O</kbd> copies the code.
-- **Verification codes.** Codes saved in Apple Passwords show inside the login they belong to, with a live countdown, and fill split six-box inputs too.
-- **Saving and generating.** New and changed passwords are offered for saving to iCloud Keychain. Sign-up forms get a strong password in Apple's style.
-- **Password health.** Breached, reused and weak passwords are flagged. The breach check sends only a 5-character hash prefix, never the password.
-- **The code, far less often.** Apple's helper asks for a 6-digit code to pair. Passbridge keeps the session for the whole browser session, and the optional Code Helper Mac app types it in for you.
-- **Replaces Chrome's prompts.** Chrome's "Save password?" offer and password menu stay out of the way on login pages, and come back when you remove Passbridge.
+- Press <kbd>⌘</kbd><kbd>⇧</kbd><kbd>L</kbd> and the popup opens with search ready. <kbd>↵</kbd> fills, <kbd>⌘</kbd><kbd>C</kbd> copies the password, <kbd>⌘</kbd><kbd>⇧</kbd><kbd>O</kbd> fills the code.
+- Verification codes saved in Apple Passwords show inside the login they belong to, with a live countdown. They fill split six-box inputs too.
+- New and changed passwords are offered for saving to Apple Passwords, and sign-up forms get a strong password in Apple's style.
+- Leaked, reused and weak passwords get a quiet note. The leak check sends only the first 5 characters of a hashed password, never the password.
+- You type the 6-digit pairing code about once per Chrome session, and the optional Code Helper Mac app can type it for you.
+- Chrome's own "Save password?" offer and password list stay out of the way on login pages, and come back when you remove Passbridge.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/welcome.png" alt="Welcome page with the privacy notice"><br><sub><b>Welcome.</b> A short notice about what Passbridge does, before anything is set up.</sub></td>
-    <td width="50%"><img src="docs/images/setup.png" alt="Setup guide, step 2: connect to your Mac's password helper"><br><sub><b>Setup guide.</b> Six steps, and each one checks itself live.</sub></td>
+    <td width="50%"><img src="docs/images/setup.png" alt="Setup, step 1: the connection chain at the top and a sample sign-in with the login list"><br><sub><b>Setup.</b> One page that shows only the current step and moves on by itself.</sub></td>
+    <td width="50%"><img src="docs/images/health.png" alt="Password checks in the popup: a reused password with a Change password button"><br><sub><b>Password checks.</b> Each one has a Change password button that opens the site.</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/settings.png" alt="Settings overview with connection status and shortcuts"><br><sub><b>Settings.</b> Sorted into sections, with status at a glance.</sub></td>
-    <td width="50%"><img src="docs/images/health.png" alt="Password health in the popup, listing a breached password and reused ones"><br><sub><b>Password health.</b> Each issue has a Change button that opens the site's change-password page.</sub></td>
+    <td width="50%"><img src="docs/images/settings.png" alt="Settings: two columns of short labelled switches with an index on the left"><br><sub><b>Settings.</b> Short labels, two columns, and an index to jump around.</sub></td>
+    <td width="50%"><a href="https://usepassbridge.com/donate"><b>Donate</b></a><br><sub>Passbridge is free. If it saves you time, you can chip in.</sub></td>
   </tr>
 </table>
 
@@ -202,9 +203,9 @@ binary. As a fallback, the extension also tries `com.apple.passwordmanager`.
 - **Your email on sign-up forms:** add your addresses under Settings → Your email addresses
   (it can also learn the emails you use as usernames). Sign-up email fields, and email login
   fields with no saved login, then list them, so you don't need Chrome's email menu.
-- **Password health:** the heart in the popup lists breached, reused and weak passwords, with a
-  Change button that opens the site's change-password page. A password is checked when Passbridge
-  fills, copies or saves it, or when you press "Check this site". No passwords are stored; the
+- **Password checks:** the note in the popup's status bar (for example "1 reused password") opens a
+  list of leaked, reused and weak passwords, each with a Change password button that opens the site.
+  A password is checked when Passbridge fills, copies or saves it, or when you press "Check passwords for" the site. No passwords are stored; the
   breach check sends only a 5-character hash prefix to Have I Been Pwned.
 - **Editing a login:** the pencil on a login in the popup opens Apple's Passwords app. With the
   Passbridge Helper installed and Accessibility allowed, it also types the site into the app's search.

@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths: ["mac/**", "scripts/build-mac-app.sh", ".github/workflows/mac-app.yml"]
     tags: ["v*"]
+  pull_request:
+    paths: ["mac/**", "scripts/build-mac-app.sh", ".github/workflows/mac-app.yml"]
   workflow_dispatch:
 
 permissions:

@@ -132,3 +132,4 @@ div.row { cursor: default; }
 .row small { display: block; font-weight: 400; font-size: 13px; line-height: 1.4; color: var(--fg-2); margin-top: 1px; max-width: 46ch; }
 .row small em { margin: 0; font-family: var(--body); font-size: 13px; }
 #advanced .sub { margin: var(--s2) 0 0; }
+.index a.donate-link { color: var(--fg); } .index a.donate-link .heart { width: 13px; height: 13px; margin-left: 2px; margin-right: 1px; }

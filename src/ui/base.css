@@ -23,6 +23,7 @@
   --ok: #18784B;
   --warn: #99600A;
   --danger: #BF2D2D;
+  --love: #D1366B; /* donate heart only */
   --shadow: 0 0 0 1px rgba(0, 0, 0, .08), 0 20px 40px rgba(0, 0, 0, .10);
 
   /* type */
@@ -45,7 +46,7 @@
     --bg: #0D0E0B; --surface: #161713; --raised: #22241E; --fg: #ECEDE6; --fg-2: #A3A69B;
     --line: rgba(236, 237, 230, .10); --line-2: rgba(236, 237, 230, .18);
     --on-accent: #0D0E0B; --accent-ink: #D7F55B;
-    --ok: #45C68A; --warn: #E8A33D; --danger: #F0605D;
+    --ok: #45C68A; --warn: #E8A33D; --danger: #F0605D; --love: #F2668F;
     --shadow: 0 0 0 1px rgba(255, 255, 255, .08), 0 20px 40px rgba(0, 0, 0, .45);
     color-scheme: dark;
   }
@@ -54,7 +55,7 @@
   --bg: #0D0E0B; --surface: #161713; --raised: #22241E; --fg: #ECEDE6; --fg-2: #A3A69B;
   --line: rgba(236, 237, 230, .10); --line-2: rgba(236, 237, 230, .18);
   --on-accent: #0D0E0B; --accent-ink: #D7F55B;
-  --ok: #45C68A; --warn: #E8A33D; --danger: #F0605D;
+  --ok: #45C68A; --warn: #E8A33D; --danger: #F0605D; --love: #F2668F;
   --shadow: 0 0 0 1px rgba(255, 255, 255, .08), 0 20px 40px rgba(0, 0, 0, .45);
   color-scheme: dark;
 }
@@ -158,3 +159,8 @@ kbd { font: 500 11px var(--mono); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Donate: a heart in its own colour, separate from brand and status. */
+.heart { width: 14px; height: 14px; flex: none; color: var(--love); }
+.btn.love { gap: 6px; border: 1px solid var(--love); color: var(--fg); background: transparent; }
+.btn.love:hover { background: color-mix(in srgb, var(--love) 10%, transparent); }

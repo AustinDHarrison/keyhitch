@@ -1,6 +1,8 @@
-// Setup guide: connect the helper, pair, optional Code Helper, defaults, pinning, install help.
+// Setup, "Circuit": one page. The chain at the top mirrors the live connection; the task under it
+// is whichever step isn't done yet, and the page moves on by itself when a live check passes.
 import { rpc } from "../ui/rpc.js";
 import { pinView } from "../ui/pin.js";
+import { NOTICE_KEY, NOTICE_VERSION, acceptedVersion, acceptNotice } from "../lib/notice.js";
 
 const DEV_ID = "nafclhgdbmcmhnmhkdmmcilioojcbpjm";
 // The Mac app built by .github/workflows/mac-app.yml and attached to each release.
@@ -13,9 +15,8 @@ const BROWSERS = ["Google/Chrome", "Google/Chrome Beta", "Google/Chrome Canary",
 
 const $ = (id) => document.getElementById(id);
 
-// The welcome page asks people to accept the privacy notice and disclaimer first.
-const { noticeAccepted } = await chrome.storage.local.get("noticeAccepted");
-if (noticeAccepted?.version !== 1) location.replace(chrome.runtime.getURL("src/welcome/welcome.html"));
+// The first step asks people to accept the privacy notice and disclaimer (stored with its version).
+let accepted = (await acceptedVersion()) >= NOTICE_VERSION;
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // ---------- platform ----------
@@ -73,7 +74,7 @@ $("extId").textContent = chrome.runtime.id;
 $("copyKind").textContent = manifest.update_url
   ? "This is the Chrome Web Store copy."
   : chrome.runtime.id === DEV_ID ? "This is the developer copy, loaded from a folder."
-  : `This is an unpacked copy with its own ID (${chrome.runtime.id}). The command in step 2 includes it.`;
+  : `This is an unpacked copy with its own ID (${chrome.runtime.id}). The Connect command includes it.`;
 
 chrome.commands.getAll().then((cmds) => {
   const key = cmds.find((c) => c.name === "_execute_action")?.shortcut;
@@ -98,134 +99,39 @@ chrome.storage.onChanged.addListener((changes, area) => {
   }
 });
 
-// ---------- navigation ----------
-const links = [...document.querySelectorAll(".rail [data-step]")];
-const visibleSteps = () => links.filter((a) => a.dataset.step !== "help" && !a.closest("li").hidden).map((a) => a.dataset.step);
-const pages = Object.fromEntries([...document.querySelectorAll("section[data-page]")].map((s) => [s.dataset.page, s]));
-const { setupSeen = [] } = await chrome.storage.local.get("setupSeen");
-const seen = new Set(setupSeen);
-let current = null;
-
-function moveMarker() {
-  const marker = document.querySelector(".marker");
-  const link = links.find((a) => a.dataset.step === current);
-  if (!link) { marker.style.opacity = "0"; return; }
-  if (getComputedStyle(marker).display === "none") return;
-  const rail = document.querySelector(".rail").getBoundingClientRect();
-  const r = link.getBoundingClientRect();
-  marker.style.transform = `translateY(${r.top - rail.top}px)`;
-  marker.style.height = `${r.height}px`;
-  marker.style.opacity = "1";
-}
-
-function go(step, { animate = true } = {}) {
-  if (!pages[step]) step = "start";
-  if (step === current) return;
-  const order = visibleSteps();
-  const prevIdx = order.indexOf(current);
-  const nextIdx = order.indexOf(step);
-  const forward = nextIdx === -1 || prevIdx === -1 || nextIdx >= prevIdx;
-  if (current && order.includes(current) && nextIdx > prevIdx) markSeen(current);
-
-  const from = pages[current];
-  const to = pages[step];
-  current = step;
-  if (location.hash.slice(1) !== step) history.replaceState(null, "", `#${step}`);
-
-  links.forEach((a) => a.classList.toggle("on", a.dataset.step === step));
-  moveMarker();
-  updatePager();
-  onEnter(step);
-
-  const show = () => {
-    from?.classList.remove("on");
-    to.classList.add("on");
-    document.querySelector("main").scrollTo?.({ top: 0 });
-    window.scrollTo({ top: 0 });
-    if (animate && !reduceMotion) {
-      to.animate([{ opacity: 0, transform: `translateY(${forward ? 10 : -10}px)` }, { opacity: 1, transform: "none" }],
-        { duration: 320, easing: "cubic-bezier(.2,.75,.25,1)" });
-    }
-    const h1 = to.querySelector("h1");
-    if (h1) { h1.tabIndex = -1; h1.focus({ preventScroll: true }); }
-  };
-  if (from && animate && !reduceMotion) {
-    from.animate([{ opacity: 1 }, { opacity: 0, transform: `translateY(${forward ? -6 : 6}px)` }],
-      { duration: 140, easing: "ease-in" }).finished.then(show);
-  } else show();
-}
-
-function updatePager() {
-  const order = visibleSteps();
-  const i = order.indexOf(current);
-  const pager = $("pager");
-  pager.hidden = current === "done";
-  $("back").hidden = i <= 0 && current !== "help";
-  $("back").textContent = current === "help" ? "Back to setup" : "Back";
-  $("next").hidden = current === "help";
-  $("next").textContent = i === order.length - 1 ? "Finish" : current === "start" ? "Get started" : "Continue";
-  $("skip").hidden = current !== "autocode";
-}
-
-let lastStep = "start";
-$("back").addEventListener("click", () => {
-  if (current === "help") return go(lastStep);
-  const order = visibleSteps();
-  go(order[Math.max(0, order.indexOf(current) - 1)]);
+// ---------- terms ----------
+const accept = $("accept");
+accept.checked = accepted;
+const syncAccept = () => { $("acceptGo").disabled = !accept.checked; $("setBefore").toggleAttribute("aria-disabled", !accept.checked); };
+accept.addEventListener("change", () => {
+  syncAccept();
+  if (!accept.checked) { accepted = false; chrome.storage.local.remove(NOTICE_KEY); renderAll(); }
 });
-const advance = () => {
-  const order = visibleSteps();
-  const i = order.indexOf(current);
-  if (i === order.length - 1) { markSeen(current); chrome.storage.local.set({ setupDone: true }); go("done"); }
-  else go(order[i + 1]);
+const saveAccept = () => {
+  accepted = true;
+  acceptNotice();
 };
-$("next").addEventListener("click", advance);
-$("skip").addEventListener("click", advance);
-for (const a of document.querySelectorAll('a[href^="#"]:not([data-open])')) {
-  a.addEventListener("click", (e) => {
-    const step = a.getAttribute("href").slice(1);
-    if (!pages[step]) return;
-    e.preventDefault();
-    if (step === "help" && current !== "help") lastStep = current === "done" ? "pin" : current;
-    go(step);
-  });
-}
-addEventListener("hashchange", () => go(location.hash.slice(1)));
-addEventListener("resize", moveMarker);
-$("closeTab").addEventListener("click", async () => {
-  const tab = await chrome.tabs.getCurrent();
-  if (tab?.id !== undefined) chrome.tabs.remove(tab.id); else window.close();
-});
-
-function markSeen(step) {
-  if (seen.has(step)) return;
-  seen.add(step);
-  chrome.storage.local.set({ setupSeen: [...seen] });
-  refreshMarks();
-}
+$("acceptGo").addEventListener("click", () => { saveAccept(); renderAll(); go(nextStep()); });
+$("setBefore").addEventListener("click", (e) => { if (!accept.checked) e.preventDefault(); else saveAccept(); });
+syncAccept();
 
 // ---------- live status ----------
 let status = { state: "offline" };
-let helper = null; // Code Helper ping result
+let helper = null; // Passbridge Helper ping result
+let connectSince = Date.now();
+const connected = () => ["locked", "awaiting-pin", "ready"].includes(status.state);
+const paired = () => status.state === "ready";
 
-function setStatus(el, tone, text) {
+const STEPS = ["terms", "connect", "pair", "finish"];
+const LEGACY = { start: "terms", autocode: "pair", defaults: "finish", pin: "finish", done: "finish" };
+// The first step that isn't done yet.
+const nextStep = () => !accepted ? "terms" : !connected() ? "connect" : !paired() ? "pair" : "finish";
+const reachable = (step) => step === "help" || STEPS.indexOf(step) <= STEPS.indexOf(nextStep());
+
+function setLive(el, tone, text) {
   if (el.dataset.tone === tone && el.querySelector(".txt").textContent === text) return;
   el.dataset.tone = tone;
   el.querySelector(".txt").textContent = text;
-}
-
-const connected = () => ["locked", "awaiting-pin", "ready"].includes(status.state);
-
-function refreshMarks() {
-  const done = {
-    start: seen.has("start"),
-    connect: connected(),
-    pair: status.state === "ready",
-    autocode: !!(helper?.ok && helper.accessibility && $("autoCode-box")?.checked) || seen.has("autocode"),
-    defaults: seen.has("defaults"),
-    pin: seen.has("pin"),
-  };
-  for (const a of links) a.classList.toggle("done", !!done[a.dataset.step] && a.dataset.step !== current);
 }
 
 function explain(error = "") {
@@ -235,109 +141,175 @@ function explain(error = "") {
   const add = (tag, text) => { const el = document.createElement(tag); el.textContent = text; box.append(el); return el; };
   if (/not found|forbidden/i.test(raw)) {
     add("b", "Chrome isn't allowed to start the helper for Passbridge yet.");
-    add("p", platform === "mac" ? "Open Passbridge Helper (or run the Terminal command), then wait a moment. If you already did, do it again: older installs may not include this copy of Passbridge." :
-      "Run the installer above. If you already did, run it again from the latest source.");
+    add("p", platform === "mac" ? "Open Passbridge Helper and wait a few seconds. If you already did, open it again: an older version may not include this copy of Passbridge." :
+      "Run the installer. If you already did, run it again from the latest source.");
   } else if (/exited|timed out/i.test(raw)) {
-    add("b", "The helper started but stopped answering.");
+    add("b", "Apple's helper started but stopped answering.");
     add("p", "Check that iCloud Keychain is on (System Settings › your name › iCloud › Passwords). Then quit and reopen Chrome.");
   } else if (/protocol/i.test(raw)) {
     add("b", "This version of macOS uses a pairing method Passbridge doesn't support yet.");
   } else {
-    add("b", "Passbridge can't reach the helper.");
+    add("b", "Passbridge can't reach your Mac's password helper.");
   }
-  const p = add("p", "Chrome said: ");
+  const p = add("p", "Details for troubleshooting: ");
   const c = document.createElement("code"); c.textContent = raw || "unknown error"; p.append(c);
   box.hidden = false;
 }
 
-let pairShown = null;
-let connectSince = Date.now();
+// The chain: each node is done, the current task, or still to come.
+function renderChain() {
+  const early = /not found|forbidden/i.test(status.error ?? "") && Date.now() - connectSince < 20000;
+  const node = (k, state, text) => {
+    const n = document.querySelector(`[data-node="${k}"]`);
+    n.classList.toggle("ok", state === "ok"); n.classList.toggle("now", state === "now"); n.classList.toggle("bad", state === "bad");
+    if (text) n.querySelector(".st").textContent = text;
+  };
+  const wire = (k, state) => {
+    const w = document.querySelector(`[data-wire="${k}"]`);
+    w.classList.toggle("ok", state === "ok"); w.classList.toggle("now", state === "now");
+  };
+  node("chrome", "ok");
+  node("terms", accepted ? "ok" : current === "terms" ? "now" : "", accepted ? "terms accepted" : "accept the terms");
+  wire("terms", accepted ? "ok" : "");
+  const cState = connected() ? "ok" : status.state === "error" && !early && accepted ? "bad" : nextStep() === "connect" ? "now" : "";
+  node("connect", cState, connected() ? "connected" : cState === "bad" ? "not connected" : nextStep() === "connect" ? "waiting for the helper…" : "not connected");
+  wire("connect", connected() ? "ok" : nextStep() === "connect" ? "now" : "");
+  node("pair", paired() ? "ok" : nextStep() === "pair" ? "now" : "",
+    paired() ? "unlocked" : status.state === "awaiting-pin" ? "waiting for the code…" : "pair with a code");
+  wire("pair", paired() ? "ok" : nextStep() === "pair" ? "now" : "");
+}
+
 function renderConnect() {
   const el = $("connStatus");
   if (connected()) {
-    setStatus(el, "ok", status.host === "com.apple.passwordmanager" ? "Connected through Apple's own registration" : "Connected to your Mac's password helper");
+    setLive(el, "ok", status.host === "com.apple.passwordmanager" ? "Connected. Moving on to pairing…" : "Connected. Moving on to pairing…");
     $("connTrouble").hidden = true;
   } else if (status.state === "error") {
-    // Give people time to run the command before showing red and troubleshooting.
+    // Give people time to open the app before showing red and troubleshooting.
     const early = /not found|forbidden/i.test(status.error ?? "") && Date.now() - connectSince < 20000;
-    setStatus(el, early ? "wait" : "bad", early ? "Waiting for Passbridge Helper · checking every 2 seconds" : "Not connected yet · checking every 2 seconds");
+    setLive(el, early ? "wait" : "bad", early ? "Waiting for Passbridge Helper. This page moves on when it connects." : "Not connected yet. Still checking every 2 seconds.");
     if (early) $("connTrouble").hidden = true; else explain(status.error);
-  } else setStatus(el, "wait", "Connecting…");
+  } else setLive(el, "wait", "Connecting…");
 }
 
+let pairShown = null;
 function renderPair() {
   const el = $("pairStatus");
   const box = $("pairBox");
-  const mode = status.state === "ready" ? "ready" : connected() ? "pair" : "blocked";
-  if (mode === "ready") setStatus(el, "ok", "Paired. Passbridge is unlocked.");
-  else if (mode === "pair") setStatus(el, "warn", status.state === "awaiting-pin" ? "Waiting for the code" : "Ready to pair");
-  else setStatus(el, status.state === "error" ? "bad" : "wait", status.state === "error" ? "Not connected. Finish step 2 first." : "Connecting…");
+  const mode = paired() ? "ready" : connected() ? "pair" : "blocked";
+  if (mode === "ready") setLive(el, "ok", "Paired. Passbridge can now use your passwords.");
+  else if (mode === "pair") setLive(el, "wait", status.state === "awaiting-pin" ? "Waiting for you to enter the code" : "Asking your Mac for a code…");
+  else setLive(el, status.state === "error" ? "bad" : "wait", status.state === "error" ? "Not connected yet. Go back to Connect." : "Connecting…");
   if (mode === pairShown || (pairShown === "pin" && mode === "pair")) return;
   pairShown = mode;
   box.replaceChildren();
   if (mode === "pair") {
-    const b = document.createElement("button");
-    b.className = "btn primary"; b.type = "button"; b.textContent = "Show me a code";
-    b.addEventListener("click", () => {
-      pairShown = "pin";
-      const v = pinView({ onUnlocked: () => { status = { ...status, state: "ready" }; renderAll(); } });
-      box.replaceChildren(v.root);
-      if (!reduceMotion) v.root.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 280, easing: "cubic-bezier(.2,.75,.25,1)" });
-      v.start(status.state === "awaiting-pin");
-    });
-    const hint = document.createElement("p");
-    hint.className = "muted";
-    hint.textContent = platform === "mac" ? "Your Mac will show the code in a dialog or notification." : "iCloud for Windows will show the code.";
-    hint.style.marginTop = "12px";
-    box.append(b, hint);
-  } else if (mode === "ready") {
-    const p = document.createElement("p");
-    p.className = "muted";
-    p.textContent = "You won't need a code again until Chrome quits or your Mac restarts.";
-    box.append(p);
+    // On this page the code boxes are the action, so ask for a code straight away.
+    pairShown = "pin";
+    const v = pinView({ onUnlocked: () => { status = { ...status, state: "ready" }; renderAll(); } });
+    box.replaceChildren(v.root);
+    if (current === "pair") v.start(status.state === "awaiting-pin");
+    else box._start = () => v.start(status.state === "awaiting-pin");
   }
 }
 
 function renderHelper() {
   const el = $("helperStatus");
-  if (!helper) return setStatus(el, "wait", "Checking…");
-  if (helper.ok && helper.accessibility) setStatus(el, "ok", "Code Helper is installed and allowed");
-  else if (helper.ok) setStatus(el, "warn", "Installed. Turn on Accessibility for it (step 3 below).");
-  else if (helper.error === "agent-not-running") setStatus(el, "warn", "Installed but not running. Run ./mac/install.sh again.");
-  else setStatus(el, "wait", "Not installed · checking every 2 seconds");
+  if (!el) return;
+  if (!helper) return setLive(el, "wait", "Checking…");
+  if (helper.ok && helper.accessibility) setLive(el, "ok", "Passbridge Helper is ready");
+  else if (helper.ok) setLive(el, "warn", "Installed. It needs the Accessibility permission.");
+  else if (helper.error === "agent-not-running") setLive(el, "warn", "Installed but not running. Open Passbridge Helper again.");
+  else setLive(el, "wait", "Not installed. It comes with Passbridge Helper.");
 }
 
-function renderDone() {
+function renderFinish() {
+  $("finishEyebrow").textContent = paired() ? "Connected and unlocked" : "Almost";
   const w = $("doneWarn");
-  w.hidden = status.state === "ready";
+  w.hidden = paired();
   w.textContent = connected() ? "Passbridge will ask for a code the first time you open it." :
-    "Passbridge isn't connected to your Mac yet. Go back to step 2 when you're ready.";
+    "Passbridge isn't connected to your Mac yet. Go back to Connect when you're ready.";
 }
 
-function renderAll() { renderConnect(); renderPair(); renderHelper(); renderDone(); refreshMarks(); }
+function renderLedger() {
+  for (const a of document.querySelectorAll(".ledger [data-step]")) {
+    const k = a.dataset.step;
+    const i = STEPS.indexOf(k);
+    a.classList.toggle("on", k === current);
+    a.classList.toggle("done", i >= 0 && i < STEPS.indexOf(nextStep()) && k !== current);
+  }
+  const i = STEPS.indexOf(current);
+  $("stepLabel").textContent = current === "help" ? "Install help" : `Setup · step ${i + 1} of ${STEPS.length}`;
+}
+
+function renderAll() { renderChain(); renderConnect(); renderPair(); renderHelper(); renderFinish(); renderLedger(); }
+
+// ---------- moving between tasks ----------
+const tasks = Object.fromEntries([...document.querySelectorAll("[data-task]")].map((s) => [s.dataset.task, s]));
+let current = null;
+let lastStep = "terms";
+
+function go(step, { animate = true } = {}) {
+  step = LEGACY[step] ?? step;
+  if (!tasks[step] || !reachable(step)) step = nextStep();
+  if (step === current) return;
+  if (step === "help" && current) lastStep = current;
+  tasks[current]?.classList.remove("on", "enter");
+  current = step;
+  if (location.hash.slice(1) !== step) history.replaceState(null, "", `#${step}`);
+  const t = tasks[step];
+  t.classList.add("on");
+  if (animate && !reduceMotion) { t.classList.remove("enter"); void t.offsetWidth; t.classList.add("enter"); }
+  window.scrollTo({ top: 0 });
+  t.querySelector("h1")?.focus({ preventScroll: true });
+  if (step === "connect") connectSince = Date.now();
+  if (step === "pair") { $("pairBox")._start?.(); $("pairBox")._start = null; rpc("codeHelperStatus").then((r) => { helper = r; renderAll(); }).catch(() => {}); }
+  if (step === "finish" && paired()) chrome.storage.local.set({ setupDone: true });
+  renderAll();
+}
+
+for (const h1 of document.querySelectorAll(".task h1")) h1.tabIndex = -1;
+for (const a of document.querySelectorAll('a[href^="#"]:not([data-open])')) {
+  a.addEventListener("click", (e) => {
+    const step = a.getAttribute("href").slice(1);
+    if (!tasks[step] && !LEGACY[step]) return;
+    e.preventDefault();
+    go(step);
+  });
+}
+addEventListener("hashchange", () => go(location.hash.slice(1)));
+$("closeTab").addEventListener("click", async () => {
+  const tab = await chrome.tabs.getCurrent();
+  if (tab?.id !== undefined) chrome.tabs.remove(tab.id); else window.close();
+});
+
+// When a live check passes on the step you're looking at, show the tick, then move on.
+let advanceTimer = null;
+function autoAdvance(before) {
+  const after = nextStep();
+  if (after === before || current !== before || advanceTimer) return;
+  advanceTimer = setTimeout(() => { advanceTimer = null; if (current === before) go(nextStep()); }, 900);
+}
 
 async function poll() {
   if (document.visibilityState === "visible") {
+    const before = nextStep();
     try { status = await rpc("status"); } catch (e) { status = { state: "error", error: e.message }; }
-    if (current === "autocode") helper = await rpc("codeHelperStatus").catch((e) => ({ error: e.message }));
+    if (current === "pair") helper = await rpc("codeHelperStatus").catch((e) => ({ error: e.message }));
     renderAll();
+    autoAdvance(before);
   }
   setTimeout(poll, 2000);
 }
 chrome.runtime.onMessage.addListener((m) => {
-  if (m?.type === "state") { status = { ...status, state: m.state, error: m.error }; renderAll(); }
+  if (m?.type !== "state") return;
+  const before = nextStep();
+  status = { ...status, state: m.state, error: m.error };
+  renderAll();
+  autoAdvance(before);
 });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") renderAll(); });
 
-function onEnter(step) {
-  if (step === "connect") connectSince = Date.now();
-  if (step === "autocode" && !helper) rpc("codeHelperStatus").then((r) => { helper = r; renderAll(); }).catch(() => {});
-  refreshMarks();
-}
-
-// Code Helper "done" check reads the switch on that page.
-document.querySelector('[data-setting="autoCode"]').id = "autoCode-box";
-
-go(location.hash.slice(1) || "start", { animate: false });
-requestAnimationFrame(() => document.body.classList.add("ready"));
+$("version").textContent = `v${manifest.version}`;
+go(location.hash.slice(1) || nextStep(), { animate: false });
 poll();

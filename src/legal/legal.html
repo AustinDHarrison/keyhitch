@@ -5,27 +5,42 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Passbridge privacy and disclaimer</title>
   <link rel="icon" href="../../icons/32.png" />
+  <script src="../ui/theme.js"></script>
   <link rel="stylesheet" href="../ui/base.css" />
   <link rel="stylesheet" href="../ui/page.css" />
   <style>
     body { display: block; }
-    .doc { max-width: 760px; margin: 0 auto; padding: 64px 32px 96px; }
-    .doc .brand { margin-left: 0; }
-    .doc h1 { margin-bottom: 10px; }
-    .doc h2 { font-size: 20px; margin: 44px 0 10px; letter-spacing: -.01em; }
-    .doc p, .doc li { font-size: 16px; line-height: 1.6; color: var(--fg-2); }
-    .doc li { margin-bottom: 8px; } .doc ul { padding-left: 20px; }
+    .doc { max-width: 680px; margin: 0 auto; padding: var(--s7) var(--s5) var(--s8); }
+    .doc .brand { margin-bottom: var(--s7); }
+    .doc h1 { font-size: 36px; margin-bottom: var(--s3); }
+    .doc h2 { font: 700 17px/1.2 var(--display); font-stretch: 125%; letter-spacing: -0.02em; text-transform: none; color: var(--fg);
+      margin: var(--s6) 0 var(--s3); padding-top: var(--s4); border-top: 1px solid var(--line); }
+    .doc p, .doc li { line-height: 1.6; color: var(--fg-2); }
+    .doc li { margin-bottom: var(--s2); } .doc ul { padding-left: 18px; }
     .doc b { color: var(--fg); font-weight: 600; }
-    .doc .callout { margin: 28px 0 0; padding: 18px 20px; border-radius: 12px; background: var(--bg); box-shadow: 0 0 0 1px var(--line); }
+    .doc .callout { margin: var(--s5) 0 0; padding: 2px 0 2px var(--s4); border-left: 2px solid var(--accent-ink); }
     .doc .callout p { margin: 0; color: var(--fg); }
-    .doc .updated { font-size: 14px; color: var(--fg-3); }
+    .doc .updated { font: 500 11px var(--mono); color: var(--fg-2); }
+    .doc .changed[hidden] { display: none; }
+    .doc .changed { margin: 0 0 var(--s6); padding: var(--s4) var(--s5); border: 1px solid var(--accent-ink); border-radius: 10px; }
+    .doc .changed h2 { margin: 0 0 var(--s2); padding: 0; border: 0; }
+    .doc .changed p { margin: 0 0 var(--s3); }
+    .doc .changed ul { margin: 0 0 var(--s4); }
   </style>
 </head>
 <body>
   <article class="doc">
     <div class="brand"><img src="../../icons/48.png" width="24" height="24" alt="" /> Passbridge</div>
+    <div class="changed" id="changed" hidden>
+      <h2>This notice has changed</h2>
+      <p>Passbridge was updated, and it now handles some data differently. Here's what's new:</p>
+      <ul id="changedList"></ul>
+      <p>Nothing new is switched on until you accept. Everything you already used keeps working.</p>
+      <button class="btn primary" type="button" id="acceptChanged">Accept</button>
+    </div>
     <h1>Privacy and disclaimer</h1>
-    <p class="updated">Last updated 16 December 2026</p>
+    <p class="updated">Last updated 17 December 2026</p>
+    <p>The complete privacy policy, covering this extension, the Mac helper, the website and donations, is at <a href="https://usepassbridge.com/privacy" target="_blank">usepassbridge.com/privacy</a>.</p>
 
     <div class="callout"><p>Passbridge is an independent, unofficial project. It is <b>not made, endorsed or supported by
       Apple</b>, and it is provided <b>as is, without any warranty</b>. Use it at your own risk.</p></div>
@@ -42,19 +57,20 @@
       <li><b>Your responsibility.</b> You are responsible for the security of your computer, your Apple account and your
         passwords, and for checking that Passbridge fills the right details into the right site. Keep your own way back
         into important accounts (for example, recovery codes) in case Passbridge or a site misbehaves.</li>
-      <li><b>Code Helper and Accessibility.</b> The optional Code Helper needs macOS Accessibility access, a broad
-        permission that lets an app read text on screen. It is designed to read only Apple's pairing dialog, but you
+      <li><b>Passbridge Helper and Accessibility.</b> The optional Passbridge Helper needs macOS Accessibility access, a broad
+        permission that lets an app read text on screen. It is designed to read only Apple's pairing dialog and notification, but you
         grant that permission at your own discretion. The downloadable app is not signed or notarized by Apple.</li>
       <li><b>Limitation of liability.</b> To the fullest extent the law allows, the people who make Passbridge are not
         liable for any loss or damage arising from its use or inability to use it, including lost data, locked or
         compromised accounts, or indirect or consequential loss. Nothing here limits rights you have that cannot be
         limited by law.</li>
-      <li><b>Changes.</b> This notice may be updated. Continuing to use Passbridge after a change means you accept the
-        updated version.</li>
+      <li><b>Changes.</b> If Passbridge starts handling data in a new way, this notice and
+        usepassbridge.com/privacy are updated first. After the update, Passbridge opens this page and lists what changed,
+        and nothing new is switched on until you accept.</li>
     </ul>
 
-    <h2 id="autocode">Automatic code entry (Code Helper)</h2>
-    <p>The Code Helper is optional and off until you install it and turn on <b>Fill the code automatically</b>. If you use it:</p>
+    <h2 id="autocode">Automatic code entry (Passbridge Helper)</h2>
+    <p>Passbridge Helper is optional and off until you install it and turn on <b>Enter the pairing code for me</b>. If you use it:</p>
     <ul>
       <li><b>It reads your screen.</b> With the Accessibility permission you grant, it reads the text of Apple's
         “Enable Password AutoFill” dialog and of Notification Center to find the 6-digit pairing code. It only looks
@@ -64,7 +80,7 @@
         the dialog's <b>Done</b> button for you.</li>
       <li><b>It removes a human check.</b> Typing the code yourself proves a person approved the pairing. With
         automatic entry, any pairing Passbridge starts on your Mac is approved without you reading the code. Passbridge
-        only starts a pairing when you open it or ask it to fill, and the Code Helper only answers Passbridge's own
+        only starts a pairing when you open it or ask it to fill, and Passbridge Helper only answers Passbridge's own
         host launched by Chrome, Edge or Brave, but you accept this trade-off by turning it on.</li>
       <li><b>Edit in Passwords.</b> When you press the edit button on a login in the popup, the helper opens Apple's
         Passwords app and, with the Accessibility permission, types that site's name into the app's search field. It
@@ -120,8 +136,9 @@
     </ul>
     <p><b>What it doesn't do.</b> No analytics, tracking or ads, and no servers of its own. Passbridge doesn't sell or
       share your data or use it for anything except filling and saving your logins.</p>
-    <p><b>Removing data.</b> Removing the extension deletes everything it stored, including password health records. The Code Helper can be removed with the
+    <p><b>Removing data.</b> Removing the extension deletes everything it stored, including password health records. Passbridge Helper can be removed with the
       steps in Install help.</p>
   </article>
+  <script type="module" src="legal.js"></script>
 </body>
 </html>

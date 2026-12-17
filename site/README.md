@@ -1,0 +1,51 @@
+# usepassbridge.com
+
+The Passbridge website: the landing page, plus donations taken with Stripe's embedded checkout on `/donate`.
+It's a small Node server (`server.js`) with one dependency, `stripe`. There's no build step.
+
+## Run it locally
+
+```sh
+cd site
+npm install
+cp .env.example .env    # add Stripe test keys to turn donations on
+npm start               # http://localhost:3000
+npm test                # route and header checks
+```
+
+Without Stripe keys the site still works, and the donate page says donations aren't switched on yet.
+The contact form stays off (the email links still work) until the Turnstile and SMTP settings in `.env` are filled in.
+
+## Pages
+
+| Path | What it is |
+| --- | --- |
+| `/` | Landing page (`public/index.html`) |
+| `/donate` | Pick £3, £5, £10 or another amount; Stripe's checkout opens in the page |
+| `/donate/thanks` | Stripe returns here; shows whether the payment went through |
+| `/api/donate` | `POST {amount}` in pence; creates a Checkout Session and returns its client secret |
+| `/contact` | Email addresses by topic, plus a form (Turnstile spam check, emailed via SMTP, nothing stored) |
+| `/api/contact` | `POST {topic, name, email, message, token}`; 5 per IP per hour |
+| `/privacy` | Privacy policy |
+| `/api/donate/status` | Returns only the session's status, never the email or amount |
+
+The extension's Donate buttons link to `https://usepassbridge.com/donate`.
+
+## Deploy on a VPS
+
+1. Install Node 20 or later.
+2. Copy this folder to `/srv/passbridge-site`, run `npm install --omit=dev`, and create `.env` from `.env.example`.
+3. Add a system user: `sudo useradd --system passbridge`, and give it read access to the folder.
+4. Install `passbridge-site.service` (instructions at the top of the file).
+5. Put a TLS proxy in front. With Caddy, the whole config is:
+
+   ```
+   usepassbridge.com {
+     reverse_proxy 127.0.0.1:3000
+   }
+   ```
+
+6. In Stripe, try a test card (4242 4242 4242 4242) with test keys, then switch `.env` to live keys and restart.
+
+Payments and receipts are in your Stripe dashboard. The site keeps no record of donations and sets no cookies.
+Third-party content: Cloudflare Web Analytics' cookieless beacon on every page, and Stripe's script and frames on `/donate` only.

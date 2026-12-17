@@ -2,17 +2,24 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <script src="../ui/theme.js"></script>
   <link rel="stylesheet" href="../ui/base.css" />
   <style>
-    html, body { background: var(--bg); border-radius: 14px; overflow: hidden; }
-    .head { display: flex; align-items: center; gap: 6px; padding: 9px 12px 4px; font-size: 11px; color: var(--fg-2); }
-    .head .ic { color: var(--accent); }
-    .head b { flex: 1; font-weight: 600; color: var(--fg); }
-    .list { padding: 2px 5px 6px; }
-    .row .site-icon { width: 28px; height: 28px; border-radius: 8px; }
-    .row .kbd { font-size: 10.5px; color: var(--fg-3); }
-    .pad { padding: 4px 8px 10px; }
-    .err { padding: 6px 12px 12px; color: var(--danger); font-size: 12px; }
+    /* Tight density: 40px rows, 4px frame padding, one hairline footer. */
+    html, body { background: var(--bg); border-radius: var(--r-md); overflow: hidden; }
+    body { box-shadow: inset 0 0 0 1px var(--line-2); }
+    .list { padding: var(--s1); }
+    .row { min-height: 40px; padding: 3px 8px 3px 10px; }
+    .row .u { font-size: 13px; }
+    .row kbd { color: var(--fg-2); }
+    .head { display: flex; align-items: center; gap: var(--s2); height: 28px; padding: 0 10px;
+      border-top: 1px solid var(--line); font-size: 11px; color: var(--fg-2); }
+    .head .mark { display: grid; color: var(--accent-ink); }
+    .head b { flex: 1; font-weight: 500; letter-spacing: .01em; }
+    .head .keys { font: 500 11px var(--mono); }
+    .note { padding: 0 10px var(--s2); font-size: 11.5px; color: var(--fg-2); line-height: 1.4; }
+    .pad { padding: var(--s2); }
+    .err { padding: 10px; color: var(--danger); font-size: 12px; }
   </style>
 </head>
 <body>

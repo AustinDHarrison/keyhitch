@@ -2,6 +2,8 @@
 
 import { SessionManager } from "./lib/session.js";
 import { breachCount, fingerprint, strength, summarize } from "./lib/health.js";
+import { USED_KEY, recordUse } from "./lib/rank.js";
+import { NOTICE_VERSION, acceptedVersion } from "./lib/notice.js";
 
 const session = new SessionManager();
 const DEFAULTS = {
@@ -24,7 +26,20 @@ chrome.runtime.onStartup.addListener(() => session.ensure());
 chrome.runtime.onInstalled.addListener(({ reason }) => {
   session.ensure();
   applyChromePasswordSetting();
-  if (reason === "install") chrome.tabs.create({ url: chrome.runtime.getURL("src/welcome/welcome.html") });
+  if (reason === "install") chrome.tabs.create({ url: chrome.runtime.getURL("src/setup/setup.html") });
+  if (reason === "update") showNoticeIfChanged();
+});
+
+// After an update that changes the privacy notice, show it to anyone who accepted an older
+// version. People who never finished setup see the current notice there instead.
+async function showNoticeIfChanged() {
+  const seen = await acceptedVersion();
+  if (seen > 0 && seen < NOTICE_VERSION) chrome.tabs.create({ url: chrome.runtime.getURL(`src/legal/legal.html?updated=${seen}`) });
+}
+
+// Turning password health off deletes what it stored, as the privacy notice promises.
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "sync" && changes.passwordHealth?.newValue === false) chrome.storage.local.remove([HEALTH_KEY, HEALTH_SECRET]);
 });
 
 // Turn Chrome's own "Save password?" prompt off while Passbridge handles saving. Chrome gives
@@ -142,7 +157,7 @@ async function autoFillCode() {
   let res;
   autoCodeRunning = true;
   try { res = await chrome.runtime.sendNativeMessage(CODE_HOST, { op: "waitForCode", timeoutMs: 30000 }); }
-  catch (e) { return broadcast({ type: "autoCode", error: "Code Helper isn't installed" }); }
+  catch (e) { return broadcast({ type: "autoCode", error: "Passbridge Helper isn't installed" }); }
   finally { autoCodeRunning = false; }
   if (session.state !== "awaiting-pin") return;
   if (!res?.code) return broadcast({ type: "autoCode", error: codeHelperError(res?.error) });
@@ -151,11 +166,11 @@ async function autoFillCode() {
 }
 
 const codeHelperError = (e) => ({
-  "agent-not-running": "Code Helper isn't running",
-  "accessibility-not-granted": "Code Helper needs Accessibility access",
-  unauthorized: "Code Helper refused the request",
+  "agent-not-running": "Passbridge Helper isn't running",
+  "accessibility-not-granted": "Passbridge Helper needs Accessibility access",
+  unauthorized: "Passbridge Helper refused the request",
   timeout: "Didn't see a code. Type it in.",
-}[e] ?? `Code Helper: ${e ?? "no reply"}`);
+}[e] ?? `Passbridge Helper: ${e ?? "no reply"}`);
 
 // ---------- saving new and changed passwords ----------
 //
@@ -244,8 +259,20 @@ async function healthSummary() {
   return { issues, checked: records.length, enabled: (await settings()).passwordHealth };
 }
 
+// Which login was last used on each site, so the popup can put it first (site and username only).
+let usedQueue = Promise.resolve();
+function rememberUse(hostname, username) {
+  if (!hostname || username == null) return usedQueue;
+  usedQueue = usedQueue.then(async () => {
+    const { [USED_KEY]: map = {} } = await chrome.storage.local.get(USED_KEY);
+    await chrome.storage.local.set({ [USED_KEY]: recordUse(map, hostname, username) });
+  }).catch(() => {});
+  return usedQueue;
+}
+
 async function rememberFill(hostname, creds) {
   learnEmail(creds.username).catch(() => {});
+  rememberUse(hostname, creds.username);
   checkHealth(hostname, creds.username, creds.password);
   for (const [k, t] of recentFills) if (Date.now() - t > 30 * 60000) recentFills.delete(k);
   recentFills.set(await fillHash(hostname, creds.username, creds.password), Date.now());
@@ -438,6 +465,7 @@ const handlers = {
     if (field === "username") return { text: login.username };
     const { password } = await session.password(hostname, login);
     checkHealth(hostname, login.username, password);
+    rememberUse(hostname, login.username);
     return { text: password }; // only ever returned to our own popup
   },
 

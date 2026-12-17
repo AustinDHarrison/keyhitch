@@ -1,4 +1,4 @@
-import { h, rpc, siteIcon } from "../ui/rpc.js";
+import { h, rpc } from "../ui/rpc.js";
 import { icon } from "../ui/icons.js";
 import { pinView } from "../ui/pin.js";
 import { guardClicks } from "../ui/visibility.js";
@@ -14,8 +14,12 @@ const close = () => ui("close");
 const dismiss = (never = false) => rpc("saveDismiss", { token, never }).catch(close);
 addEventListener("keydown", (e) => { if (e.key === "Escape") dismiss(); });
 
+const MARK = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v15h-5.5v-3.5a4.5 4.5 0 0 0-9 0V20H2z" fill="currentColor"/></svg>';
+const mark = () => { const m = h("span", { class: "mark" }); m.innerHTML = MARK; return m; };
+
 function done(text) {
-  root.replaceChildren(h("div", { class: "done" }, icon("check", 18), text));
+  root.replaceChildren(h("div", { class: "bar done" }, h("span", { class: "ic" }, icon("check", 16)),
+    h("div", { class: "msg" }, h("span", { class: "q" }, text))));
   setTimeout(close, 2200);
 }
 
@@ -24,46 +28,52 @@ async function render() {
   try { ctx = await rpc("saveContext", { token }); }
   catch { return close(); }
   if (ctx.kind === "same") return close();
-  if (ctx.kind === "saved") return done("Saved to iCloud Keychain");
+  if (ctx.kind === "saved") return done("Saved to Apple Passwords");
 
-  const header = (title) => h("div", { class: "top" },
-    siteIcon(ctx.hostname),
-    h("div", { class: "txt" }, h("div", { class: "title" }, title), h("div", { class: "host" }, ctx.hostname)),
-    h("button", { class: "icon-btn close", title: "Not now", onclick: () => dismiss() }, "✕"));
+  const host = h("span", { class: "host" }, ctx.hostname);
 
   if (ctx.kind === "locked") {
-    const v = pinView({ compact: true, onUnlocked: render });
-    root.replaceChildren(h("div", { class: "card" }, header("Unlock to save this password"), v.root));
-    v.start(ctx.state === "awaiting-pin");
+    const unlock = h("button", { class: "btn primary", onclick: () => {
+      const v = pinView({ compact: true, onUnlocked: render });
+      unlock.remove();
+      root.append(v.root);
+      v.start(ctx.state === "awaiting-pin");
+    } }, "Unlock");
+    root.replaceChildren(h("div", { class: "bar" }, mark(),
+      h("div", { class: "msg" }, h("span", { class: "q" }, "Unlock Passbridge to save this password"), host),
+      h("div", { class: "acts" }, h("button", { class: "btn", onclick: () => dismiss() }, "Not now"), unlock)));
+    if (ctx.state === "awaiting-pin") unlock.click();
     return;
   }
 
   const isUpdate = ctx.kind === "update";
-  const user = h("input", { value: ctx.username, placeholder: "Username", spellcheck: "false", "aria-label": "Username" });
+  const user = h("input", { class: "user", value: ctx.username, placeholder: "username", spellcheck: "false",
+    "aria-label": "Username", size: Math.max(8, Math.min(28, (ctx.username || "").length + 1)) });
+  user.addEventListener("input", () => { user.size = Math.max(8, Math.min(28, user.value.length + 1)); });
   const err = h("div", { class: "err", hidden: true });
   const save = h("button", { class: "btn primary", onclick: async () => {
     save.disabled = true;
     save.textContent = isUpdate ? "Updating…" : "Saving…";
     try {
       await rpc("saveConfirm", { token, username: user.value });
-      done(isUpdate ? "Password updated" : "Saved to iCloud Keychain");
+      done(isUpdate ? "Password updated in Apple Passwords" : "Saved to Apple Passwords");
     } catch (e) {
       err.hidden = false; err.textContent = e.message;
       save.disabled = false; save.textContent = isUpdate ? "Update" : "Save";
     }
   } }, isUpdate ? "Update" : "Save");
+  user.addEventListener("keydown", (e) => { if (e.key === "Enter") save.click(); });
 
-  root.replaceChildren(h("div", { class: "card" },
-    header(isUpdate ? "Update saved password?" : "Save password to iCloud Keychain?"),
-    h("div", { class: "fields" },
-      h("label", { class: "field" }, icon("user", 14), isUpdate ? h("span", { class: "dots", style: "letter-spacing:0" }, ctx.username) : user),
-      h("div", { class: "field" }, icon("key", 14), h("span", { class: "dots" }, "••••••••••"))),
-    h("div", { class: "actions" },
+  root.replaceChildren(h("div", { class: "bar" }, mark(),
+    h("div", { class: "msg" },
+      isUpdate
+        ? [h("span", { class: "q" }, "Update the saved password for"), h("span", { class: "q" }, h("b", {}, ctx.username)), host]
+        : [h("span", { class: "q" }, "Save to Apple Passwords:"), user, host]),
+    h("div", { class: "acts" },
       isUpdate ? null : h("button", { class: "link", onclick: () => dismiss(true) }, "Never for this site"),
-      h("span", { class: "spacer" }),
       h("button", { class: "btn", onclick: () => dismiss() }, "Not now"),
-      save),
-    err));
+      save)),
+    err);
   save.focus();
 }
 

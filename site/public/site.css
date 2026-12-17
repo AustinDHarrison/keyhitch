@@ -49,6 +49,7 @@ html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { animation: none !important; } }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 400 17px/1.55 var(--body); -webkit-font-smoothing: antialiased; }
 a { color: inherit; }
+::selection { background: var(--accent); color: #12130F; }
 a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
 .d { font-family: var(--display); font-weight: 700; font-stretch: 125%; letter-spacing: -0.03em; }
 .wrap { max-width: 1180px; margin: 0 auto; padding: 0 var(--s6); }

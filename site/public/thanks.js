@@ -7,7 +7,7 @@
   try { if (id) status = (await (await fetch(`/api/donate/status?session_id=${encodeURIComponent(id)}`)).json()).status; } catch {}
   if (status === "complete") {
     title.textContent = "Thank you so much.";
-    lead.textContent = "Your donation went through, and it really does make a difference. It keeps this site running and buys the time to fix Passbridge whenever Apple changes something. Thank you for backing it.";
+    lead.textContent = "Your donation went through, and it really does make a difference. It keeps this site running and gives Passbridge more time to grow. Thank you for backing it.";
     note.textContent = "Stripe has emailed you a receipt.";
     note.hidden = false;
     heart.removeAttribute("hidden");

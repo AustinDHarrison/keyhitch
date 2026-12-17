@@ -1,5 +1,8 @@
 # Passbridge privacy policy
 
+The full, current policy is at **https://usepassbridge.com/privacy**. It covers the extension, the
+Passbridge Helper Mac app, the website and donations. This file is a summary for the extension.
+
 Passbridge is a Chrome extension that lets you use the passwords, verification codes and
 passkeys saved in your iCloud Keychain. It is unofficial and not affiliated with Apple.
 

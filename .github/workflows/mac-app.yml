@@ -9,6 +9,11 @@ on:
   pull_request:
     paths: ["mac/**", "scripts/build-mac-app.sh", ".github/workflows/mac-app.yml"]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Attach this build to an existing release (e.g. v1.1.0). Leave empty to only build."
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -29,9 +34,10 @@ jobs:
             dist/Keyhitch-Helper.zip
             dist/Keyhitch-Helper.zip.sha256
       - name: Attach to release
-        if: startsWith(github.ref, 'refs/tags/')
+        if: startsWith(github.ref, 'refs/tags/') || inputs.release_tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "Keyhitch $GITHUB_REF_NAME" --generate-notes || true
-          gh release upload "$GITHUB_REF_NAME" dist/Keyhitch-Helper.dmg dist/Keyhitch-Helper.dmg.sha256 dist/Keyhitch-Helper.zip dist/Keyhitch-Helper.zip.sha256 --clobber
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Keyhitch $TAG" --generate-notes || true
+          gh release upload "$TAG" dist/Keyhitch-Helper.dmg dist/Keyhitch-Helper.dmg.sha256 dist/Keyhitch-Helper.zip dist/Keyhitch-Helper.zip.sha256 --clobber

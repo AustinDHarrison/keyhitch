@@ -1,6 +1,7 @@
 // First-run setup when someone opens the downloaded app (rather than launchd starting the agent).
 // It does what scripts/install-macos.sh and mac/install.sh do, with no Terminal:
-//   1. copies the app to ~/Applications/Keyhitch Helper.app (out of Downloads / translocation)
+//   1. keeps the app where it is if it was dragged into /Applications (from the .dmg); otherwise
+//      copies it to ~/Applications/Keyhitch Helper.app (out of Downloads, the disk image or translocation)
 //   2. registers Apple's password helper for Keyhitch (dev.keyhitch.helper)
 //   3. registers the Code Helper host (dev.keyhitch.code) and starts the agent at login
 // The agent then asks macOS for Accessibility access itself.
@@ -18,7 +19,19 @@ enum Setup {
   ]
 
   static var home: URL { FileManager.default.homeDirectoryForCurrentUser }
-  static var installedApp: URL { home.appendingPathComponent("Applications/Keyhitch Helper.app") }
+  /// Where the .dmg's Applications link puts it.
+  static let systemApp = URL(fileURLWithPath: "/Applications/Keyhitch Helper.app")
+  /// Where setup copies it when it is opened from anywhere else.
+  static var userApp: URL { home.appendingPathComponent("Applications/Keyhitch Helper.app") }
+  /// The copy the login item and the browsers' host files point at: /Applications when the app runs
+  /// from there, or when only that copy exists; otherwise the one in the home folder.
+  static var installedApp: URL {
+    let running = Bundle.main.bundleURL.resolvingSymlinksInPath().standardizedFileURL
+    if running == systemApp.standardizedFileURL { return systemApp }
+    let fm = FileManager.default
+    if fm.fileExists(atPath: systemApp.path) && !fm.fileExists(atPath: userApp.path) { return systemApp }
+    return userApp
+  }
   /// Where versions before 0.8.1 installed it. Removed on install and uninstall.
   static var legacyApp: URL { home.appendingPathComponent("Applications/PassbridgeCodeHelper.app") }
   static var plistURL: URL { home.appendingPathComponent("Library/LaunchAgents/\(label).plist") }
@@ -96,6 +109,15 @@ enum Setup {
                                                   andPath: dest.appendingPathComponent(exe).path)
     run("/bin/launchctl", ["bootout", "gui/\(getuid())/\(label)"])
     if source != legacyApp.standardizedFileURL { try? fm.removeItem(at: legacyApp) }
+    // Running from /Applications: an older copy in the home folder would only confuse things.
+    // If it was a different build, its Accessibility grant no longer fits this one.
+    if dest == systemApp.standardizedFileURL, fm.fileExists(atPath: userApp.path) {
+      if !fm.contentsEqual(atPath: userApp.appendingPathComponent(exe).path, andPath: source.appendingPathComponent(exe).path) {
+        run("/usr/bin/tccutil", ["reset", "Accessibility", label])
+        out.reinstalled = true
+      }
+      try? fm.removeItem(at: userApp)
+    }
     removePassbridge()
     if !same {
       try fm.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -173,7 +195,8 @@ enum Setup {
     try? fm.removeItem(at: plistURL)
     try? fm.removeItem(at: home.appendingPathComponent("Library/Application Support/Keyhitch", isDirectory: true))
     run("/usr/bin/tccutil", ["reset", "Accessibility", label])
-    try? fm.removeItem(at: installedApp)
+    try? fm.removeItem(at: userApp)
+    try? fm.removeItem(at: systemApp)
     try? fm.removeItem(at: legacyApp)
     removePassbridge()
     run("/bin/launchctl", ["bootout", "gui/\(getuid())/\(label)"])

@@ -5,7 +5,7 @@
 //   1. Ask api.github.com for the latest release of AustinDHarrison/keyhitch.
 //   2. Download Keyhitch-Helper.zip and its .sha256 from that release (github.com only, HTTPS).
 //   3. Check the SHA-256, unzip, check the bundle ID, the version (must be newer) and the code
-//      signature, then swap it into ~/Applications/Keyhitch Helper.app.
+//      signature, then swap it into the installed copy (/Applications or ~/Applications).
 //   4. Refresh the native host files and the Accessibility entry. The caller restarts the agent.
 // The app is ad-hoc signed, so macOS treats each build as a new app: Accessibility has to be
 // switched on again after an update (the stale entry is reset so the switch shows the truth).

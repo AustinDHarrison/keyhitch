@@ -25,7 +25,7 @@ Settings › Updates in the extension shows both parts and what to do:
 
 The check reads `api.github.com/repos/AustinDHarrison/keyhitch/releases/latest`, so:
 - the release must not be a draft or pre-release, and its tag must match the manifest version;
-- the Mac app workflow attaches `Keyhitch-Helper.zip` a few minutes after the tag. Until then
+- the Mac app workflow attaches `Keyhitch-Helper.dmg` (the download) and `Keyhitch-Helper.zip` (for the Update button) a few minutes after the tag. Until then
   Settings says the Mac app is still being built.
 
 Because the Mac app is ad-hoc signed, each update needs Accessibility switched on again.

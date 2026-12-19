@@ -7,7 +7,7 @@ import { NOTICE_KEY, NOTICE_VERSION, acceptedVersion, acceptNotice } from "../li
 
 const DEV_ID = "nafclhgdbmcmhnmhkdmmcilioojcbpjm";
 // The Mac app built by .github/workflows/mac-app.yml and attached to each release.
-const HELPER_DOWNLOAD = "https://github.com/AustinDHarrison/keyhitch/releases/latest/download/Keyhitch-Helper.zip";
+const HELPER_DOWNLOAD = "https://github.com/AustinDHarrison/keyhitch/releases/latest/download/Keyhitch-Helper.dmg";
 const STORE_ID = "cpadhoekiamjneflelmcdoieicpdelcf";
 const DOWNLOADED = "pb.helperDownloaded";
 const BROWSERS = ["Google/Chrome", "Google/Chrome Beta", "Google/Chrome Canary", "Chromium",
@@ -212,7 +212,7 @@ function render() {
   $("stHelper").textContent = ok ? "connected" : "not open yet";
   $("stApple").textContent = ok ? "reachable" : "waiting";
   $("tdDownload").classList.toggle("done", downloaded || ok);
-  $("tdDownloadNote").textContent = downloaded || ok ? "In your Downloads folder." : "A small Mac app, from the Keyhitch releases on GitHub.";
+  $("tdDownloadNote").textContent = downloaded || ok ? "Open it, then drag Keyhitch Helper to Applications." : "A small Mac app, from the Keyhitch releases on GitHub.";
   $("tdOpen").classList.toggle("done", ok);
   $("tdLink").classList.toggle("done", ok);
   $("tdLinkNote").textContent = ok ? "Connected. You can close Keyhitch Helper's window." : "One click. It registers Apple's password helper for Chrome, Edge and Brave.";

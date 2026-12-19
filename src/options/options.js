@@ -159,7 +159,7 @@ function renderUpdates(u) {
     $("helperState").textContent = hText;
     $("helperAct").replaceChildren(
       helper.state === "available" ? button("Update", updateHelper) :
-      helper.state === "old" ? linkTo("Download", "https://github.com/AustinDHarrison/keyhitch/releases/latest/download/Keyhitch-Helper.zip") :
+      helper.state === "old" ? linkTo("Download", "https://github.com/AustinDHarrison/keyhitch/releases/latest/download/Keyhitch-Helper.dmg") :
       helper.state === "missing" ? linkTo("Set up", chrome.runtime.getURL("src/setup/setup.html#connect")) : "");
   }
   $("checkedAt").textContent = u.error ? `Couldn't check: ${u.error}` : u.checkedAt ? `Checked ${ago(u.checkedAt)}` : "Not checked yet";
@@ -235,7 +235,7 @@ if (start === "tour") requestAnimationFrame(() => startTour());
 $("removeCmd").textContent =
   // Also removes a helper installed under the old Passbridge name.
   "for l in dev.keyhitch.codehelper dev.passbridge.codehelper; do launchctl bootout gui/$(id -u)/$l 2>/dev/null; rm -f ~/Library/LaunchAgents/$l.plist; tccutil reset Accessibility $l; done; " +
-  "rm -rf ~/Applications/Keyhitch\\ Helper.app ~/Applications/Passbridge\\ Helper.app ~/Applications/PassbridgeCodeHelper.app ~/Library/Application\\ Support/Keyhitch ~/Library/Application\\ Support/Passbridge; " +
+  "rm -rf ~/Applications/Keyhitch\\ Helper.app /Applications/Keyhitch\\ Helper.app ~/Applications/Passbridge\\ Helper.app ~/Applications/PassbridgeCodeHelper.app ~/Library/Application\\ Support/Keyhitch ~/Library/Application\\ Support/Passbridge; " +
   "find ~/Library/Application\\ Support -maxdepth 4 \\( -path '*/NativeMessagingHosts/dev.keyhitch.*.json' -o -path '*/NativeMessagingHosts/dev.passbridge.*.json' \\) -print -delete";
 for (const btn of document.querySelectorAll(".cmd .copy")) {
   btn.addEventListener("click", async () => {

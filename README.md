@@ -80,7 +80,7 @@ Chrome, Edge and Brave.
 1. **Add the extension.** Download this repository (or `git clone https://github.com/AustinDHarrison/keyhitch`),
    open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick the folder.
 2. **Follow the setup guide.** It opens by itself. On a Mac it gives you the
-   [Keyhitch Helper](https://github.com/AustinDHarrison/keyhitch/releases/latest/download/Keyhitch-Helper.zip)
+   [Keyhitch Helper](https://github.com/AustinDHarrison/keyhitch/releases/latest/download/Keyhitch-Helper.dmg)
    app, which connects Chrome to Apple's password helper and installs the optional Code Helper.
 3. **Pair once.** Type the code your Mac shows. You won't be asked again until the browser quits.
 

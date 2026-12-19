@@ -1,5 +1,5 @@
 #!/bin/bash
-# See Passbridge's first run (welcome page, setup guide) from scratch, in a throwaway Chrome
+# See Keyhitch's first run (welcome page, setup guide) from scratch, in a throwaway Chrome
 # profile, without losing your real setup.
 #
 #   ./scripts/first-run-sandbox.sh                 start (waits until that Chrome window quits)
@@ -7,18 +7,18 @@
 #   ./scripts/first-run-sandbox.sh --restore       put your real setup back (if a run was cut short)
 #
 # How it works: Chrome reads native host registrations from <profile folder>/NativeMessagingHosts.
-# The throwaway profile's folder is linked to your real Chrome one, and your real Passbridge
+# The throwaway profile's folder is linked to your real Chrome one, and your real Keyhitch
 # registration is copied to a safe place and taken out while the test runs. Running the setup
 # guide's Terminal command in the test therefore works for real. When the test Chrome quits (or
 # you press Ctrl-C, or run --restore), your original files are put back exactly as they were.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SANDBOX="/tmp/passbridge-fresh"
+SANDBOX="/tmp/keyhitch-fresh"
 REAL="$HOME/Library/Application Support/Google/Chrome/NativeMessagingHosts"
-STASH="$HOME/Library/Application Support/Passbridge/first-run-backup"
-HOSTS=(dev.passbridge.helper.json)
-for a in "$@"; do [[ "$a" == "--code-helper" ]] && HOSTS+=(dev.passbridge.code.json); done
+STASH="$HOME/Library/Application Support/Keyhitch/first-run-backup"
+HOSTS=(dev.keyhitch.helper.json)
+for a in "$@"; do [[ "$a" == "--code-helper" ]] && HOSTS+=(dev.keyhitch.code.json); done
 
 restore() {
   local any=0
@@ -53,16 +53,16 @@ trap 'echo; restore' EXIT
 trap 'exit 130' INT TERM
 
 # 2. A brand-new profile whose registrations folder is your real one.
-[[ "$SANDBOX" == /tmp/passbridge-fresh ]] && rm -rf "$SANDBOX"
+[[ "$SANDBOX" == /tmp/keyhitch-fresh ]] && rm -rf "$SANDBOX"
 mkdir -p "$SANDBOX"
 ln -s "$REAL" "$SANDBOX/NativeMessagingHosts"
 
-# 3. Launch it. Recent Chrome versions ignore --load-extension; if Passbridge isn't on the
+# 3. Launch it. Recent Chrome versions ignore --load-extension; if Keyhitch isn't on the
 #    extensions page that opens, turn on Developer mode and use Load unpacked (path is copied).
 printf %s "$REPO" | pbcopy 2>/dev/null || true
 echo
 echo "Opening a fresh Chrome profile. Your real Chrome isn't touched."
-echo "If Passbridge isn't listed: Developer mode → Load unpacked → paste: $REPO"
+echo "If Keyhitch isn't listed: Developer mode → Load unpacked → paste: $REPO"
 echo "Quit that Chrome window (⌘Q) when you're done; your setup is restored automatically."
 open -W -na "Google Chrome" --args \
   --user-data-dir="$SANDBOX" --no-first-run --no-default-browser-check \

@@ -1,11 +1,11 @@
 # Registers the iCloud for Windows password helper as a native messaging host for
-# Passbridge, under our own host name. Apple's registration is left untouched.
+# Keyhitch, under our own host name. Apple's registration is left untouched.
 #   powershell -ExecutionPolicy Bypass -File install-windows.ps1 [-Remove] [-ExtId <id>]
 param([switch]$Remove, [string]$ExtId = "")
 $ErrorActionPreference = "Stop"
-$HostName = "dev.passbridge.helper"
+$HostName = "dev.keyhitch.helper"
 $Browsers = @("Google\Chrome", "Chromium", "BraveSoftware\Brave-Browser", "Microsoft\Edge", "Vivaldi")
-$Dir = Join-Path $env:LOCALAPPDATA "Passbridge"
+$Dir = Join-Path $env:LOCALAPPDATA "Keyhitch"
 $OurManifest = Join-Path $Dir "$HostName.json"
 # Allowed extension IDs: extension-ids.txt (developer + Web Store builds), plus -ExtId.
 $Ids = @(Get-Content (Join-Path $PSScriptRoot "extension-ids.txt") -ErrorAction SilentlyContinue | Where-Object { $_ -match '^[a-p]{32}$' })
@@ -36,7 +36,7 @@ if (-not [System.IO.Path]::IsPathRooted($helper)) { $helper = Join-Path (Split-P
 Write-Host "Helper: $helper"
 
 New-Item -ItemType Directory -Force -Path $Dir | Out-Null
-@{ name = $HostName; description = "Apple password manager helper (registered for Passbridge)"; path = $helper; type = "stdio";
+@{ name = $HostName; description = "Apple password manager helper (registered for Keyhitch)"; path = $helper; type = "stdio";
    allowed_origins = $Origins } | ConvertTo-Json | Set-Content -Encoding UTF8 $OurManifest
 
 foreach ($b in $Browsers) {

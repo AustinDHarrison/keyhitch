@@ -13,7 +13,17 @@ const DEFAULTS = {
   offerToSave: true, saveWithoutAsking: false, passkeys: true, replaceChromePasswords: true, hideChromeMenu: true, hideChromeAddresses: "login", clearClipboardSeconds: 60,
   offerEmails: true, myEmails: [], learnEmails: true, passwordHealth: true, breachCheck: true, updateCheck: true,
 };
-const CODE_HOST = "dev.passbridge.code";
+const CODE_HOST = "dev.keyhitch.code";
+const OLD_CODE_HOST = "dev.passbridge.code"; // the helper's host name before the rename to Keyhitch
+
+// Talks to the Code Helper, falling back to a helper installed before the rename.
+async function codeHost(msg) {
+  try { return await chrome.runtime.sendNativeMessage(CODE_HOST, msg); }
+  catch (e) {
+    try { return await chrome.runtime.sendNativeMessage(OLD_CODE_HOST, msg); }
+    catch { throw e; }
+  }
+}
 const EXT_ORIGIN = `chrome-extension://${chrome.runtime.id}/`;
 const inlineTargets = new Map(); // token -> { tabId, frameId, hostname }
 let lastUsed = Date.now();
@@ -44,8 +54,8 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "sync" && changes.passwordHealth?.newValue === false) chrome.storage.local.remove([HEALTH_KEY, HEALTH_SECRET]);
 });
 
-// Turn Chrome's own "Save password?" prompt off while Passbridge handles saving. Chrome gives
-// the setting back automatically if Passbridge is turned off or removed.
+// Turn Chrome's own "Save password?" prompt off while Keyhitch handles saving. Chrome gives
+// the setting back automatically if Keyhitch is turned off or removed.
 // Chrome's address autofill is what offers your email on login fields.
 //   "off": leave Chrome alone; "always": turn it off; "login" (default): turn it off only while
 //   the tab you're looking at has a login form, so shopping and delivery forms keep it.
@@ -92,7 +102,7 @@ session.addEventListener("state", ({ detail: { state } }) => {
   const badge = { ready: "", locked: "•", "awaiting-pin": "•", offline: "", error: "!" }[state] ?? "";
   chrome.action.setBadgeText({ text: badge });
   chrome.action.setBadgeBackgroundColor({ color: state === "error" ? "#ff453a" : "#ff9f0a" });
-  chrome.action.setTitle({ title: `Passbridge: ${labelFor(state)}` });
+  chrome.action.setTitle({ title: `Keyhitch: ${labelFor(state)}` });
   broadcast({ type: "state", ...session.status() });
 });
 
@@ -130,7 +140,7 @@ chrome.alarms.onAlarm.addListener(async ({ name }) => {
   if (!(await settings()).updateCheck || !(await noticeCurrent())) return;
   const { [UPDATES_KEY]: u } = await chrome.storage.local.get(UPDATES_KEY);
   if (Date.now() - (u?.checkedAt ?? 0) < CHECK_EVERY_MS) return;
-  checkLatest().catch((e) => console.info("[passbridge] update check failed:", e.message));
+  checkLatest().catch((e) => console.info("[keyhitch] update check failed:", e.message));
 });
 
 async function checkLatest() {
@@ -151,7 +161,7 @@ chrome.runtime.onUpdateAvailable.addListener(({ version }) => {
 
 async function helperInfo() {
   try {
-    const r = await chrome.runtime.sendNativeMessage(CODE_HOST, { op: "ping" });
+    const r = await codeHost({ op: "ping" });
     if (r?.error === "agent-not-running" || !r) return null;
     return { version: typeof r.version === "string" ? r.version : null, canUpdate: r.canUpdate === true };
   } catch { return null; }
@@ -212,7 +222,7 @@ async function fillTab(tabId, hostname, payload, onlyFrameId) {
   return { filled: true };
 }
 
-// Optional: the Passbridge Code Helper Mac app reads the code from the notification and
+// Optional: the Keyhitch Code Helper Mac app reads the code from the notification and
 // hands it only to this extension (see mac/README.md). Runs in the background so it still
 // works if the popup closes when the notification appears. Typing the code by hand still
 // works at the same time; whichever arrives first wins.
@@ -220,8 +230,8 @@ let autoCodeRunning = false;
 async function autoFillCode() {
   let res;
   autoCodeRunning = true;
-  try { res = await chrome.runtime.sendNativeMessage(CODE_HOST, { op: "waitForCode", timeoutMs: 30000 }); }
-  catch (e) { return broadcast({ type: "autoCode", error: "Passbridge Helper isn't installed" }); }
+  try { res = await codeHost({ op: "waitForCode", timeoutMs: 30000 }); }
+  catch (e) { return broadcast({ type: "autoCode", error: "Keyhitch Helper isn't installed" }); }
   finally { autoCodeRunning = false; }
   if (session.state !== "awaiting-pin") return;
   if (!res?.code) return broadcast({ type: "autoCode", error: codeHelperError(res?.error) });
@@ -230,11 +240,11 @@ async function autoFillCode() {
 }
 
 const codeHelperError = (e) => ({
-  "agent-not-running": "Passbridge Helper isn't running",
-  "accessibility-not-granted": "Passbridge Helper needs Accessibility access",
-  unauthorized: "Passbridge Helper refused the request",
+  "agent-not-running": "Keyhitch Helper isn't running",
+  "accessibility-not-granted": "Keyhitch Helper needs Accessibility access",
+  unauthorized: "Keyhitch Helper refused the request",
   timeout: "Didn't see a code. Type it in.",
-}[e] ?? `Passbridge Helper: ${e ?? "no reply"}`);
+}[e] ?? `Keyhitch Helper: ${e ?? "no reply"}`);
 
 // ---------- saving new and changed passwords ----------
 //
@@ -251,14 +261,14 @@ function prunePending() {
   for (const [k, v] of pendingSaves) if (Date.now() - v.at > 120000) pendingSaves.delete(k);
 }
 
-// Logins Passbridge just filled, as hashes, so submitting them doesn't trigger a save prompt
+// Logins Keyhitch just filled, as hashes, so submitting them doesn't trigger a save prompt
 // (or a Touch ID check to compare passwords).
 const recentFills = new Map(); // hash -> time
 async function fillHash(hostname, username, password) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${hostname}\n${username}\n${password}`));
   return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, "0")).join("");
 }
-// Email addresses Passbridge offers on sign-up and email fields: the ones you type into
+// Email addresses Keyhitch offers on sign-up and email fields: the ones you type into
 // Settings, plus (if allowed) usernames that look like emails from logins you fill or save.
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const LEARNED_KEY = "learnedEmails";
@@ -279,7 +289,7 @@ async function myEmails() {
 }
 
 // ---------- password health ----------
-// Checked whenever a password passes through Passbridge (fill, copy, save) or when you press
+// Checked whenever a password passes through Keyhitch (fill, copy, save) or when you press
 // "Check this site". Records hold no passwords; see lib/health.js.
 const HEALTH_KEY = "health", HEALTH_SECRET = "healthKey";
 const TWO_PART_TLDS = /\.(co|com|org|net|ac|gov|ltd|me)\.[a-z]{2}$/;
@@ -429,7 +439,7 @@ chrome.alarms.onAlarm.addListener(async ({ name }) => {
     await ensureOffscreen();
     await chrome.runtime.sendMessage({ type: "offscreen:clearClipboard", hash: pending.hash });
   } catch (e) {
-    console.info("[passbridge] clipboard clear failed:", e.message);
+    console.info("[keyhitch] clipboard clear failed:", e.message);
   } finally {
     chrome.offscreen.closeDocument().catch(() => {});
   }
@@ -446,7 +456,7 @@ async function codeCtx(hostname, tabId, frameId = 0) {
 
 // ---------- message API ----------
 
-// The Settings page itself, as its own tab: never a Passbridge frame embedded in a web page.
+// The Settings page itself, as its own tab: never a Keyhitch frame embedded in a web page.
 const fromSettingsPage = (sender) => sender.url?.startsWith(`${EXT_ORIGIN}src/options/`) &&
   (!sender.tab || (sender.frameId === 0 && sender.tab.url?.startsWith(EXT_ORIGIN)));
 const fromExtensionPage = (sender) => sender.id === chrome.runtime.id && sender.url?.startsWith(EXT_ORIGIN);
@@ -462,7 +472,7 @@ const handlers = {
     return { ...session.status(), autoCode };
   },
   async codeHelperStatus() {
-    try { return await chrome.runtime.sendNativeMessage(CODE_HOST, { op: "ping" }); }
+    try { return await codeHost({ op: "ping" }); }
     catch (e) { return { error: e.message }; }
   },
   async submitPin({ pin }) { await session.submitPin(String(pin)); return session.status(); },
@@ -487,7 +497,7 @@ const handlers = {
       const codes = await session.oneTimeCodeAccounts(t?.hostname ?? hostname, ctx);
       return { codes: codes.map(({ code, ...rest }) => rest) }; // codes themselves only on request
     } catch (e) {
-      console.info("[passbridge] code lookup failed:", e.message);
+      console.info("[keyhitch] code lookup failed:", e.message);
       return { codes: [], error: e.message };
     }
   },
@@ -621,7 +631,7 @@ const handlers = {
   // Uninstall (Settings page only: never from a frame inside a web page).
   async uninstallMacHelper(_msg, sender) {
     if (!fromSettingsPage(sender)) throw new Error("Not allowed here");
-    try { return await chrome.runtime.sendNativeMessage(CODE_HOST, { op: "uninstall" }); }
+    try { return await codeHost({ op: "uninstall" }); }
     catch (e) { return { error: e.message }; }
   },
   // "Edit in Passwords" in the popup. Apple's app has no link to one entry, so the Mac helper
@@ -630,7 +640,7 @@ const handlers = {
     if (sender.tab || !sender.url?.startsWith(`${EXT_ORIGIN}src/popup/`)) throw new Error("Not allowed here");
     const query = /^[a-z0-9.-]{1,253}$/i.test(hostname ?? "") ? hostname.toLowerCase() : undefined;
     let res;
-    try { res = await chrome.runtime.sendNativeMessage(CODE_HOST, { op: "openPasswords", query }); }
+    try { res = await codeHost({ op: "openPasswords", query }); }
     catch { return { error: "no-helper" }; }
     if (res?.error === "unknown op") return { error: "old-helper" };
     if (res?.error === "agent-not-running") return { error: "no-helper" };
@@ -644,7 +654,7 @@ const handlers = {
   async updateHelper(_msg, sender) {
     if (!fromSettingsPage(sender)) throw new Error("Not allowed here");
     let res;
-    try { res = await chrome.runtime.sendNativeMessage(CODE_HOST, { op: "update" }); }
+    try { res = await codeHost({ op: "update" }); }
     catch { return { error: "no-helper" }; }
     if (res?.error === "unknown op") return { error: "old-helper" };
     if (res?.error === "agent-not-running") return { error: "no-helper" };

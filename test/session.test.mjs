@@ -8,7 +8,7 @@ globalThis.chrome = {
   runtime: {
     lastError: undefined,
     connectNative(name) {
-      if (name !== "dev.passbridge.helper") throw new Error("unexpected host " + name);
+      if (name !== "dev.keyhitch.helper") throw new Error("unexpected host " + name);
       ports++;
       const onMsg = [], onDisc = [];
       helper = new MockHelper((m) => setTimeout(() => onMsg.forEach((f) => f(m)), 1));

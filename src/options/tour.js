@@ -20,7 +20,7 @@ const CLIPS = {
         <div class="rows"><span class="sel L a-sel"></span>
           <div class="r"><b>work@company.com</b><span class="host">example.com</span></div>
           <div class="r"><b>you@icloud.com</b><span class="host">example.com · last used</span></div></div>
-        <div class="mf">${MARK}Passbridge<span>↑↓ ↵</span></div>
+        <div class="mf">${MARK}Keyhitch<span>↑↓ ↵</span></div>
       </div>
     </div>`,
   saving: `
@@ -71,14 +71,14 @@ const CLIPS = {
     <div class="abs" style="inset:0;padding:20px 24px">
       <span class="L a-press" style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:var(--r-sm);box-shadow:inset 0 0 0 1px var(--love);font-size:13px;font-weight:500">${HEART}Donate</span>
       <div class="float abs L a-on2" style="left:24px;right:24px;bottom:16px;padding:12px">
-        <div class="host" style="font-size:10px">usepassbridge.com/donate</div>
+        <div class="host" style="font-size:10px">keyhitch.com/donate</div>
         <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px;font-weight:500;text-align:center">
           <span style="padding:6px 0;border-radius:var(--r-sm);box-shadow:inset 0 0 0 1px var(--line-2)">£3</span><span style="padding:6px 0;border-radius:var(--r-sm);box-shadow:inset 0 0 0 2px var(--fg)">£5</span><span style="padding:6px 0;border-radius:var(--r-sm);box-shadow:inset 0 0 0 1px var(--line-2)">£10</span><span style="padding:6px 0;border-radius:var(--r-sm);box-shadow:inset 0 0 0 1px var(--line-2)">Other</span></div>
       </div>
     </div>`,
   uninstall: `
     <div class="abs" style="left:20px;right:20px;top:12px">
-      ${[["01", "Give Chrome its prompts back", "t1"], ["02", "Remove Passbridge Helper", "t2"], ["03", "Remove the extension", "t3"]].map(([n, t, c]) =>
+      ${[["01", "Give Chrome its prompts back", "t1"], ["02", "Remove Keyhitch Helper", "t2"], ["03", "Remove the extension", "t3"]].map(([n, t, c]) =>
         `<div style="height:44px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);font-weight:500"><b class="mono" style="font-weight:500;font-size:10.5px;color:var(--fg-2)">${n}</b><span style="flex:1">${t}</span><span class="tk L ${c}"></span></div>`).join("")}
       <p style="margin:10px 0 0;font-size:12px;color:var(--fg-2)">Your passwords stay in Apple Passwords.</p>
     </div>`,
@@ -90,13 +90,13 @@ const CLIPS = {
 };
 
 const STOPS = [
-  { id: "filling", title: "Your logins, under the field", text: "Click a login field and pick a login. Passbridge fills the username and password." },
+  { id: "filling", title: "Your logins, under the field", text: "Click a login field and pick a login. Keyhitch fills the username and password." },
   { id: "saving", title: "Save new passwords", text: "After you sign up or change a password, a bar at the bottom offers to save it to Apple Passwords." },
-  { id: "security", title: "Locking and the clipboard", text: "Passbridge clears copied passwords after a minute, and can lock when your Mac locks." },
+  { id: "security", title: "Locking and the clipboard", text: "Keyhitch clears copied passwords after a minute, and can lock when your Mac locks." },
   { id: "checks", title: "Weak, reused and leaked", text: "Logins with a weak, reused or leaked password are marked in the popup." },
   { id: "look", title: "Dark or light", text: "Follows your Mac, or pick one." },
-  { id: "keys", title: "Shortcuts", text: "Open Passbridge on any page with a shortcut. You can change the keys in Chrome." },
-  { id: "support", title: "Donate", text: "Passbridge is free. If it saves you time, you can chip in from here." },
+  { id: "keys", title: "Shortcuts", text: "Open Keyhitch on any page with a shortcut. You can change the keys in Chrome." },
+  { id: "support", title: "Donate", text: "Keyhitch is free. If it saves you time, you can chip in from here." },
   { id: "uninstall", title: "Uninstall", text: "Three steps, in any order. Chrome gets its own password prompts back." },
   { id: null, clip: "end", title: "That's everything", text: "Settings save as you change them. Nothing here needs changing to get started." },
 ];
@@ -177,7 +177,7 @@ async function show(i) {
     const shown = document.getElementById("shortcut")?.textContent?.trim();
     const k = card.querySelector("#tourKey");
     if (k && shown && /^⌘⇧[A-Z0-9]$/.test(shown)) k.textContent = shown.slice(-1);
-    if (shown && shown !== "Not set") card.querySelector(".t-text").textContent = `Open Passbridge on any page with ${shown}. You can change the keys in Chrome.`;
+    if (shown && shown !== "Not set") card.querySelector(".t-text").textContent = `Open Keyhitch on any page with ${shown}. You can change the keys in Chrome.`;
   }
   card.querySelector(".t-skip").hidden = last;
   card.querySelector(".t-back").hidden = i === 0 || last;

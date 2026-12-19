@@ -1,6 +1,6 @@
-# Passbridge design system
+# Keyhitch design system
 
-The single source of truth for how Passbridge looks. Every screen (popup, inline menu, save bar,
+The single source of truth for how Keyhitch looks. Every screen (popup, inline menu, save bar,
 welcome, setup guide, Settings, Legal, landing page, README art, Mac Helper window) follows this
 file exactly. If something isn't listed here, don't add it: add it here first.
 
@@ -73,7 +73,7 @@ Exact values only. Each colour has one role.
 - Row: 44px, user on line 1 (500), host in Plex Mono 11.5 muted on line 2. Selected row: raised fill. Actions appear on hover or selection only.
 - Countdown ring: 26px, 3px stroke, accent text colour, turns warn at 5s.
 - Toast: text-colour fill, bg-colour text, 6px square accent dot, 38px.
-- Inline menu (Option A): opens under the field on click or focus; whole row fills; footer shows the mark, "Passbridge" and ↑↓ ↵.
+- Inline menu (Option A): opens under the field on click or focus; whole row fills; footer shows the mark, "Keyhitch" and ↑↓ ↵.
 - Save prompt: slim bar along the bottom of the page.
 - Logo: two 6x10 blocks joined by a 6x2 bar (pending confirmation).
 
@@ -99,7 +99,7 @@ bold lead-in labels followed by an explanation ("**Private.** No account..."): w
 
 ## Words
 
-- Say **Apple Passwords** for where passwords live; add "(iCloud Keychain)" once on a screen where people may know it by that name. Passbridge *uses* those passwords; it never "stores", "syncs" or "copies" them, and it is not a second password manager.
+- Say **Apple Passwords** for where passwords live; add "(iCloud Keychain)" once on a screen where people may know it by that name. Keyhitch *uses* those passwords; it never "stores", "syncs" or "copies" them, and it is not a second password manager.
 - Name actions by what they do: **Fill login**, **Copy password**, **Fill code**, **Show code**, **Change password**. No bare "Fill" or "Code".
 - Status says what is wrong and what to do next ("1 reused password", "Can't reach your Mac. Open setup"), never a bare count ("1 to fix").
 - Explain a permission or install step in plain language *before* asking for it: what it is, why Chrome needs it, what it can and can't do.

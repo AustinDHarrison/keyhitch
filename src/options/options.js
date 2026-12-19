@@ -21,7 +21,7 @@ for (const [k, v] of Object.entries(s)) {
     row?.classList.remove("saved"); void row?.offsetWidth; row?.classList.add("saved");
   });
 }
-// Appearance (local to this browser; theme.js applies it on every Passbridge page)
+// Appearance (local to this browser; theme.js applies it on every Keyhitch page)
 const THEME = "pb.theme";
 const cur = (await chrome.storage.local.get(THEME))[THEME] ?? "system";
 for (const r of document.querySelectorAll('input[name="theme"]')) {
@@ -64,9 +64,9 @@ async function refreshStatus() {
   const link = (text, href) => { const a = document.createElement("a"); a.textContent = text; a.href = href; return a; };
   if (st.state === "error") note.append(sq, "Can't reach your Mac. ", link("Open setup", "../setup/setup.html#connect"));
   else if (!up) note.append(sq, "Connecting…");
-  else if (st.state !== "ready") note.append(sq, "Locked. Click the Passbridge icon to enter a code.");
+  else if (st.state !== "ready") note.append(sq, "Locked. Click the Keyhitch icon to enter a code.");
   else if (r?.ok && !r.accessibility) {
-    note.append(sq, "Passbridge Helper needs the Accessibility permission. ", link("Open System Settings", "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"));
+    note.append(sq, "Keyhitch Helper needs the Accessibility permission. ", link("Open System Settings", "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"));
   } else { sq.classList.add("ok"); note.append(sq, "Ready. Stays unlocked until Chrome quits."); }
 }
 refreshStatus();
@@ -139,7 +139,7 @@ function renderUpdates(u) {
     current: "Up to date.",
     available: `Version ${ext.latest} is out. This copy was loaded by hand, so get it from GitHub (or git pull), then reload it in chrome://extensions.`,
     waiting: `Version ${ext.latest} is out. Chrome installs it once the Web Store has it, usually within a day.`,
-    downloaded: `Version ${ext.downloaded} is ready. Restart Passbridge to finish. You'll enter a new pairing code.`,
+    downloaded: `Version ${ext.downloaded} is ready. Restart Keyhitch to finish. You'll enter a new pairing code.`,
     unknown: u.checkedAt ? "Couldn't tell. Check again later." : ext.store ? "Chrome keeps this copy up to date." : "Not checked yet.",
   }[ext.state];
   $("extState").textContent = extText;
@@ -159,7 +159,7 @@ function renderUpdates(u) {
     $("helperState").textContent = hText;
     $("helperAct").replaceChildren(
       helper.state === "available" ? button("Update", updateHelper) :
-      helper.state === "old" ? linkTo("Download", "https://github.com/AustinDHarrison/passbridge-chrome/releases/latest/download/Passbridge-Helper.zip") :
+      helper.state === "old" ? linkTo("Download", "https://github.com/AustinDHarrison/keyhitch/releases/latest/download/Keyhitch-Helper.zip") :
       helper.state === "missing" ? linkTo("Set up", chrome.runtime.getURL("src/setup/setup.html#connect")) : "");
   }
   $("checkedAt").textContent = u.error ? `Couldn't check: ${u.error}` : u.checkedAt ? `Checked ${ago(u.checkedAt)}` : "Not checked yet";
@@ -177,12 +177,12 @@ async function updateHelper() {
   $("helperState").textContent = "Downloading and checking the new version…";
   const r = await rpc("updateHelper").catch((e) => ({ error: e.message }));
   if (r?.ok) {
-    $("helperState").textContent = `Updated to ${r.version}. Turn Passbridge Helper back on when macOS asks about Accessibility.`;
+    $("helperState").textContent = `Updated to ${r.version}. Turn Keyhitch Helper back on when macOS asks about Accessibility.`;
     $("helperAct").replaceChildren(linkTo("Open Accessibility", "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"));
     setTimeout(() => { helperBusy = false; refreshUpdates(); }, 8000);
   } else {
     helperBusy = false;
-    const why = { "old-helper": "This copy can't update itself. Download the new app instead.", "no-helper": "Passbridge Helper isn't running." }[r?.error] ?? r?.error ?? "No reply";
+    const why = { "old-helper": "This copy can't update itself. Download the new app instead.", "no-helper": "Keyhitch Helper isn't running." }[r?.error] ?? r?.error ?? "No reply";
     $("helperState").textContent = `Couldn't update. ${why}`;
     $("helperAct").replaceChildren(button("Try again", updateHelper));
   }
@@ -233,9 +233,10 @@ if (start === "tour") requestAnimationFrame(() => startTour());
 
 // ---------- uninstall ----------
 $("removeCmd").textContent =
-  "launchctl bootout gui/$(id -u)/dev.passbridge.codehelper 2>/dev/null; rm -f ~/Library/LaunchAgents/dev.passbridge.codehelper.plist; " +
-  "rm -rf ~/Applications/Passbridge\\ Helper.app ~/Applications/PassbridgeCodeHelper.app ~/Library/Application\\ Support/Passbridge; tccutil reset Accessibility dev.passbridge.codehelper; " +
-  "find ~/Library/Application\\ Support -maxdepth 4 -path '*/NativeMessagingHosts/dev.passbridge.*.json' -print -delete";
+  // Also removes a helper installed under the old Passbridge name.
+  "for l in dev.keyhitch.codehelper dev.passbridge.codehelper; do launchctl bootout gui/$(id -u)/$l 2>/dev/null; rm -f ~/Library/LaunchAgents/$l.plist; tccutil reset Accessibility $l; done; " +
+  "rm -rf ~/Applications/Keyhitch\\ Helper.app ~/Applications/Passbridge\\ Helper.app ~/Applications/PassbridgeCodeHelper.app ~/Library/Application\\ Support/Keyhitch ~/Library/Application\\ Support/Passbridge; " +
+  "find ~/Library/Application\\ Support -maxdepth 4 \\( -path '*/NativeMessagingHosts/dev.keyhitch.*.json' -o -path '*/NativeMessagingHosts/dev.passbridge.*.json' \\) -print -delete";
 for (const btn of document.querySelectorAll(".cmd .copy")) {
   btn.addEventListener("click", async () => {
     await navigator.clipboard.writeText(btn.parentElement.querySelector("pre").textContent);
@@ -255,7 +256,7 @@ async function refreshMacUninstall() {
   $("macManual").hidden = !!r?.ok;
 }
 $("removeMac").addEventListener("click", async () => {
-  if (!confirm("Remove Passbridge Helper from this Mac? Passbridge will stop working after Chrome restarts.")) return;
+  if (!confirm("Remove Keyhitch Helper from this Mac? Keyhitch will stop working after Chrome restarts.")) return;
   const r = await rpc("uninstallMacHelper").catch((e) => ({ error: e.message }));
   $("removeNote").textContent = r?.ok ? "Removed" : `Couldn't remove it (${r?.error ?? "no reply"})`;
   if (r?.ok) { $("removeMac").disabled = true; } else { $("macManual").hidden = false; }

@@ -129,7 +129,7 @@ export class SessionManager extends EventTarget {
     } catch (e) {
       // A helper that doesn't answer is usually wedged on an earlier dialog. Drop it; the next
       // attempt starts a fresh helper process.
-      console.warn("[passbridge] pairing request failed:", e.message);
+      console.warn("[keyhitch] pairing request failed:", e.message);
       this.helper.close();
       this.#set("offline");
       throw new Error("Your Mac didn't show a code. Close any open AutoFill dialog and try again.");
@@ -295,7 +295,7 @@ export class SessionManager extends EventTarget {
         inReply.forEach((e) => got.set(key(e), e));
         timings.push({ ms: Date.now() - t0, codesInReply: inReply.length });
       }
-      console.info("[passbridge] reveal codes", JSON.stringify({ accounts: listed.length, requests: timings }));
+      console.info("[keyhitch] reveal codes", JSON.stringify({ accounts: listed.length, requests: timings }));
       return { codes: listed.map((l) => got.get(key(l))).filter(Boolean), at: Date.now() };
     });
   }
@@ -323,7 +323,7 @@ export class SessionManager extends EventTarget {
       const hit = entriesOf(res).map(toOtp).find((e) => e.code && same(e.username, entry.username) &&
         (!entry.domain || !e.domain || e.domain === entry.domain));
       if (!hit) {
-        console.info("[passbridge] code fill reply had no code", JSON.stringify({ wanted: entry.username, status: res.STATUS }));
+        console.info("[keyhitch] code fill reply had no code", JSON.stringify({ wanted: entry.username, status: res.STATUS }));
         throw new Error("Couldn't get the code. If macOS asked for Touch ID, try again and approve it.");
       }
       return hit;

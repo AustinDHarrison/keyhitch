@@ -1,0 +1,20 @@
+# systemd unit for keyhitch.com. Copy to /etc/systemd/system/, then:
+#   sudo systemctl daemon-reload && sudo systemctl enable --now keyhitch-site
+[Unit]
+Description=keyhitch.com
+After=network.target
+
+[Service]
+Type=simple
+User=keyhitch
+WorkingDirectory=/srv/keyhitch-site
+EnvironmentFile=/srv/keyhitch-site/.env
+ExecStart=/usr/bin/node server.js
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

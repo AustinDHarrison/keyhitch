@@ -1,8 +1,8 @@
 // Content script: finds login and verification-code fields, shows the inline chooser (an
 // isolated extension iframe, so the page can't read your usernames or codes), and fills.
 (() => {
-  if (window.__passbridge) return;
-  window.__passbridge = true;
+  if (window.__keyhitch) return;
+  window.__keyhitch = true;
 
   const USER_HINT = /user|login|email|e-mail|account|identifier|phone/i;
   const OTP_HINT = /one.?time|otp|totp|2fa|mfa|two.?factor|verification.?code|verify.?code|auth.?code|security.?code|passcode|token|\bcode\b/i;
@@ -72,7 +72,7 @@
     return NEW_HINT.test(`${hintOf(el)} ${(scope.textContent ?? "").slice(0, 3000)}`);
   }
 
-  // Email fields on a sign-up form: Passbridge offers your own email addresses instead of
+  // Email fields on a sign-up form: Keyhitch offers your own email addresses instead of
   // saved logins. (Other email fields, like checkout forms, are left to Chrome.)
   const isEmailField = (el) => textLike(el) && el.type !== "number" && !isOtp(el) &&
     (el.type === "email" || /\bemail\b/i.test(el.autocomplete || "") || /e-?mail/i.test(hintOf(el)));
@@ -159,8 +159,8 @@
   // ----- keep Chrome's own menu out of the way -----
   //
   // Sites that support passkeys mark login fields with autocomplete="... webauthn", which makes
-  // Chrome open its own passkey/password menu right where Passbridge's chooser goes. With the
-  // setting on (default), Passbridge removes just that token. The site's own "Sign in with
+  // Chrome open its own passkey/password menu right where Keyhitch's chooser goes. With the
+  // setting on (default), Keyhitch removes just that token. The site's own "Sign in with
   // passkey" button still works; only Chrome's dropdown on the field goes away.
   let hideChromeMenu = true;
   if (alive()) chrome.storage.sync.get({ hideChromeMenu: true }).then((s) => { hideChromeMenu = s.hideChromeMenu; if (hideChromeMenu) stripAll(); }).catch(() => {});
@@ -210,19 +210,19 @@
   // ----- passkeys (see passkey-main.js) -----
   let passkeyReady = false;
   window.addEventListener("message", (e) => {
-    if (e.source !== window || typeof e.data?.__passbridge !== "string") return;
-    if (e.data.__passbridge === "passkey-ready") passkeyReady = true;
-    else if (e.data.__passbridge === "passkey-gone") passkeyReady = false;
+    if (e.source !== window || typeof e.data?.__keyhitch !== "string") return;
+    if (e.data.__keyhitch === "passkey-ready") passkeyReady = true;
+    else if (e.data.__keyhitch === "passkey-gone") passkeyReady = false;
   });
   if (alive()) chrome.storage.sync.get({ passkeys: true }).then(({ passkeys }) => {
-    if (!passkeys) window.postMessage({ __passbridgeCmd: "passkey-off" }, location.origin);
+    if (!passkeys) window.postMessage({ __keyhitchCmd: "passkey-off" }, location.origin);
   }).catch(() => {});
   function usePasskey() {
     close();
     // WebAuthn needs the page itself focused, not our frame.
     (lastField?.isConnected ? lastField : document.body)?.focus?.({ preventScroll: true });
     window.focus();
-    setTimeout(() => window.postMessage({ __passbridgeCmd: "passkey-use" }, location.origin), 50);
+    setTimeout(() => window.postMessage({ __keyhitchCmd: "passkey-use" }, location.origin), 50);
   }
 
   // ----- inline chooser -----
@@ -302,7 +302,7 @@
     const variant = `${kind}${kind === "login" && isEmailField(field) ? "+e" : ""}`;
     if (host && frameKind !== variant) close();
     if (!host) {
-      host = document.createElement("passbridge-inline");
+      host = document.createElement("keyhitch-inline");
       const shadow = host.attachShadow({ mode: "closed" });
       frame = document.createElement("iframe");
       frame.src = chrome.runtime.getURL(`src/inline/inline.html?t=${encodeURIComponent(token)}&k=${kind}${passkeyReady && kind === "login" ? "&pk=1" : ""}${kind === "login" && isEmailField(field) ? "&e=1" : ""}`);
@@ -338,7 +338,7 @@
 
   // Keyboard: ↓/↑ to move through the chooser, ↵ to pick (only after you've moved), Esc to close.
   // Only real key presses: a page can dispatch synthetic keydown events on its own field, and
-  // without this check it could pick a row and read what Passbridge fills.
+  // without this check it could pick a row and read what Keyhitch fills.
   document.addEventListener("keydown", (e) => {
     if (!host || !e.isTrusted) return;
     if (e.key === "Escape") return close();
@@ -406,7 +406,7 @@
     if (!alive()) return shutDown();
     if (window.top !== window) return;
     saveHost?.remove();
-    saveHost = document.createElement("passbridge-save");
+    saveHost = document.createElement("keyhitch-save");
     const shadow = saveHost.attachShadow({ mode: "closed" });
     const f = document.createElement("iframe");
     f.src = chrome.runtime.getURL(`src/save/save.html?t=${encodeURIComponent(token)}`);

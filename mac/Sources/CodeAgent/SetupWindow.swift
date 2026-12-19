@@ -119,8 +119,8 @@ final class SetupModel: ObservableObject {
 
   func confirmUninstall() {
     let alert = NSAlert()
-    alert.messageText = "Uninstall Passbridge Helper?"
-    alert.informativeText = "This removes the Code Helper, its login item and its Accessibility entry, and Passbridge's connection to Apple's password helper in every browser. Your passwords in Apple Passwords aren't touched. To remove the Chrome extension, use its Settings › Uninstall."
+    alert.messageText = "Uninstall Keyhitch Helper?"
+    alert.informativeText = "This removes the Code Helper, its login item and its Accessibility entry, and Keyhitch's connection to Apple's password helper in every browser. Your passwords in Apple Passwords aren't touched. To remove the Chrome extension, use its Settings › Uninstall."
     alert.addButton(withTitle: "Uninstall")
     alert.addButton(withTitle: "Cancel")
     alert.buttons.first?.hasDestructiveAction = true
@@ -209,7 +209,7 @@ private enum PB {
   static func mono(_ size: CGFloat) -> Font { .system(size: size, weight: .medium, design: .monospaced) }
 }
 
-/// The Passbridge mark: a block with a bridge arch cut out (24-unit grid, same path as the extension).
+/// The Keyhitch mark: a block with a bridge arch cut out (24-unit grid, same path as the extension).
 private struct ArchMark: Shape {
   func path(in r: CGRect) -> Path {
     let s = min(r.width, r.height) / 24
@@ -261,7 +261,7 @@ struct SetupView: View {
   private var header: some View {
     HStack(spacing: 10) {
       ArchMark().fill(PB.accentInk).frame(width: 20, height: 20)
-      Text("Passbridge Helper").font(.system(size: 14, weight: .bold).width(.expanded))
+      Text("Keyhitch Helper").font(.system(size: 14, weight: .bold).width(.expanded))
       Spacer()
       Text("v\(Updater.currentVersion)").font(PB.mono(10.5)).foregroundStyle(PB.fg2)
       Text(model.removed ? "REMOVED" : model.alreadyInstalled && model.finished ? "INSTALLED" : model.finished ? "DONE" : "SETUP").font(PB.mono(10.5)).tracking(1.2).foregroundStyle(PB.fg2)
@@ -315,12 +315,12 @@ struct SetupView: View {
 
   @ViewBuilder private var task: some View {
     if model.removed {
-      taskText(eyebrow: "Uninstalled", title: "Passbridge Helper is removed.",
-               lead: "Everything this app added is gone. You can move it to the Bin. To remove the extension too, open Passbridge's Settings in Chrome.")
+      taskText(eyebrow: "Uninstalled", title: "Keyhitch Helper is removed.",
+               lead: "Everything this app added is gone. You can move it to the Bin. To remove the extension too, open Keyhitch's Settings in Chrome.")
     } else if model.finished && model.alreadyInstalled {
       VStack(alignment: .leading, spacing: 0) {
         taskText(eyebrow: "Installed", title: "All set up.",
-                 lead: "Passbridge Helper is already installed and running, so there's nothing to do. Chrome can reach your Mac's passwords, and the pairing code fills itself in.")
+                 lead: "Keyhitch Helper is already installed and running, so there's nothing to do. Chrome can reach your Mac's passwords, and the pairing code fills itself in.")
         updateRow.padding(.top, 22)
         Button("Run setup again") { model.repair() }.buttonStyle(.plain)
           .font(.system(size: 13)).foregroundStyle(PB.fg2)
@@ -332,13 +332,13 @@ struct SetupView: View {
                title: "You're set.",
                lead: model.states[.accessibility] == .skipped
                  ? "Go back to Chrome. You'll type the pairing code yourself. Open this app again any time to turn on Accessibility."
-                 : "Go back to Chrome. Passbridge enters the pairing code for you from now on.")
+                 : "Go back to Chrome. Keyhitch enters the pairing code for you from now on.")
     } else if let msg = failure(model.states[.connect]) {
       taskText(eyebrow: "Problem", title: "Apple's password helper wasn't found.", lead: msg, tone: PB.danger)
     } else if model.current == .accessibility {
       VStack(alignment: .leading, spacing: 0) {
         taskText(eyebrow: "Optional", title: "Allow Accessibility.",
-                 lead: "Turn on Passbridge Code Helper in the list. It only reads Apple's pairing window, then types the code for you.")
+                 lead: "Turn on Keyhitch Code Helper in the list. It only reads Apple's pairing window, then types the code for you.")
         HStack(spacing: 14) {
           Button("Open Settings") { model.openAccessibility() }.buttonStyle(PrimaryButton())
           Button("Skip for now") { model.skipAccessibility() }.buttonStyle(.plain)
@@ -354,7 +354,7 @@ struct SetupView: View {
     } else {
       taskText(eyebrow: "Now", title: "Connecting to your Mac.",
                lead: model.browsers.isEmpty
-                 ? "Passbridge Helper lets Chrome reach the password helper that's already on your Mac. It doesn't read or store your passwords."
+                 ? "Keyhitch Helper lets Chrome reach the password helper that's already on your Mac. It doesn't read or store your passwords."
                  : "Connected for \(model.browsers.joined(separator: ", ")).")
     }
   }

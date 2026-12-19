@@ -62,7 +62,7 @@ function setChip(hostname) {
   chip.textContent = hostname ?? "";
   const insecure = hostname && hostname === site.hostname && !site.secure;
   chip.classList.toggle("warn", !!insecure);
-  chip.title = insecure ? "This page isn't secure (http), so Passbridge won't fill it. You can still copy." : "The website you're on";
+  chip.title = insecure ? "This page isn't secure (http), so Keyhitch won't fill it. You can still copy." : "The website you're on";
 }
 const setTitle = (text) => slot.replaceChildren(h("span", { class: "title" }, text));
 
@@ -78,9 +78,9 @@ async function boot() {
 
 // Chrome's own error text means little to most people; say what it means and keep the original as detail.
 function plainError(text = "") {
-  if (/not found|forbidden/i.test(text)) return "Passbridge isn't connected to your Mac's password helper yet. Setup takes about a minute.";
+  if (/not found|forbidden/i.test(text)) return "Keyhitch isn't connected to your Mac's password helper yet. Setup takes about a minute.";
   if (/exited|timed out/i.test(text)) return "Your Mac's password helper stopped answering. Check that iCloud Keychain is on, then quit and reopen Chrome.";
-  return "Passbridge can't reach your Mac's password helper right now.";
+  return "Keyhitch can't reach your Mac's password helper right now.";
 }
 
 function showError(text) {
@@ -287,8 +287,8 @@ async function showList() {
   const openInPasswords = async (l) => {
     const hostname = l.sites[0] ?? host();
     const res = await rpc("openInPasswords", { hostname }).catch((e) => ({ error: e.message }));
-    if (res.error === "no-helper") return toast("Editing needs the Passbridge Helper app on your Mac", false);
-    if (res.error === "old-helper") return toast("Update Passbridge Helper to edit from here", false);
+    if (res.error === "no-helper") return toast("Editing needs the Keyhitch Helper app on your Mac", false);
+    if (res.error === "old-helper") return toast("Update Keyhitch Helper to edit from here", false);
     if (res.error) return toast(res.error, false);
     if (res.search) { window.close(); return; }
     toast(res.opened === "settings" ? `Opened Passwords settings. Search for ${hostname}` : `Opened Passwords. Search for ${hostname}`);
@@ -385,11 +385,11 @@ function showGenerator() {
         try { await rpc("fillNew", { tabId: site.tabId, hostname: site.hostname, password: pw }); window.close(); }
         catch (e) { toast(e.message, false); }
       } }, h("span", {}, "Fill"), h("kbd", {}, "↵")) : null),
-    h("div", { class: "note" }, "Fill puts it in this page's new-password fields. When you submit the form, Passbridge offers to save it to Apple Passwords.")));
+    h("div", { class: "note" }, "Fill puts it in this page's new-password fields. When you submit the form, Keyhitch offers to save it to Apple Passwords.")));
 }
 $("gen").addEventListener("click", showGenerator);
 
-// Password health: issues found in passwords Passbridge has filled, copied, saved or checked.
+// Password health: issues found in passwords Keyhitch has filled, copied, saved or checked.
 async function showHealth() {
   if (main.querySelector(".health")) return lastView?.();
   setTitle("Password checks");
@@ -414,9 +414,9 @@ async function showHealth() {
   const paint = () => {
     refreshHealth();
     note.textContent = health.issues.length
-      ? "To fix one: press Change password, set a new password on the site, and save it to Apple Passwords when Passbridge asks. " +
-        `Passbridge checks a password when it fills, copies or saves it (${health.checked} so far).`
-      : `Passbridge checks a password when it fills, copies or saves it (${health.checked} so far). ` +
+      ? "To fix one: press Change password, set a new password on the site, and save it to Apple Passwords when Keyhitch asks. " +
+        `Keyhitch checks a password when it fills, copies or saves it (${health.checked} so far).`
+      : `Keyhitch checks a password when it fills, copies or saves it (${health.checked} so far). ` +
         "The leak check sends only the first 5 characters of a hashed version to Have I Been Pwned.";
     list.replaceChildren(...(health.issues.length ? health.issues.map((i) => h("div", { class: "row health-row" },
       h("div", { class: "txt" },

@@ -13,22 +13,22 @@ test("newer compares dotted versions", () => {
 });
 
 const release = (over = {}) => ({
-  tag_name: "v1.1.0", html_url: "https://github.com/AustinDHarrison/passbridge-chrome/releases/tag/v1.1.0",
+  tag_name: "v1.1.0", html_url: "https://github.com/AustinDHarrison/keyhitch/releases/tag/v1.1.0",
   published_at: "2026-12-18T00:00:00Z",
-  assets: [{ name: "passbridge-1.1.0.zip" }, { name: "Passbridge-Helper.zip" }, { name: "Passbridge-Helper.zip.sha256" }],
+  assets: [{ name: "keyhitch-1.1.0.zip" }, { name: "Keyhitch-Helper.zip" }, { name: "Keyhitch-Helper.zip.sha256" }],
   ...over,
 });
 
 test("parseRelease keeps version, page and whether the Mac app is attached", () => {
   assert.deepEqual(parseRelease(release()), {
-    version: "1.1.0", page: "https://github.com/AustinDHarrison/passbridge-chrome/releases/tag/v1.1.0",
+    version: "1.1.0", page: "https://github.com/AustinDHarrison/keyhitch/releases/tag/v1.1.0",
     published: "2026-12-18T00:00:00Z", helper: true,
   });
   assert.equal(parseRelease(release({ assets: [] })).helper, false);
   assert.equal(parseRelease(release({ prerelease: true })), null);
   assert.equal(parseRelease(release({ tag_name: "latest" })), null);
   // A page outside the repo is never linked.
-  assert.equal(parseRelease(release({ html_url: "https://evil.example/" })).page, "https://github.com/AustinDHarrison/passbridge-chrome/releases/latest");
+  assert.equal(parseRelease(release({ html_url: "https://evil.example/" })).page, "https://github.com/AustinDHarrison/keyhitch/releases/latest");
 });
 
 test("summarize: extension states", () => {

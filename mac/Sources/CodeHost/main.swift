@@ -1,4 +1,4 @@
-// passbridge-code-host: Chrome native messaging host (dev.passbridge.code).
+// keyhitch-code-host: Chrome native messaging host (dev.keyhitch.code).
 //
 // Chrome only launches this for the extension ID listed in the host manifest. It reads one
 // framed JSON request, forwards it to the agent's Unix socket, writes the reply and exits.
@@ -27,7 +27,7 @@ func writeMessage(_ obj: [String: Any]) {
 
 func socketPath() -> String {
   let base = FileManager.default.homeDirectoryForCurrentUser
-    .appendingPathComponent("Library/Application Support/Passbridge", isDirectory: true)
+    .appendingPathComponent("Library/Application Support/Keyhitch", isDirectory: true)
   return base.appendingPathComponent("agent.sock").path
 }
 

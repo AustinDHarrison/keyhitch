@@ -15,7 +15,7 @@ assert.equal((await get("/donate/thanks")).status, 200);
 r = await get("/privacy"); assert.equal(r.status, 200);
 { // The PDF must be rebuilt (npm run pdf) whenever the policy's version changes.
   const page = await r.text(), v = page.match(/Version ([\d.]+)/)[1];
-  assert.match(page, new RegExp(`download="Passbridge-privacy-policy-v${v.replace(".", "\\.")}\\.pdf"`));
+  assert.match(page, new RegExp(`download="Keyhitch-privacy-policy-v${v.replace(".", "\\.")}\\.pdf"`));
   const pdf = await get("/privacy.pdf"); assert.equal(pdf.headers.get("content-type"), "application/pdf");
   const title = Buffer.from(await pdf.arrayBuffer()).toString("latin1").match(/\/Title \(([^)]*)\)/)?.[1] || "";
   assert.ok(title.endsWith(`version ${v}`), `privacy.pdf is out of date (${title || "no title"}); run npm run pdf`);
@@ -26,9 +26,9 @@ for (const p of ["/download/chrome", "/download/mac"]) {
   assert.match(t, /rel="canonical"/); assert.match(t, /og:image/); assert.match(t, /application\/ld\+json/);
 }
 r = await get("/download", { redirect: "manual" }); assert.equal(r.status, 301); assert.equal(r.headers.get("location"), "/download/chrome");
-assert.match(await (await get("/sitemap.xml")).text(), /usepassbridge\.com\/download\/mac/);
+assert.match(await (await get("/sitemap.xml")).text(), /keyhitch\.com\/download\/mac/);
 assert.equal((await get("/sitemap.xml")).headers.get("content-type"), "application/xml; charset=utf-8");
-assert.match(await (await get("/robots.txt")).text(), /Sitemap: https:\/\/usepassbridge\.com\/sitemap\.xml/);
+assert.match(await (await get("/robots.txt")).text(), /Sitemap: https:\/\/keyhitch\.com\/sitemap\.xml/);
 assert.equal((await get("/favicon.ico")).status, 200);
 assert.equal((await get("/site.webmanifest")).status, 200);
 assert.equal((await get("/img/og.png")).headers.get("content-type"), "image/png");

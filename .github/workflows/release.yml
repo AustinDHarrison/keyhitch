@@ -32,7 +32,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/*.sha256 --title "Passbridge $GITHUB_REF_NAME" --generate-notes \
+          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/*.sha256 --title "Keyhitch $GITHUB_REF_NAME" --generate-notes \
             || gh release upload "$GITHUB_REF_NAME" dist/*.zip dist/*.sha256 --clobber
       - name: Publish to Chrome Web Store
         if: env.HAS_CWS == 'true'
@@ -43,7 +43,7 @@ jobs:
           CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
           CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
           CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
-        run: node scripts/publish-cws.mjs dist/passbridge-*.zip
+        run: node scripts/publish-cws.mjs dist/keyhitch-*.zip
       - name: Web Store not set up
         if: env.HAS_CWS != 'true'
         run: echo "::notice::CWS_* secrets not set, so this release was not sent to the Chrome Web Store. See RELEASING.md."

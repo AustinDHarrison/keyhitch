@@ -2,10 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleIdentifier</key><string>dev.passbridge.codehelper</string>
-  <key>CFBundleName</key><string>Passbridge Helper</string>
-  <key>CFBundleDisplayName</key><string>Passbridge Helper</string>
-  <key>CFBundleExecutable</key><string>PassbridgeCodeHelper</string>
+  <key>CFBundleIdentifier</key><string>dev.keyhitch.codehelper</string>
+  <key>CFBundleName</key><string>Keyhitch Helper</string>
+  <key>CFBundleDisplayName</key><string>Keyhitch Helper</string>
+  <key>CFBundleExecutable</key><string>KeyhitchCodeHelper</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>0.1.0</string>
   <key>CFBundleVersion</key><string>1</string>

@@ -1,21 +1,21 @@
-// Passbridge Code Helper agent. Runs as a LaunchAgent inside PassbridgeCodeHelper.app so the
+// Keyhitch Code Helper agent. Runs as a LaunchAgent inside KeyhitchCodeHelper.app so the
 // Accessibility permission belongs to this app, not to your browser.
 //
-//   PassbridgeCodeHelper --agent    serve requests on the socket (how launchd starts it)
-//   PassbridgeCodeHelper --dump     print notification text for 30 s (for tuning; shows codes!)
-//   PassbridgeCodeHelper --setup    setup window, even while the agent runs
-//   PassbridgeCodeHelper --update   download and install the newest release, then restart the agent
-//   PassbridgeCodeHelper            (opened by a person) first-run setup window, see Setup.swift
+//   KeyhitchCodeHelper --agent    serve requests on the socket (how launchd starts it)
+//   KeyhitchCodeHelper --dump     print notification text for 30 s (for tuning; shows codes!)
+//   KeyhitchCodeHelper --setup    setup window, even while the agent runs
+//   KeyhitchCodeHelper --update   download and install the newest release, then restart the agent
+//   KeyhitchCodeHelper            (opened by a person) first-run setup window, see Setup.swift
 
 import AppKit
 import Foundation
 
 let supportDir = FileManager.default.homeDirectoryForCurrentUser
-  .appendingPathComponent("Library/Application Support/Passbridge", isDirectory: true)
+  .appendingPathComponent("Library/Application Support/Keyhitch", isDirectory: true)
 let socketPath = supportDir.appendingPathComponent("agent.sock").path
-let hostURL = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/passbridge-code-host")
+let hostURL = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/keyhitch-code-host")
 
-func logLine(_ s: String) { FileHandle.standardError.write(("[passbridge-agent] " + s + "\n").data(using: .utf8)!) }
+func logLine(_ s: String) { FileHandle.standardError.write(("[keyhitch-agent] " + s + "\n").data(using: .utf8)!) }
 
 if CommandLine.arguments.contains("--setup") || (!Setup.launchedAsAgent && !CommandLine.arguments.contains("--dump") && !CommandLine.arguments.contains("--update")) {
   MainActor.assumeIsolated { SetupWindow.run() }
@@ -108,7 +108,7 @@ func handle(_ fd: Int32) {
       reply(fd, ["ok": true, "opened": opened, "search": opened == "app" && CodeReader.trusted])
     } else { reply(fd, ["error": "couldn't open Passwords"]) }
   case "update":
-    // The Update button in Passbridge's settings. Downloads, checks and installs the newest
+    // The Update button in Keyhitch's settings. Downloads, checks and installs the newest
     // release (Updater.swift), answers, then exits so launchd starts the new build.
     updateLock.lock()
     defer { updateLock.unlock() }
@@ -123,7 +123,7 @@ func handle(_ fd: Int32) {
       reply(fd, ["error": error.localizedDescription])
     }
   case "uninstall":
-    // Asked for by the Uninstall button in Passbridge's settings (only Passbridge's own host gets here).
+    // Asked for by the Uninstall button in Keyhitch's settings (only Keyhitch's own host gets here).
     reply(fd, ["ok": true])
     DispatchQueue.global().asyncAfter(deadline: .now() + 0.3) { Setup.uninstall(); exit(0) }
   default:
@@ -141,6 +141,6 @@ Thread.detachNewThread {
 }
 
 // No NSApplication here on purpose: an AppKit app registers with Launch Services, and then
-// opening PassbridgeCodeHelper.app (Finder, Spotlight) would just "reopen" this hidden process
+// opening KeyhitchCodeHelper.app (Finder, Spotlight) would just "reopen" this hidden process
 // instead of showing the setup window. A plain run loop keeps the agent invisible to that.
 dispatchMain()

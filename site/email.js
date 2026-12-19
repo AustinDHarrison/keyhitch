@@ -1,4 +1,4 @@
-// Emails sent by the contact form, styled like usepassbridge.com.
+// Emails sent by the contact form, styled like keyhitch.com.
 // Table layout and inline styles so they render in Gmail, Outlook and Apple Mail.
 // The confirmation never repeats the visitor's message, so the form can't be used to send spam to someone else.
 
@@ -27,7 +27,7 @@ a { color: ${C.ink}; }
 <tr><td align="center" style="padding:40px 12px;">
   <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:560px;">
     <tr><td class="pad" style="padding:0 40px 28px;">
-      <a href="${site}/" style="text-decoration:none;"><img src="${site}/img/email-logo.png" width="121" height="20" alt="Passbridge" style="display:block;border:0;"></a>
+      <a href="${site}/" style="text-decoration:none;"><img src="${site}/img/email-logo.png" width="101" height="20" alt="Keyhitch" style="display:block;border:0;"></a>
     </td></tr>
     <tr><td style="background:${C.surface};border:1px solid ${C.line};border-radius:8px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
@@ -40,8 +40,8 @@ a { color: ${C.ink}; }
       </table>
     </td></tr>
     <tr><td class="pad" style="padding:24px 40px 0;font:400 12px/1.6 ${BODY};color:${C.ink2};">
-      <a href="${site}/" style="color:${C.ink2};">usepassbridge.com</a> &nbsp;·&nbsp; <a href="${site}/privacy" style="color:${C.ink2};">Privacy policy</a><br>
-      Passbridge is not affiliated with Apple.
+      <a href="${site}/" style="color:${C.ink2};">keyhitch.com</a> &nbsp;·&nbsp; <a href="${site}/privacy" style="color:${C.ink2};">Privacy policy</a><br>
+      Keyhitch is not affiliated with Apple.
     </td></tr>
   </table>
 </td></tr></table>
@@ -67,8 +67,8 @@ export function confirmationEmail(site, { name, topicLabel, when = new Date() })
     `Thanks for writing in. Your message${about ? " " + about : ""} has arrived, and I'll read it myself and reply here, usually within a few days.`,
     "If you remember anything else, just reply to this email. Please don't send passwords or verification codes, even to me.",
   ];
-  const ignore = "If you didn't use the form on usepassbridge.com, ignore this. Nothing else will be sent.";
-  const subject = "Got your message · Passbridge";
+  const ignore = "If you didn't use the form on keyhitch.com, ignore this. Nothing else will be sent.";
+  const subject = "Got your message · Keyhitch";
   const para = (t, color = C.ink) => `<p style="margin:0 0 18px;font:400 16px/1.65 ${BODY};color:${color};">${esc(t)}</p>`;
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -84,10 +84,10 @@ export function confirmationEmail(site, { name, topicLabel, when = new Date() })
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${C.paper};">
 <tr><td align="left" class="pad" style="padding:56px 64px;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:512px;">
-    <tr><td style="padding:0 0 44px;"><a href="${site}/" style="text-decoration:none;"><img src="${site}/img/email-logo.png" width="104" height="17" alt="Passbridge" style="display:block;border:0;"></a></td></tr>
+    <tr><td style="padding:0 0 44px;"><a href="${site}/" style="text-decoration:none;"><img src="${site}/img/email-logo.png" width="86" height="17" alt="Keyhitch" style="display:block;border:0;"></a></td></tr>
     <tr><td>
       ${para(hi)}${lines.map((l) => para(l)).join("")}${para(ignore, C.ink2)}
-      <p style="margin:28px 0 0;font:400 16px/1.65 ${BODY};color:${C.ink};">Austin<br><span style="color:${C.ink2};">Passbridge</span></p>
+      <p style="margin:28px 0 0;font:400 16px/1.65 ${BODY};color:${C.ink};">Austin<br><span style="color:${C.ink2};">Keyhitch</span></p>
     </td></tr>
     <tr><td style="padding:52px 0 0;">
       <p style="margin:0;padding-top:14px;border-top:1px solid ${C.line};font:500 12px/1.7 ${MONO};color:${C.ink2};">${esc(topicLabel)} &nbsp;·&nbsp; Received ${esc(received)} &nbsp;·&nbsp; <a href="${site}/privacy" style="color:${C.ink2};">Privacy</a></p>
@@ -95,12 +95,12 @@ export function confirmationEmail(site, { name, topicLabel, when = new Date() })
   </table>
 </td></tr></table>
 </body></html>`;
-  const text = `${hi}\n\n${lines.join("\n\n")}\n\n${ignore}\n\nAustin\nPassbridge\n\n--\n${topicLabel} · Received ${received} · ${site}/privacy`;
+  const text = `${hi}\n\n${lines.join("\n\n")}\n\n${ignore}\n\nAustin\nKeyhitch\n\n--\n${topicLabel} · Received ${received} · ${site}/privacy`;
   return { subject, html, text };
 }
 
 export function notificationEmail(site, { name, email, topicLabel, message }) {
-  const subject = `[Passbridge] ${topicLabel}${name ? ` from ${name}` : ""}`;
+  const subject = `[Keyhitch] ${topicLabel}${name ? ` from ${name}` : ""}`;
   const html = layout(site, {
     preheader: message.slice(0, 120), eyebrow: "Contact form", title: topicLabel,
     body: `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;">${row("From", esc(name || "No name given"))}${row("Email", `<a href="mailto:${esc(email)}">${esc(email)}</a>`)}</table>` +
@@ -118,9 +118,9 @@ export function donationThanksEmail(site, { name, amount, currency, when = new D
   const money = new Intl.NumberFormat("en-GB", { style: "currency", currency: currency.toUpperCase() }).format(amount / 100);
   const date = when.toLocaleDateString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "long", year: "numeric" });
   const title = first ? `Thank you, ${first}.` : "Thank you.";
-  const subject = `Thank you for supporting Passbridge`;
+  const subject = `Thank you for supporting Keyhitch`;
   const lines = [
-    `Your ${money} donation came through, and I'm genuinely grateful. Passbridge is free and has no ads, so support like yours is what keeps it going and lets me keep improving it.`,
+    `Your ${money} donation came through, and I'm genuinely grateful. Keyhitch is free and has no ads, so support like yours is what keeps it going and lets me keep improving it.`,
     "Stripe sends your receipt separately. If anything about the payment looks wrong, just reply to this email.",
   ];
   const row = (k, v, last) => `<tr><td style="padding:13px 0;border-top:1px solid ${C.line};${last ? `border-bottom:1px solid ${C.line};` : ""}font:400 15px/1.5 ${BODY};color:${C.ink2};width:140px;">${esc(k)}</td><td style="padding:13px 0;border-top:1px solid ${C.line};${last ? `border-bottom:1px solid ${C.line};` : ""}font:500 15px/1.5 ${BODY};color:${C.ink};">${v}</td></tr>`;
@@ -140,7 +140,7 @@ export function donationThanksEmail(site, { name, amount, currency, when = new D
 <tr><td align="center">
   <table role="presentation" width="640" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:640px;">
     <tr><td class="pad" bgcolor="#0D0E0B" style="background:#0D0E0B;padding:40px 56px 44px;">
-      <a href="${site}/" style="text-decoration:none;"><img src="${site}/img/email-logo-dark.png" width="104" height="17" alt="Passbridge" style="display:block;border:0;"></a>
+      <a href="${site}/" style="text-decoration:none;"><img src="${site}/img/email-logo-dark.png" width="86" height="17" alt="Keyhitch" style="display:block;border:0;"></a>
       <h1 class="h1" style="margin:56px 0 0;font:700 52px/0.98 ${DISPLAY};font-stretch:125%;letter-spacing:-0.03em;color:#ECEDE6;">${esc(title)}</h1>
     </td></tr>
     <tr><td class="pad" style="padding:40px 56px 48px;">
@@ -150,7 +150,7 @@ export function donationThanksEmail(site, { name, amount, currency, when = new D
         ${row("Amount", esc(money))}${row("Date", `<span style="font-family:${MONO};font-size:14px;">${esc(date)}</span>`)}${row("Type", "One-off, nothing repeats", true)}
       </table>
       <p style="margin:32px 0 0;font:400 16px/1.65 ${BODY};color:${C.ink};">Thank you,<br>Austin</p>
-      <p style="margin:40px 0 0;font:400 13px/1.6 ${BODY};color:${C.ink2};"><a href="${site}/" style="color:${C.ink2};">usepassbridge.com</a> &nbsp;·&nbsp; <a href="${site}/privacy" style="color:${C.ink2};">Privacy</a></p>
+      <p style="margin:40px 0 0;font:400 13px/1.6 ${BODY};color:${C.ink2};"><a href="${site}/" style="color:${C.ink2};">keyhitch.com</a> &nbsp;·&nbsp; <a href="${site}/privacy" style="color:${C.ink2};">Privacy</a></p>
     </td></tr>
   </table>
 </td></tr></table>

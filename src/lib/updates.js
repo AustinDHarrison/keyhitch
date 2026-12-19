@@ -1,4 +1,4 @@
-// Update manager: knows which version of the extension and of Passbridge Helper is installed,
+// Update manager: knows which version of the extension and of Keyhitch Helper is installed,
 // asks GitHub which version is the newest release, and says what to do about it.
 //
 // The only request is one anonymous GET of the public release list on GitHub, made at most
@@ -7,17 +7,17 @@
 //
 // How each part updates:
 //   Chrome Web Store copy: Chrome installs updates itself. Check now also asks Chrome to look,
-//     and a downloaded update waits for Passbridge to restart (a restart means a new pairing code).
+//     and a downloaded update waits for Keyhitch to restart (a restart means a new pairing code).
 //   Developer copy (loaded unpacked): links to the release, since Chrome can't update it.
-//   Passbridge Helper: the Mac app downloads its new version from the same GitHub release when
+//   Keyhitch Helper: the Mac app downloads its new version from the same GitHub release when
 //     you press Update, checks it and replaces itself (see mac/Sources/CodeAgent/Updater.swift).
 
-export const REPO = "AustinDHarrison/passbridge-chrome";
+export const REPO = "AustinDHarrison/keyhitch";
 export const LATEST_URL = `https://api.github.com/repos/${REPO}/releases/latest`;
 export const RELEASES_URL = `https://github.com/${REPO}/releases/latest`;
 export const UPDATES_KEY = "updates";
 export const CHECK_EVERY_MS = 12 * 60 * 60 * 1000;
-export const HELPER_ASSET = "Passbridge-Helper.zip";
+export const HELPER_ASSET = "Keyhitch-Helper.zip";
 
 /** "v1.2.3" / "1.2" -> [1, 2, 3]; anything else -> null. */
 export function parseVersion(v) {

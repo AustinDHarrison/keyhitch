@@ -1,14 +1,14 @@
 // First-run setup when someone opens the downloaded app (rather than launchd starting the agent).
 // It does what scripts/install-macos.sh and mac/install.sh do, with no Terminal:
-//   1. copies the app to ~/Applications/Passbridge Helper.app (out of Downloads / translocation)
-//   2. registers Apple's password helper for Passbridge (dev.passbridge.helper)
-//   3. registers the Code Helper host (dev.passbridge.code) and starts the agent at login
+//   1. copies the app to ~/Applications/Keyhitch Helper.app (out of Downloads / translocation)
+//   2. registers Apple's password helper for Keyhitch (dev.keyhitch.helper)
+//   3. registers the Code Helper host (dev.keyhitch.code) and starts the agent at login
 // The agent then asks macOS for Accessibility access itself.
 
 import Foundation
 
 enum Setup {
-  static let label = "dev.passbridge.codehelper"
+  static let label = "dev.keyhitch.codehelper"
   // Developer build (pinned key) and Chrome Web Store build. Keep in sync with scripts/extension-ids.txt.
   static let extensionIDs = ["nafclhgdbmcmhnmhkdmmcilioojcbpjm", "cpadhoekiamjneflelmcdoieicpdelcf"]
   static let browsers: [(folder: String, name: String)] = [
@@ -18,7 +18,7 @@ enum Setup {
   ]
 
   static var home: URL { FileManager.default.homeDirectoryForCurrentUser }
-  static var installedApp: URL { home.appendingPathComponent("Applications/Passbridge Helper.app") }
+  static var installedApp: URL { home.appendingPathComponent("Applications/Keyhitch Helper.app") }
   /// Where versions before 0.8.1 installed it. Removed on install and uninstall.
   static var legacyApp: URL { home.appendingPathComponent("Applications/PassbridgeCodeHelper.app") }
   static var plistURL: URL { home.appendingPathComponent("Library/LaunchAgents/\(label).plist") }
@@ -91,11 +91,12 @@ enum Setup {
     //    Accessibility grant still applies; a different build gets a fresh grant.
     let source = Bundle.main.bundleURL.resolvingSymlinksInPath().standardizedFileURL
     let dest = installedApp.standardizedFileURL
-    let exe = "Contents/MacOS/PassbridgeCodeHelper"
+    let exe = "Contents/MacOS/KeyhitchCodeHelper"
     let same = source == dest || fm.contentsEqual(atPath: source.appendingPathComponent(exe).path,
                                                   andPath: dest.appendingPathComponent(exe).path)
     run("/bin/launchctl", ["bootout", "gui/\(getuid())/\(label)"])
     if source != legacyApp.standardizedFileURL { try? fm.removeItem(at: legacyApp) }
+    removePassbridge()
     if !same {
       try fm.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
       if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
@@ -114,7 +115,7 @@ enum Setup {
       "Label": label,
       "ProgramArguments": [dest.appendingPathComponent(exe).path, "--agent"],
       "RunAtLoad": true, "KeepAlive": true, "ProcessType": "Background",
-      "StandardErrorPath": "/tmp/passbridge-codehelper.log",
+      "StandardErrorPath": "/tmp/keyhitch-codehelper.log",
     ]
     try fm.createDirectory(at: plistURL.deletingLastPathComponent(), withIntermediateDirectories: true)
     try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0).write(to: plistURL, options: .atomic)
@@ -128,7 +129,7 @@ enum Setup {
   static func registerHosts() throws -> (String?, [String]) {
     let fm = FileManager.default
     let apple = findAppleHelper()
-    let hostBinary = installedApp.appendingPathComponent("Contents/MacOS/passbridge-code-host").path
+    let hostBinary = installedApp.appendingPathComponent("Contents/MacOS/keyhitch-code-host").path
     var found: [String] = []
     for b in browsers {
       let dir = home.appendingPathComponent("Library/Application Support/\(b.folder)", isDirectory: true)
@@ -136,9 +137,9 @@ enum Setup {
       guard fm.fileExists(atPath: dir.path, isDirectory: &isDir), isDir.boolValue else { continue }
       let hosts = dir.appendingPathComponent("NativeMessagingHosts", isDirectory: true)
       if let apple {
-        try writeHost(name: "dev.passbridge.helper", description: "Apple password helper, registered for Passbridge", path: apple, into: hosts)
+        try writeHost(name: "dev.keyhitch.helper", description: "Apple password helper, registered for Keyhitch", path: apple, into: hosts)
       }
-      try writeHost(name: "dev.passbridge.code", description: "Passbridge Code Helper", path: hostBinary, into: hosts)
+      try writeHost(name: "dev.keyhitch.code", description: "Keyhitch Code Helper", path: hostBinary, into: hosts)
       found.append(b.name)
     }
     return (apple, found)
@@ -150,7 +151,7 @@ enum Setup {
   /// opening the app again then shows its status instead of running setup a second time.
   static var isCurrentInstall: Bool {
     let fm = FileManager.default
-    let exe = "Contents/MacOS/PassbridgeCodeHelper"
+    let exe = "Contents/MacOS/KeyhitchCodeHelper"
     let source = Bundle.main.bundleURL.resolvingSymlinksInPath().standardizedFileURL
     let dest = installedApp.standardizedFileURL
     let sameBuild = source == dest || fm.contentsEqual(atPath: source.appendingPathComponent(exe).path,
@@ -165,22 +166,41 @@ enum Setup {
     let fm = FileManager.default
     for b in browsers {
       let hosts = home.appendingPathComponent("Library/Application Support/\(b.folder)/NativeMessagingHosts", isDirectory: true)
-      for name in ["dev.passbridge.helper", "dev.passbridge.code"] {
+      for name in ["dev.keyhitch.helper", "dev.keyhitch.code"] {
         try? fm.removeItem(at: hosts.appendingPathComponent("\(name).json"))
       }
     }
     try? fm.removeItem(at: plistURL)
-    try? fm.removeItem(at: home.appendingPathComponent("Library/Application Support/Passbridge", isDirectory: true))
+    try? fm.removeItem(at: home.appendingPathComponent("Library/Application Support/Keyhitch", isDirectory: true))
     run("/usr/bin/tccutil", ["reset", "Accessibility", label])
     try? fm.removeItem(at: installedApp)
     try? fm.removeItem(at: legacyApp)
+    removePassbridge()
     run("/bin/launchctl", ["bootout", "gui/\(getuid())/\(label)"])
+  }
+
+  /// Removes a helper installed before the rename to Keyhitch (Dec 2026): its login item, app,
+  /// socket folder, Accessibility entry and both native host registrations.
+  static func removePassbridge() {
+    let fm = FileManager.default
+    let oldLabel = "dev.passbridge.codehelper"
+    run("/bin/launchctl", ["bootout", "gui/\(getuid())/\(oldLabel)"])
+    try? fm.removeItem(at: home.appendingPathComponent("Library/LaunchAgents/\(oldLabel).plist"))
+    try? fm.removeItem(at: home.appendingPathComponent("Applications/Passbridge Helper.app"))
+    try? fm.removeItem(at: home.appendingPathComponent("Library/Application Support/Passbridge", isDirectory: true))
+    for b in browsers {
+      let hosts = home.appendingPathComponent("Library/Application Support/\(b.folder)/NativeMessagingHosts", isDirectory: true)
+      for name in ["dev.passbridge.helper", "dev.passbridge.code"] {
+        try? fm.removeItem(at: hosts.appendingPathComponent("\(name).json"))
+      }
+    }
+    run("/usr/bin/tccutil", ["reset", "Accessibility", oldLabel])
   }
 
   /// Asks the running agent whether it has Accessibility access (same socket the host uses;
   /// it rejects us as a peer, but "unauthorized" still proves it's running).
   static func agentRunning() -> Bool {
-    let path = home.appendingPathComponent("Library/Application Support/Passbridge/agent.sock").path
+    let path = home.appendingPathComponent("Library/Application Support/Keyhitch/agent.sock").path
     let fd = socket(AF_UNIX, SOCK_STREAM, 0)
     guard fd >= 0 else { return false }
     defer { close(fd) }

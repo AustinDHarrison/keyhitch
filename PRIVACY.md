@@ -1,9 +1,9 @@
-# Passbridge privacy policy
+# Keyhitch privacy policy
 
-The full, current policy is at **https://usepassbridge.com/privacy**. It covers the extension, the
-Passbridge Helper Mac app, the website and donations. This file is a summary for the extension.
+The full, current policy is at **https://keyhitch.com/privacy**. It covers the extension, the
+Keyhitch Helper Mac app, the website and donations. This file is a summary for the extension.
 
-Passbridge is a Chrome extension that lets you use the passwords, verification codes and
+Keyhitch is a Chrome extension that lets you use the passwords, verification codes and
 passkeys saved in your iCloud Keychain. It is unofficial and not affiliated with Apple.
 
 **What it handles.** Usernames, passwords and verification codes from your iCloud Keychain,
@@ -12,7 +12,7 @@ the email addresses you enter in its settings, and the address of the page you a
 **Where that data goes.**
 - Passwords and codes come from Apple's password helper on your own computer (through Chrome
   native messaging) and are only put into the page you chose to fill, or onto your clipboard
-  when you press Copy. They are not stored by Passbridge.
+  when you press Copy. They are not stored by Keyhitch.
 - New or changed passwords you choose to save are sent only to Apple's helper on your computer,
   which saves them to iCloud Keychain.
 - Settings and the email addresses you enter are kept in Chrome's extension storage (synced by
@@ -26,20 +26,20 @@ the email addresses you enter in its settings, and the address of the page you a
   sees your IP address and the time of the request, as any website does. You can turn this off in
   Settings. Health results are a guide only; an unflagged password may still be weak or leaked.
 
-- Update checks: about twice a day (and when you press Check now) Passbridge asks GitHub
+- Update checks: about twice a day (and when you press Check now) Keyhitch asks GitHub
   (api.github.com) for the version number of the newest release. Nothing about you is sent;
   GitHub sees your IP address, as any website does. Turn it off in Settings › Updates. When you
-  press Update, Passbridge Helper downloads its new version from the same GitHub release.
+  press Update, Keyhitch Helper downloads its new version from the same GitHub release.
 
-**What it doesn't do.** No analytics, no tracking, no ads, no servers of its own. Passbridge does
+**What it doesn't do.** No analytics, no tracking, no ads, no servers of its own. Keyhitch does
 not sell or share data, and does not use it for anything except filling and saving your logins.
 
 **Removing data.** Removing the extension deletes everything it stored. Password health records
 can be cleared at any time by turning the feature off and on again in Settings.
 
-**Automatic code entry (optional).** If you install the Passbridge Code Helper Mac app and turn on
+**Automatic code entry (optional).** If you install the Keyhitch Code Helper Mac app and turn on
 "Fill the code automatically", it uses macOS Accessibility to read the 6-digit pairing code from
-Apple's dialog or Notification Center (only while Passbridge is waiting for a pairing it started,
+Apple's dialog or Notification Center (only while Keyhitch is waiting for a pairing it started,
 for at most 60 seconds), enters it for you and presses the dialog's Done button. This removes the
 step where you approve a pairing by reading the code yourself. The code is kept in memory only
 long enough to pass it on and is never stored, logged or sent anywhere else.
@@ -50,7 +50,7 @@ site's name into the app's search field. It types nothing else and reads nothing
 
 ## Disclaimer
 
-Passbridge is an independent, unofficial project, not made, endorsed or supported by Apple. Apple,
+Keyhitch is an independent, unofficial project, not made, endorsed or supported by Apple. Apple,
 iCloud, iCloud Keychain and macOS are trademarks of Apple Inc. It uses an undocumented interface to
 Apple's password helper that Apple can change at any time. It is provided "as is", without warranty
 of any kind, and to the fullest extent the law allows its authors are not liable for any loss

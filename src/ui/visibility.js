@@ -1,4 +1,4 @@
-// Clickjacking guard for the frames Passbridge puts inside web pages (inline chooser, save
+// Clickjacking guard for the frames Keyhitch puts inside web pages (inline chooser, save
 // prompt). The page can't read these frames, but it could hide them (opacity, filters) or cover
 // them and trick you into clicking "fill" or "Save". Chrome's IntersectionObserver v2 reports
 // whether this frame is actually visible on screen, unobscured and without visual effects from

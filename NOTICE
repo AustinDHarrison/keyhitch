@@ -1,5 +1,5 @@
-Passbridge for iCloud Passwords
-Copyright 2026 The Passbridge authors
+Keyhitch for iCloud Passwords
+Copyright 2026 The Keyhitch authors
 
 Licensed under the Apache License, Version 2.0 (see LICENSE).
 
@@ -13,4 +13,4 @@ Verification-code commands (16 and 17) and password saving (command 6) follow
 the protocol notes in bendews/apw (https://github.com/bendews/apw).
 
 Apple, iCloud, iCloud Keychain and macOS are trademarks of Apple Inc.
-Passbridge is not affiliated with, endorsed by or supported by Apple.
+Keyhitch is not affiliated with, endorsed by or supported by Apple.

@@ -1,4 +1,4 @@
-# Releasing Passbridge
+# Releasing Keyhitch
 
 Releases go out through an **unlisted** Chrome Web Store listing. Only people with the link can
 find it, and Chrome keeps every install up to date by itself.
@@ -15,17 +15,17 @@ find it, and Chrome keeps every install up to date by itself.
 
 Settings › Updates in the extension shows both parts and what to do:
 - **Extension, Web Store copy:** Chrome updates it. Check now also asks Chrome to look; a
-  downloaded update applies when Passbridge restarts (it restarts by itself when it isn't paired,
+  downloaded update applies when Keyhitch restarts (it restarts by itself when it isn't paired,
   otherwise Settings shows Restart).
 - **Extension, developer copy:** shows the new version with a link to the release.
-- **Passbridge Helper:** the Update button makes the Mac app download `Passbridge-Helper.zip` and
+- **Keyhitch Helper:** the Update button makes the Mac app download `Keyhitch-Helper.zip` and
   its `.sha256` from the latest GitHub release, check the hash, bundle ID, version and signature,
   swap itself into `~/Applications` and restart. Opening the app also offers Check for updates,
-  and `PassbridgeCodeHelper --update` does it from Terminal.
+  and `KeyhitchCodeHelper --update` does it from Terminal.
 
-The check reads `api.github.com/repos/AustinDHarrison/passbridge-chrome/releases/latest`, so:
+The check reads `api.github.com/repos/AustinDHarrison/keyhitch/releases/latest`, so:
 - the release must not be a draft or pre-release, and its tag must match the manifest version;
-- the Mac app workflow attaches `Passbridge-Helper.zip` a few minutes after the tag. Until then
+- the Mac app workflow attaches `Keyhitch-Helper.zip` a few minutes after the tag. Until then
   Settings says the Mac app is still being built.
 
 Because the Mac app is ad-hoc signed, each update needs Accessibility switched on again.
@@ -39,14 +39,14 @@ Helpers from before 1.0.0 can't update themselves; Settings links their users to
 
 ### 2. Make the first upload by hand
 - Push the first tag (the workflow still makes a GitHub release without Web Store secrets).
-  Download `passbridge-<version>.zip` from the release.
+  Download `keyhitch-<version>.zip` from the release.
 - In the dashboard: **New item** → upload the zip.
 - **Store listing:** use the description below, category *Productivity*, the 128 px icon
   (`icons/128.png`) and at least one 1280×800 screenshot (`store/` in the project files).
 - **Privacy:** paste the permission reasons below. Under data usage, tick *Authentication
   information* and *Personally identifiable information* (email addresses), and confirm the
   three statements (no selling, no unrelated use, no creditworthiness). The privacy policy
-  URL is `https://usepassbridge.com/privacy`.
+  URL is `https://keyhitch.com/privacy`.
 - **Distribution:** set Visibility to **Unlisted**.
 - Submit for review.
 
@@ -84,7 +84,7 @@ and enter the code once to pair.
 on your Mac, with logins right under the field and a fast popup.
 
 **Description:**
-Passbridge is an unofficial front end for Apple Passwords (iCloud Keychain) in Chrome. It talks to
+Keyhitch is an unofficial front end for Apple Passwords (iCloud Keychain) in Chrome. It talks to
 Apple's own password helper on your Mac, so your passwords stay in iCloud Keychain and nothing is
 copied into Chrome.
 
@@ -93,35 +93,35 @@ copied into Chrome.
 • Verification (2FA) codes saved in Apple Passwords, with a countdown, filled in one step.
 • A strong password suggested when you sign up, and new or changed passwords saved to Apple Passwords.
 • Password checks: weak, reused and leaked passwords (the leak check never sends your password).
-• Asks for Apple's pairing code about once per browser launch. Passbridge Helper can enter it for you.
+• Asks for Apple's pairing code about once per browser launch. Keyhitch Helper can enter it for you.
 • Passkey sign-in and your own email addresses on sign-up forms.
 
-Needs a Mac with macOS 14 or later and iCloud Keychain turned on, plus the free Passbridge Helper
-app for the one-time connection (usepassbridge.com/download/mac). No account, no servers, no
+Needs a Mac with macOS 14 or later and iCloud Keychain turned on, plus the free Keyhitch Helper
+app for the one-time connection (keyhitch.com/download/mac). No account, no servers, no
 analytics.
 
 Not made by Apple. iCloud and Apple Passwords are trademarks of Apple Inc.
 
-**Listing fields:** homepage `https://usepassbridge.com`, support `https://usepassbridge.com/contact`,
-privacy policy `https://usepassbridge.com/privacy`. Screenshots: `store/store-1.png` to
+**Listing fields:** homepage `https://keyhitch.com`, support `https://keyhitch.com/contact`,
+privacy policy `https://keyhitch.com/privacy`. Screenshots: `store/store-1.png` to
 `store-5.png` (1280×800, captured from the real extension with a fake helper), small promo tile
 `store/promo-small-440x280.png`, marquee tile `store/promo-marquee-1400x560.png`.
 
 ## Permission reasons (Privacy tab)
 
 - **Single purpose:** fill, save and manage the user's iCloud Keychain logins in Chrome.
-- **nativeMessaging:** talks to Apple's password helper on the Mac, which holds the passwords, and to the optional Passbridge Helper app, which enters the pairing code and installs its own updates.
+- **nativeMessaging:** talks to Apple's password helper on the Mac, which holds the passwords, and to the optional Keyhitch Helper app, which enters the pairing code and installs its own updates.
 - **Host permission (all https sites):** shows login suggestions and fills credentials on whichever site the user signs in to, which can be any site. Also reaches api.pwnedpasswords.com for the optional k-anonymity breach check and api.github.com to check for a newer release.
 - **Content scripts:** find login, verification-code and sign-up fields and fill them. (No "scripting" permission: the store rejected it as unused.)
 - **tabs, webNavigation:** check which site and frame a fill goes to, so credentials only go to the matching site.
 - **storage:** settings, the user's email addresses, password-health results, which login was last used or pinned on each site, and the last update check (never passwords).
 - **clipboardWrite, clipboardRead, offscreen:** copy a password or code, then clear it from the clipboard after a set time if it hasn't changed.
 - **idle, alarms:** optional auto-lock after inactivity or when the screen locks; clipboard clearing timer; the twice-daily update check.
-- **privacy:** turns off Chrome's own password-saving prompt (and, if chosen, address suggestions on login pages) so the two don't clash; Chrome restores them if Passbridge is removed.
+- **privacy:** turns off Chrome's own password-saving prompt (and, if chosen, address suggestions on login pages) so the two don't clash; Chrome restores them if Keyhitch is removed.
 - **favicon:** site icons in the list, from Chrome's own cache.
 - **Remote code:** none. All code ships in the package.
 - **Data usage:** tick *Authentication information* and *Personally identifiable information* (email addresses), and the three statements (no selling, no unrelated use, no creditworthiness).
 
 ## Review risks
-- The name uses "iCloud". If review objects, rename to just "Passbridge" with "for iCloud
+- The name uses "iCloud". If review objects, rename to just "Keyhitch" with "for iCloud
   Keychain" in the description.

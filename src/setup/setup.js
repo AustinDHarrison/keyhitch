@@ -7,7 +7,7 @@ import { NOTICE_KEY, NOTICE_VERSION, acceptedVersion, acceptNotice } from "../li
 
 const DEV_ID = "nafclhgdbmcmhnmhkdmmcilioojcbpjm";
 // The Mac app built by .github/workflows/mac-app.yml and attached to each release.
-const HELPER_DOWNLOAD = "https://github.com/AustinDHarrison/passbridge-chrome/releases/latest/download/Passbridge-Helper.zip";
+const HELPER_DOWNLOAD = "https://github.com/AustinDHarrison/keyhitch/releases/latest/download/Keyhitch-Helper.zip";
 const STORE_ID = "cpadhoekiamjneflelmcdoieicpdelcf";
 const DOWNLOADED = "pb.helperDownloaded";
 const BROWSERS = ["Google/Chrome", "Google/Chrome Beta", "Google/Chrome Canary", "Chromium",
@@ -43,11 +43,11 @@ n=0
 for b in ${BROWSERS.map((b) => `"${b}"`).join(" ")}; do
   d="$HOME/Library/Application Support/$b"; [ -d "$d" ] || continue
   mkdir -p "$d/NativeMessagingHosts"
-  printf '{"name":"dev.passbridge.helper","description":"Apple password helper, registered for Passbridge","path":"%s","type":"stdio","allowed_origins":[${origins}]}\\n' "$H" > "$d/NativeMessagingHosts/dev.passbridge.helper.json"
+  printf '{"name":"dev.keyhitch.helper","description":"Apple password helper, registered for Keyhitch","path":"%s","type":"stdio","allowed_origins":[${origins}]}\\n' "$H" > "$d/NativeMessagingHosts/dev.keyhitch.helper.json"
   echo "Connected: $b"; n=$((n+1))
 done
 [ $n -gt 0 ] && echo "Done. Go back to Chrome." || echo "No Chrome-based browser found in ~/Library/Application Support.")`;
-const removeCmd = `find ~/Library/Application\\ Support -maxdepth 4 -path '*/NativeMessagingHosts/dev.passbridge.helper.json' -print -delete`;
+const removeCmd = `find ~/Library/Application\\ Support -maxdepth 4 \\( -path '*/NativeMessagingHosts/dev.keyhitch.helper.json' -o -path '*/NativeMessagingHosts/dev.passbridge.helper.json' \\) -print -delete`;
 $("cmdConnect").querySelector("pre").textContent = connectCmd;
 $("cmdRemove").querySelector("pre").textContent = removeCmd;
 $("dlHelper").href = HELPER_DOWNLOAD;
@@ -133,12 +133,12 @@ function setStatus(tone, text, { detail = "", resend = false } = {}) {
 function problem(error = "") {
   const raw = (error.match(/\(([^()]+)\)\.?\s/)?.[1] ?? error).trim();
   const code = document.createElement("code"); code.textContent = raw || "unknown error";
-  let say = "Passbridge can't reach your Mac's password helper. ";
+  let say = "Keyhitch can't reach your Mac's password helper. ";
   if (/not found|forbidden/i.test(raw)) say = platform === "mac"
-    ? "Chrome isn't allowed to start the helper yet. Open Passbridge Helper, or open it again if you already did. "
+    ? "Chrome isn't allowed to start the helper yet. Open Keyhitch Helper, or open it again if you already did. "
     : "Chrome isn't allowed to start the helper yet. Run the installer, or run it again. ";
   else if (/exited|timed out/i.test(raw)) say = "Apple's helper stopped answering. Check iCloud Keychain is on, then quit and reopen Chrome. ";
-  else if (/protocol/i.test(raw)) say = "This version of macOS pairs in a way Passbridge doesn't support yet. ";
+  else if (/protocol/i.test(raw)) say = "This version of macOS pairs in a way Keyhitch doesn't support yet. ";
   return [document.createTextNode(say), code];
 }
 
@@ -176,12 +176,12 @@ function render() {
     const early = Date.now() - connectSince < PATIENCE_MS;
     if (connected()) setStatus("ok", "Connected to your Mac");
     else if (status.state === "error" && !early) setStatus("bad", "Not connected yet. Still checking every 2 seconds.", { detail: problem(status.error) });
-    else setStatus("wait", platform === "mac" ? "Waiting for Passbridge Helper" : "Waiting for the installer");
+    else setStatus("wait", platform === "mac" ? "Waiting for Keyhitch Helper" : "Waiting for the installer");
   }
 
   if (step === "pair") {
     if (paired()) {
-      setStatus("ok", "Paired. Passbridge can use your passwords.");
+      setStatus("ok", "Paired. Keyhitch can use your passwords.");
       $("banner").classList.add("on");
     } else if (!connected()) {
       primary.disabled = true;
@@ -200,7 +200,7 @@ function render() {
   if (done) {
     const w = $("doneWarn");
     w.hidden = paired();
-    w.textContent = connected() ? "Passbridge will ask for a code the first time you open it." : "Passbridge isn't connected to your Mac yet.";
+    w.textContent = connected() ? "Keyhitch will ask for a code the first time you open it." : "Keyhitch isn't connected to your Mac yet.";
     setStatus(paired() ? "ok" : null, paired() ? "Connected and unlocked" : "");
   }
 
@@ -212,10 +212,10 @@ function render() {
   $("stHelper").textContent = ok ? "connected" : "not open yet";
   $("stApple").textContent = ok ? "reachable" : "waiting";
   $("tdDownload").classList.toggle("done", downloaded || ok);
-  $("tdDownloadNote").textContent = downloaded || ok ? "In your Downloads folder." : "A small Mac app, from the Passbridge releases on GitHub.";
+  $("tdDownloadNote").textContent = downloaded || ok ? "In your Downloads folder." : "A small Mac app, from the Keyhitch releases on GitHub.";
   $("tdOpen").classList.toggle("done", ok);
   $("tdLink").classList.toggle("done", ok);
-  $("tdLinkNote").textContent = ok ? "Connected. You can close Passbridge Helper's window." : "One click. It registers Apple's password helper for Chrome, Edge and Brave.";
+  $("tdLinkNote").textContent = ok ? "Connected. You can close Keyhitch Helper's window." : "One click. It registers Apple's password helper for Chrome, Edge and Brave.";
   $("tdWin")?.classList.toggle("done", ok);
 }
 

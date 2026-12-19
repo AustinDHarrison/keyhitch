@@ -1,9 +1,9 @@
 // Verifies who is on the other end of the agent socket, using the kernel's audit token
 // (not a PID, so it can't be raced). A request is answered only if:
-//   1. the peer is exactly our bundled passbridge-code-host binary (same code-signing hash), and
+//   1. the peer is exactly our bundled keyhitch-code-host binary (same code-signing hash), and
 //   2. that process's parent is a browser signed by one of the allowed developer teams.
 // Chrome only launches the host for the extension ID in the host manifest, so together this
-// means: only Passbridge, running in your real browser, can receive a code.
+// means: only Keyhitch, running in your real browser, can receive a code.
 
 import Darwin
 import Foundation
@@ -25,7 +25,7 @@ enum PeerError: Error, CustomStringConvertible {
   var description: String {
     switch self {
     case .noToken: return "no audit token"
-    case .notOurHost: return "peer is not passbridge-code-host"
+    case .notOurHost: return "peer is not keyhitch-code-host"
     case .parentNotBrowser: return "host was not launched by an allowed browser"
     case .setup(let s): return s
     }

@@ -45,7 +45,7 @@ const head = (hostname) => {
   const mark = h("span", { class: "mark" });
   mark.innerHTML = MARK;
   return h("div", { class: "head" }, mark,
-    h("b", {}, kind === "otp" ? "Verification code" : kind === "new" ? "Strong password" : kind === "email" ? "Your email" : "Passbridge"),
+    h("b", {}, kind === "otp" ? "Verification code" : kind === "new" ? "Strong password" : kind === "email" ? "Your email" : "Keyhitch"),
     h("span", { class: "keys" }, hostname ? "↑↓ ↵" : ""));
 };
 
@@ -82,7 +82,7 @@ function renderGenerator(hostname) {
   rows = [use];
   sel = -1;
   root.replaceChildren(h("div", { class: "list" }, rows),
-    h("div", { class: "note" }, "When you submit, Passbridge offers to save it to Apple Passwords."), head(hostname));
+    h("div", { class: "note" }, "When you submit, Keyhitch offers to save it to Apple Passwords."), head(hostname));
 }
 
 async function pickNew(pw) {
@@ -90,7 +90,7 @@ async function pickNew(pw) {
   catch (e) { root.replaceChildren(h("div", { class: "err" }, e.message), head("")); }
 }
 
-// Your own email addresses (kept in Passbridge, no unlock needed).
+// Your own email addresses (kept in Keyhitch, no unlock needed).
 async function emailRows(hostname) {
   let emails = [];
   try { emails = (await rpc("inlineEmails", { token })).emails; } catch { /* none */ }

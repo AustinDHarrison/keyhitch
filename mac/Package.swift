@@ -2,7 +2,7 @@
 import PackageDescription
 
 let package = Package(
-  name: "PassbridgeCodeHelper",
+  name: "KeyhitchCodeHelper",
   platforms: [.macOS(.v14)],
   targets: [
     // Background agent (LSUIElement app). Holds the Accessibility permission.

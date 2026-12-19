@@ -60,7 +60,8 @@ export const BROWSER_NAME = "Chrome";
 
 // Our own host name (registered by scripts/install-*.sh/.ps1, pointing at Apple's helper),
 // then Apple's name as a fallback for setups where our origin was added to Apple's manifest.
-export const NATIVE_HOSTS = ["dev.passbridge.helper", "com.apple.passwordmanager"];
+// dev.passbridge.helper: the name before the rename to Keyhitch (Dec 2026), for setups made then.
+export const NATIVE_HOSTS = ["dev.keyhitch.helper", "dev.passbridge.helper", "com.apple.passwordmanager"];
 
 export class SessionInvalidError extends Error {
   constructor(msg = "Session is no longer valid") { super(msg); this.name = "SessionInvalidError"; }

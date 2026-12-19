@@ -1,5 +1,5 @@
-Contact: mailto:hello@usepassbridge.com
-Contact: https://usepassbridge.com/contact
+Contact: mailto:hello@keyhitch.com
+Contact: https://keyhitch.com/contact
 Expires: 2027-12-17T00:00:00.000Z
 Preferred-Languages: en
-Canonical: https://usepassbridge.com/.well-known/security.txt
+Canonical: https://keyhitch.com/.well-known/security.txt

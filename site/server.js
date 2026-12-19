@@ -1,4 +1,4 @@
-// usepassbridge.com: serves the landing page and takes donations with Stripe's embedded checkout.
+// keyhitch.com: serves the landing page and takes donations with Stripe's embedded checkout.
 // No framework, one dependency (stripe). Configure with environment variables, see .env.example.
 import http from "node:http";
 import { readFile, stat } from "node:fs/promises";
@@ -49,16 +49,16 @@ const REDIRECTS = { "/download": "/download/chrome", "/download/": "/download/ch
 
 // The extension zip has the version in its name, so /download/chrome/zip asks GitHub for the latest release
 // (cached for 10 minutes) and redirects to it. If GitHub can't be reached, it sends people to the release page.
-const REPO = "AustinDHarrison/passbridge-chrome";
+const REPO = "AustinDHarrison/keyhitch";
 const RELEASES = `https://github.com/${REPO}/releases/latest`;
 let latestZip = { url: "", at: 0 };
 async function extensionZipUrl() {
   if (latestZip.url && Date.now() - latestZip.at < 10 * 60 * 1000) return latestZip.url;
   try {
     const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`,
-      { headers: { Accept: "application/vnd.github+json", "User-Agent": "usepassbridge.com" }, signal: AbortSignal.timeout(4000) });
+      { headers: { Accept: "application/vnd.github+json", "User-Agent": "keyhitch.com" }, signal: AbortSignal.timeout(4000) });
     if (!r.ok) throw new Error(`GitHub ${r.status}`);
-    const asset = ((await r.json()).assets || []).find((a) => /^passbridge-[\d.]+\.zip$/.test(a.name));
+    const asset = ((await r.json()).assets || []).find((a) => /^keyhitch-[\d.]+\.zip$/.test(a.name));
     if (!asset || !/^https:\/\/github\.com\//.test(asset.browser_download_url)) throw new Error("no zip in the latest release");
     latestZip = { url: asset.browser_download_url, at: Date.now() };
     return latestZip.url;
@@ -156,7 +156,7 @@ export async function handle(req, res) {
         mode: "payment",
         submit_type: "donate",
         line_items: [{ quantity: 1, price_data: { currency: CURRENCY, unit_amount: amount,
-          product_data: { name: "Donation to Passbridge" } } }],
+          product_data: { name: "Donation to Keyhitch" } } }],
         return_url: `${SITE_URL}/donate/thanks?session_id={CHECKOUT_SESSION_ID}`,
       });
       return json(res, 200, { clientSecret: session.client_secret });
@@ -184,7 +184,7 @@ export async function handle(req, res) {
         thanked.add(s.id); if (thanked.size > 2000) thanked.delete(thanked.values().next().value);
         const name = String(s.customer_details?.name || "").replace(/[\r\n]+/g, " ").slice(0, 100);
         try {
-          await mailer.sendMail({ from: { name: "Austin at Passbridge", address: CONTACT_FROM }, to: name ? { name, address: email } : email,
+          await mailer.sendMail({ from: { name: "Austin at Keyhitch", address: CONTACT_FROM }, to: name ? { name, address: email } : email,
             ...donationThanksEmail(SITE_URL, { name, amount: s.amount_total, currency: s.currency || CURRENCY }) });
         } catch (e) { thanked.delete(s.id); console.error("donation thanks failed:", e?.code || e?.message); return json(res, 500, { error: "Mail failed." }); }
       }
@@ -216,10 +216,10 @@ export async function handle(req, res) {
     } catch { return json(res, 502, { error: "Couldn't run the spam check. Please try again, or email us." }); }
     try {
       const topicLabel = TOPICS[topic];
-      await mailer.sendMail({ from: { name: "Passbridge contact form", address: CONTACT_FROM }, to: CONTACT_TO,
+      await mailer.sendMail({ from: { name: "Keyhitch contact form", address: CONTACT_FROM }, to: CONTACT_TO,
         replyTo: name ? { name, address: email } : email, ...plain(notificationEmail(SITE_URL, { name, email, topicLabel, message })) });
       // Confirmation to the visitor. It never repeats their message. A failure here doesn't fail the request.
-      mailer.sendMail({ from: { name: "Passbridge", address: CONTACT_FROM }, to: name ? { name, address: email } : email,
+      mailer.sendMail({ from: { name: "Keyhitch", address: CONTACT_FROM }, to: name ? { name, address: email } : email,
         ...confirmationEmail(SITE_URL, { name, topicLabel }) }).catch((e) => console.error("contact confirmation failed:", e?.code || e?.message));
       return json(res, 200, { ok: true });
     } catch (e) {
@@ -250,5 +250,5 @@ export async function handle(req, res) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   http.createServer((req, res) => handle(req, res).catch((e) => { console.error(e); send(res, 500, "Server error"); }))
-    .listen(PORT, HOST, () => console.log(`Passbridge site on http://${HOST}:${PORT} (donations ${stripe && PUBLISHABLE ? "on" : "off"})`));
+    .listen(PORT, HOST, () => console.log(`Keyhitch site on http://${HOST}:${PORT} (donations ${stripe && PUBLISHABLE ? "on" : "off"})`));
 }

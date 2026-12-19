@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 
 const pub = fileURLToPath(new URL("../public/", import.meta.url));
-const SITE = "https://usepassbridge.com";
+const SITE = "https://keyhitch.com";
 const src = await readFile(pub + "privacy.html", "utf8");
 
 const pick = (re, what) => { const m = src.match(re); if (!m) throw new Error(`privacy.html: couldn't find ${what}`); return m[1].trim(); };
@@ -31,8 +31,8 @@ const font = (f) => fontData[f];
 const mark = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 5h20v15h-5.5v-3.5a4.5 4.5 0 0 0-9 0V20H2z"/></svg>`;
 
 const html = `<!doctype html><html lang="en"><head><meta charset="utf-8" />
-<title>Passbridge privacy policy, version ${version}</title>
-<meta name="author" content="Passbridge" />
+<title>Keyhitch privacy policy, version ${version}</title>
+<meta name="author" content="Keyhitch" />
 <style>
 @font-face { font-family: "Archivo Expanded"; src: url("${font("archivo-expanded-700.woff2")}"); font-weight: 700; font-stretch: 125%; }
 @font-face { font-family: "IBM Plex Sans"; src: url("${font(400)}"); font-weight: 400; }
@@ -44,7 +44,7 @@ ${css}
 </style></head><body>
 <section class="cover">
   <div class="band">
-    <div class="brand">${mark}<span>Passbridge</span></div>
+    <div class="brand">${mark}<span>Keyhitch</span></div>
     <p class="eyebrow">Privacy policy</p>
     <h1>${title}</h1>
     <p class="lead">${lead}</p>
@@ -53,8 +53,8 @@ ${css}
     <dl>
       <div><dt>Version</dt><dd>${version}</dd></div>
       <div><dt>Effective</dt><dd>${effective.trim()}</dd></div>
-      <div><dt>Latest version</dt><dd><a href="${SITE}/privacy">usepassbridge.com/privacy</a></dd></div>
-      <div><dt>Contact</dt><dd><a href="mailto:privacy@usepassbridge.com">privacy@usepassbridge.com</a></dd></div>
+      <div><dt>Latest version</dt><dd><a href="${SITE}/privacy">keyhitch.com/privacy</a></dd></div>
+      <div><dt>Contact</dt><dd><a href="mailto:privacy@keyhitch.com">privacy@keyhitch.com</a></dd></div>
     </dl>
     <nav class="toc"><p class="eyebrow">Contents</p>${toc}</nav>
   </div>
@@ -73,13 +73,13 @@ await page.evaluate(() => document.fonts.ready);
 const missing = await page.evaluate(() => ["700 10px 'Archivo Expanded'", "10px 'IBM Plex Sans'", "500 10px 'IBM Plex Mono'"].filter((f) => !document.fonts.check(f)));
 if (missing.length) throw new Error("fonts didn't load: " + missing.join(", "));
 const foot = `<style>@font-face { font-family: "IBM Plex Mono"; src: url("${font("plex-mono-500.woff2")}"); font-weight: 500; }</style><div style="width:100%;padding:0 18mm;display:flex;justify-content:space-between;font:500 7.5px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#585B51;text-transform:uppercase">
-  <span>Passbridge · Privacy policy · v${version}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`;
+  <span>Keyhitch · Privacy policy · v${version}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`;
 const pdf = await page.pdf({ format: "A4", printBackground: true, displayHeaderFooter: true, headerTemplate: "<span></span>",
   footerTemplate: foot, margin: { top: "16mm", bottom: "18mm", left: "0", right: "0" }, tagged: true, outline: true });
 await browser.close();
 await writeFile(pub + "privacy.pdf", pdf);
 
 // Keep the download name on the page in step with the version.
-const named = src.replace(/download="Passbridge-privacy-policy-v[\d.]+\.pdf"/, `download="Passbridge-privacy-policy-v${version}.pdf"`);
+const named = src.replace(/download="Keyhitch-privacy-policy-v[\d.]+\.pdf"/, `download="Keyhitch-privacy-policy-v${version}.pdf"`);
 if (named !== src) await writeFile(pub + "privacy.html", named);
 console.log(`privacy.pdf: version ${version}, ${(pdf.length / 1024).toFixed(0)} KB`);

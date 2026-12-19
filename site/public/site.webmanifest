@@ -1,6 +1,6 @@
 {
-  "name": "Passbridge",
-  "short_name": "Passbridge",
+  "name": "Keyhitch",
+  "short_name": "Keyhitch",
   "description": "iCloud Passwords for Chrome on Mac.",
   "start_url": "/",
   "display": "browser",

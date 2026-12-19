@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Set up Passbridge</title>
+  <title>Set up Keyhitch</title>
   <link rel="icon" href="../../icons/32.png" />
   <script src="../ui/theme.js"></script>
   <link rel="stylesheet" href="../ui/base.css" />
@@ -13,7 +13,7 @@
   <!-- Three steps, one task each. Nothing moves by itself: checks turn the status line green and
        unlock the main button, and the person presses it. The button row and status line never move. -->
   <header class="top">
-    <span class="brand"><span class="mark"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v15h-5.5v-3.5a4.5 4.5 0 0 0-9 0V20H2z" fill="currentColor"/></svg></span> Passbridge</span>
+    <span class="brand"><span class="mark"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v15h-5.5v-3.5a4.5 4.5 0 0 0-9 0V20H2z" fill="currentColor"/></svg></span> Keyhitch</span>
     <a href="#help" class="quiet" id="helpLink">Install help</a>
   </header>
 
@@ -25,7 +25,7 @@
         <!-- 1 · welcome -->
         <section class="task" data-task="welcome">
           <h1 class="d"><span data-os="mac">Your Mac's passwords, in Chrome.</span><span data-os="win">Your saved passwords, in Chrome.</span></h1>
-          <p class="lead">Passbridge fills logins and codes from Apple Passwords. They stay in Apple Passwords. Setup takes about two minutes.</p>
+          <p class="lead">Keyhitch fills logins and codes from Apple Passwords. They stay in Apple Passwords. Setup takes about two minutes.</p>
           <label class="accept"><input type="checkbox" id="accept" /> <span>I accept the <a href="../legal/legal.html" target="_blank">privacy notice and disclaimer</a></span></label>
           <p class="fine" data-os="mac">Not made by Apple. No account, no tracking, no warranty. Needs macOS 14 and iCloud Keychain.</p>
           <p class="fine" data-os="win">Not made by Apple. No account, no tracking, no warranty. Needs iCloud for Windows with Passwords on.</p>
@@ -37,10 +37,10 @@
           <h1 class="d">Connect your Mac.</h1>
           <p class="lead" data-os="mac">Chrome needs a small helper app to reach Apple Passwords. It doesn't read or keep your passwords.</p>
           <p class="lead" data-os="win">Chrome needs to be allowed to reach the password helper iCloud for Windows installed.</p>
-          <div class="row-acts" data-os="mac"><a class="btn dark lg" id="dlHelper" href="#">Download Passbridge Helper</a></div>
+          <div class="row-acts" data-os="mac"><a class="btn dark lg" id="dlHelper" href="#">Download Keyhitch Helper</a></div>
           <details class="more" data-os="mac">
             <summary>Use Terminal instead</summary>
-            <p>Paste this in Terminal and press Return. It does the registration only, without Passbridge Helper.</p>
+            <p>Paste this in Terminal and press Return. It does the registration only, without Keyhitch Helper.</p>
             <div class="cmd" id="cmdConnect"><pre></pre><button class="copy" type="button">Copy</button></div>
           </details>
         </section>
@@ -57,7 +57,7 @@
         <!-- done -->
         <section class="task" data-task="done">
           <h1 class="d">You're set.</h1>
-          <p class="lead">Click into a login field on any site and your logins appear under it. Or press <kbd id="shortcut">⌘⇧L</kbd> to open Passbridge.</p>
+          <p class="lead">Click into a login field on any site and your logins appear under it. Or press <kbd id="shortcut">⌘⇧L</kbd> to open Keyhitch.</p>
           <p class="fine wide">Settings start at sensible defaults. The tour shows what each one does, in about a minute.</p>
           <p class="warn" id="doneWarn" hidden></p>
         </section>
@@ -89,7 +89,7 @@
             <span class="mini-sel"></span>
             <div class="mini-row"><b>you@icloud.com</b><small>example.com · last used</small></div>
             <div class="mini-row"><b>family@icloud.com</b><small>example.com</small></div>
-            <div class="mini-foot"><svg viewBox="0 0 24 24" width="11" height="11"><path fill="currentColor" d="M2 5h20v15h-5.5v-3.5a4.5 4.5 0 0 0-9 0V20H2z"/></svg>Passbridge<span>↑↓ ↵</span></div>
+            <div class="mini-foot"><svg viewBox="0 0 24 24" width="11" height="11"><path fill="currentColor" d="M2 5h20v15h-5.5v-3.5a4.5 4.5 0 0 0-9 0V20H2z"/></svg>Keyhitch<span>↑↓ ↵</span></div>
           </div>
         </div>
         <p class="cap">Your logins appear under the field you click.</p>
@@ -99,17 +99,17 @@
         <div class="chain" id="chain">
           <div class="tile ok" data-tile="chrome"><span class="ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M6 6.5h.01M8.5 6.5h.01"/></svg><span class="tick"></span></span><b>Chrome</b><small>extension loaded</small></div>
           <span class="wire" data-wire="1"><i class="fill"></i><i class="run"></i></span>
-          <div class="tile mark-tile" data-tile="helper"><span class="ic"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M2 5h20v15h-5.5v-3.5a4.5 4.5 0 0 0-9 0V20H2z" fill="currentColor"/></svg><span class="tick"></span></span><b><span data-os="mac">Passbridge Helper</span><span data-os="win">iCloud helper</span></b><small id="stHelper">not open yet</small></div>
+          <div class="tile mark-tile" data-tile="helper"><span class="ic"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M2 5h20v15h-5.5v-3.5a4.5 4.5 0 0 0-9 0V20H2z" fill="currentColor"/></svg><span class="tick"></span></span><b><span data-os="mac">Keyhitch Helper</span><span data-os="win">iCloud helper</span></b><small id="stHelper">not open yet</small></div>
           <span class="wire" data-wire="2"><i class="fill"></i></span>
           <div class="tile" data-tile="apple"><span class="ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M17.5 12v3.5M20.5 12v2.5"/></svg><span class="tick"></span></span><b>Apple Passwords</b><small id="stApple">waiting</small></div>
         </div>
         <ol class="todo" data-os="mac">
-          <li id="tdDownload"><span class="box">1</span><span><b>Download Passbridge Helper</b><span class="n" id="tdDownloadNote">A small Mac app, from the Passbridge releases on GitHub.</span></span></li>
+          <li id="tdDownload"><span class="box">1</span><span><b>Download Keyhitch Helper</b><span class="n" id="tdDownloadNote">A small Mac app, from the Keyhitch releases on GitHub.</span></span></li>
           <li id="tdOpen"><span class="box">2</span><span><b>Open it</b><span class="n">macOS may say it can't check the app. Click Done, then <a href="x-apple.systempreferences:com.apple.preference.security">Privacy &amp; Security</a> › Open Anyway.</span></span></li>
           <li id="tdLink"><span class="box">3</span><span><b>It connects your browsers</b><span class="n" id="tdLinkNote">One click. It registers Apple's password helper for Chrome, Edge and Brave.</span></span></li>
         </ol>
         <ol class="todo" data-os="win">
-          <li id="tdWin"><span class="box">1</span><span><b>Run the installer</b><span class="n">In PowerShell, in the Passbridge folder:</span>
+          <li id="tdWin"><span class="box">1</span><span><b>Run the installer</b><span class="n">In PowerShell, in the Keyhitch folder:</span>
             <span class="cmd"><pre>powershell -ExecutionPolicy Bypass -File scripts\install-windows.ps1</pre><button class="copy" type="button">Copy</button></span></span></li>
         </ol>
       </div>
@@ -147,16 +147,16 @@
     <ul class="plain">
       <li>If you installed it from the Chrome Web Store, Chrome keeps it up to date.</li>
       <li>If you loaded it from a folder with “Load unpacked”, update it by running <code>git pull</code>
-        in that folder, then press ↻ on Passbridge's card at <a href="#" data-open="chrome://extensions">chrome://extensions</a>.</li>
+        in that folder, then press ↻ on Keyhitch's card at <a href="#" data-open="chrome://extensions">chrome://extensions</a>.</li>
     </ul>
     <p>Keep only one turned on. Two copies would both fill fields and both show menus.</p>
 
     <h3>Error messages</h3>
     <div class="errs">
       <div><code>Specified native messaging host not found</code>
-        <p>Chrome can't find the registration. Open Passbridge Helper again, or use the Terminal command on the Connect step.</p></div>
+        <p>Chrome can't find the registration. Open Keyhitch Helper again, or use the Terminal command on the Connect step.</p></div>
       <div><code>Access to the specified native messaging host is forbidden</code>
-        <p>The registration exists but doesn't list this copy of Passbridge, usually because an older installer wrote it. Open the latest Passbridge Helper again.</p></div>
+        <p>The registration exists but doesn't list this copy of Keyhitch, usually because an older installer wrote it. Open the latest Keyhitch Helper again.</p></div>
       <div><code>Native host has exited</code> or <code>Helper timed out</code>
         <p>The helper started and then stopped. Check that iCloud Keychain is on (System Settings › your name ›
           iCloud › Passwords), then quit and reopen Chrome. A Mac restart fixes the rest.</p></div>
@@ -165,9 +165,9 @@
           Center, and that Focus isn't hiding notifications. Send again asks for a new one.</p></div>
     </div>
 
-    <h3>Passbridge Helper isn't entering the code</h3>
-    <p>In System Settings › Privacy &amp; Security › Accessibility, switch <b>Passbridge Code Helper</b> off and on
-      again. Logs are in <code>/tmp/passbridge-codehelper.log</code>.</p>
+    <h3>Keyhitch Helper isn't entering the code</h3>
+    <p>In System Settings › Privacy &amp; Security › Accessibility, switch <b>Keyhitch Code Helper</b> off and on
+      again. Logs are in <code>/tmp/keyhitch-codehelper.log</code>.</p>
 
     <h3>Uninstall</h3>
     <p>Settings › Uninstall does it for you. By hand: remove the extension on <a href="#" data-open="chrome://extensions">chrome://extensions</a>, then remove the helper registration:</p>

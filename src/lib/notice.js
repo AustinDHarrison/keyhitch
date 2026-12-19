@@ -1,6 +1,6 @@
-// Version of the privacy notice and disclaimer (src/legal/legal.html and usepassbridge.com/privacy).
+// Version of the privacy notice and disclaimer (src/legal/legal.html and keyhitch.com/privacy).
 //
-// Bump NOTICE_VERSION and add a CHANGES entry whenever Passbridge starts handling data in a new
+// Bump NOTICE_VERSION and add a CHANGES entry whenever Keyhitch starts handling data in a new
 // way. On update, the background opens the notice for anyone who accepted an older version, and
 // the change is listed at the top until they accept it. A new data-handling feature must not
 // switch itself on until noticeCurrent() is true, so the notice comes before the change.
@@ -10,8 +10,8 @@ export const NOTICE_VERSION = 2;
 /** What changed in each version, in plain words. Shown above the notice after an update. */
 export const CHANGES = {
   2: [
-    "Passbridge now checks GitHub for a newer version about twice a day. It asks only for the newest version number and sends nothing about you; GitHub sees your IP address, as with any website. You can turn this off in Settings › Updates.",
-    "When you press Update, Passbridge Helper downloads its new version from GitHub, checks it and installs it. It contacts nothing else.",
+    "Keyhitch now checks GitHub for a newer version about twice a day. It asks only for the newest version number and sends nothing about you; GitHub sees your IP address, as with any website. You can turn this off in Settings › Updates.",
+    "When you press Update, Keyhitch Helper downloads its new version from GitHub, checks it and installs it. It contacts nothing else.",
   ],
 };
 

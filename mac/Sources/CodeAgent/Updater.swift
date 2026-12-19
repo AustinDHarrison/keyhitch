@@ -1,11 +1,11 @@
-// Updates Passbridge Helper in place from the newest GitHub release.
+// Updates Keyhitch Helper in place from the newest GitHub release.
 //
-// Only runs when asked: the Update button in Passbridge's Settings (the "update" op over the
+// Only runs when asked: the Update button in Keyhitch's Settings (the "update" op over the
 // agent socket) or Check for updates in this app's window. Steps:
-//   1. Ask api.github.com for the latest release of AustinDHarrison/passbridge-chrome.
-//   2. Download Passbridge-Helper.zip and its .sha256 from that release (github.com only, HTTPS).
+//   1. Ask api.github.com for the latest release of AustinDHarrison/keyhitch.
+//   2. Download Keyhitch-Helper.zip and its .sha256 from that release (github.com only, HTTPS).
 //   3. Check the SHA-256, unzip, check the bundle ID, the version (must be newer) and the code
-//      signature, then swap it into ~/Applications/Passbridge Helper.app.
+//      signature, then swap it into ~/Applications/Keyhitch Helper.app.
 //   4. Refresh the native host files and the Accessibility entry. The caller restarts the agent.
 // The app is ad-hoc signed, so macOS treats each build as a new app: Accessibility has to be
 // switched on again after an update (the stale entry is reset so the switch shows the truth).
@@ -14,9 +14,9 @@ import CryptoKit
 import Foundation
 
 enum Updater {
-  static let repo = "AustinDHarrison/passbridge-chrome"
-  static let asset = "Passbridge-Helper.zip"
-  static let bundleID = "dev.passbridge.codehelper"
+  static let repo = "AustinDHarrison/keyhitch"
+  static let asset = "Keyhitch-Helper.zip"
+  static let bundleID = "dev.keyhitch.codehelper"
 
   struct Release: Sendable {
     let version: String
@@ -32,9 +32,9 @@ enum Updater {
       case .network(let m): return "Couldn't reach GitHub (\(m))."
       case .noRelease: return "No release was found on GitHub."
       case .notReady: return "The newest release doesn't have the Mac app yet. Try again in a few minutes."
-      case .untrustedURL: return "The download wasn't on Passbridge's GitHub page, so it was skipped."
+      case .untrustedURL: return "The download wasn't on Keyhitch's GitHub page, so it was skipped."
       case .badChecksum: return "The download didn't match its fingerprint, so it wasn't installed."
-      case .badBundle(let m): return "The download isn't a valid Passbridge Helper (\(m))."
+      case .badBundle(let m): return "The download isn't a valid Keyhitch Helper (\(m))."
       case .notNewer(let v): return "Version \(v) is already installed."
       }
     }
@@ -59,7 +59,7 @@ enum Updater {
     let c = URLSessionConfiguration.ephemeral // no cookies, no cache on disk
     c.timeoutIntervalForRequest = 30
     c.timeoutIntervalForResource = 300
-    c.httpAdditionalHeaders = ["User-Agent": "Passbridge-Helper/\(currentVersion)"]
+    c.httpAdditionalHeaders = ["User-Agent": "Keyhitch-Helper/\(currentVersion)"]
     return URLSession(configuration: c)
   }()
 
@@ -110,7 +110,7 @@ enum Updater {
   @discardableResult
   static func install(_ release: Release) throws -> String {
     let fm = FileManager.default
-    let work = fm.temporaryDirectory.appendingPathComponent("passbridge-update-\(UUID().uuidString)", isDirectory: true)
+    let work = fm.temporaryDirectory.appendingPathComponent("keyhitch-update-\(UUID().uuidString)", isDirectory: true)
     try fm.createDirectory(at: work, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
     defer { try? fm.removeItem(at: work) }
 
@@ -124,14 +124,14 @@ enum Updater {
     try zip.write(to: zipURL)
     let unzipped = work.appendingPathComponent("app", isDirectory: true)
     guard Setup.run("/usr/bin/ditto", ["-x", "-k", zipURL.path, unzipped.path]) == 0 else { throw UpdateError.badBundle("couldn't unzip") }
-    let app = unzipped.appendingPathComponent("Passbridge Helper.app", isDirectory: true)
+    let app = unzipped.appendingPathComponent("Keyhitch Helper.app", isDirectory: true)
     guard let info = NSDictionary(contentsOf: app.appendingPathComponent("Contents/Info.plist")) else { throw UpdateError.badBundle("no Info.plist") }
     guard info["CFBundleIdentifier"] as? String == bundleID else { throw UpdateError.badBundle("wrong bundle ID") }
     let version = info["CFBundleShortVersionString"] as? String ?? ""
     guard version == release.version else { throw UpdateError.badBundle("version \(version), expected \(release.version)") }
     guard isNewer(version, than: currentVersion) else { throw UpdateError.notNewer(version) }
     guard Setup.run("/usr/bin/codesign", ["--verify", "--deep", "--strict", app.path]) == 0 else { throw UpdateError.badBundle("signature check failed") }
-    for exe in ["PassbridgeCodeHelper", "passbridge-code-host"] {
+    for exe in ["KeyhitchCodeHelper", "keyhitch-code-host"] {
       guard fm.isExecutableFile(atPath: app.appendingPathComponent("Contents/MacOS/\(exe)").path) else { throw UpdateError.badBundle("missing \(exe)") }
     }
 

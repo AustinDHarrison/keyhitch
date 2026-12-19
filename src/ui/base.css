@@ -1,4 +1,4 @@
-/* Passbridge design tokens and shared components. Source of truth: docs/DESIGN.md.
+/* Keyhitch design tokens and shared components. Source of truth: docs/DESIGN.md.
    Only values listed there belong here; pages use the variables, never raw colours. */
 
 @font-face { font-family: "Archivo Expanded"; src: url("fonts/archivo-expanded-700.woff2") format("woff2");

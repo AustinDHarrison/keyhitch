@@ -44,7 +44,7 @@ export class HelperPort extends EventTarget {
       if (port !== this.port) return;
       for (const w of this.#waiters) if (w.match(msg)) return;
       // Unsolicited message (e.g. RELOGIN_NEEDED, state changes) or a reply we didn't expect.
-      console.info("[passbridge] helper message not matched to a request: cmd", msg?.cmd);
+      console.info("[keyhitch] helper message not matched to a request: cmd", msg?.cmd);
       this.dispatchEvent(new CustomEvent("push", { detail: msg }));
     });
     port.onDisconnect.addListener(() => {

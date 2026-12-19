@@ -1,6 +1,6 @@
 // Offscreen page that copies (when the popup has lost focus) and clears the clipboard after a
 // copied password or code expires.
-// It clears only if the clipboard still holds what Passbridge copied, so anything you
+// It clears only if the clipboard still holds what Keyhitch copied, so anything you
 // copied since is left alone.
 
 async function sha256(text) {

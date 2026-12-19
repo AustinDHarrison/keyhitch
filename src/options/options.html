@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Passbridge settings</title>
+  <title>Keyhitch settings</title>
   <link rel="icon" href="../../icons/32.png" />
   <script src="../ui/theme.js"></script>
   <link rel="stylesheet" href="../ui/base.css" />
@@ -31,7 +31,7 @@
       <a href="#tour" id="tourLink">Tour</a>
       <a href="../setup/setup.html#help">Setup and help</a>
       <a href="../legal/legal.html" target="_blank">Privacy</a>
-      <a class="donate-link" href="https://usepassbridge.com/donate" target="_blank" rel="noopener"><svg class="heart" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.4C.9 8.2 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.2 1.8-2 3.3-3.2 5.4-3.2 3.6 0 5.7 3.7 4.2 7.1C19.5 16.4 12 21 12 21z"/></svg>Donate</a>
+      <a class="donate-link" href="https://keyhitch.com/donate" target="_blank" rel="noopener"><svg class="heart" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.4C.9 8.2 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.2 1.8-2 3.3-3.2 5.4-3.2 3.6 0 5.7 3.7 4.2 7.1C19.5 16.4 12 21 12 21z"/></svg>Donate</a>
       <a href="#uninstall" data-go="uninstall" class="danger">Uninstall</a>
     </nav>
 
@@ -61,7 +61,7 @@
           <section class="grp" id="security"><h2 class="lbl">Security</h2>
             <label class="row"><span>Lock when my Mac locks<small>You'll enter a new pairing code after unlocking.</small></span><input type="checkbox" class="sw" id="lockOnScreenLock" /></label>
             <label class="row"><span>Clear copied passwords and codes</span><select id="clearClipboardSeconds"><option value="30">After 30 sec</option><option value="60">After 1 min</option><option value="120">After 2 min</option><option value="0">Never</option></select></label>
-            <label class="row"><span>Enter the pairing code for me<small>Needs Passbridge Helper and its Accessibility permission.</small></span><input type="checkbox" class="sw" id="autoCode" /></label>
+            <label class="row"><span>Enter the pairing code for me<small>Needs Keyhitch Helper and its Accessibility permission.</small></span><input type="checkbox" class="sw" id="autoCode" /></label>
           </section>
           <section class="grp" id="advanced"><h2 class="lbl">Advanced</h2>
             <p class="sub">Most people can leave these as they are.</p>
@@ -72,7 +72,7 @@
         </div>
         <div>
           <section class="grp" id="checks"><h2 class="lbl">Password checks</h2>
-            <label class="row"><span>Warn about weak or reused passwords<small>Checked when Passbridge fills, copies or saves one.</small></span><input type="checkbox" class="sw" id="passwordHealth" /></label>
+            <label class="row"><span>Warn about weak or reused passwords<small>Checked when Keyhitch fills, copies or saves one.</small></span><input type="checkbox" class="sw" id="passwordHealth" /></label>
             <label class="row"><span>Check if passwords have leaked<small>Sends only the first 5 characters of a hashed version to Have I Been Pwned, never the password.</small></span><input type="checkbox" class="sw" id="breachCheck" /></label>
           </section>
           <section class="grp" id="emails"><h2 class="lbl">Email</h2>
@@ -94,19 +94,19 @@
               </span></div>
           </section>
           <section class="grp" id="keys"><h2 class="lbl">Shortcuts</h2>
-            <div class="row"><span>Open Passbridge</span><span class="keys"><kbd id="shortcut">⌘⇧L</kbd> <a href="#" data-chrome="chrome://extensions/shortcuts">Change</a></span></div>
+            <div class="row"><span>Open Keyhitch</span><span class="keys"><kbd id="shortcut">⌘⇧L</kbd> <a href="#" data-chrome="chrome://extensions/shortcuts">Change</a></span></div>
             <div class="row"><span>Copy password</span><span class="keys"><kbd>⌘C</kbd></span></div>
             <div class="row"><span>Show and copy the code</span><span class="keys"><kbd>⌘⇧O</kbd></span></div>
             <div class="row"><span>Make a strong password</span><span class="keys"><kbd>⌘G</kbd></span></div>
           </section>
           <section class="grp" id="updates"><h2 class="lbl">Updates</h2>
-            <div class="row upd"><span>Passbridge<small id="extState">Checking…</small></span><span class="ver" id="extVer"></span><span id="extAct"></span></div>
-            <div class="row upd"><span>Passbridge Helper<small id="helperState">Checking…</small></span><span class="ver" id="helperVer"></span><span id="helperAct"></span></div>
+            <div class="row upd"><span>Keyhitch<small id="extState">Checking…</small></span><span class="ver" id="extVer"></span><span id="extAct"></span></div>
+            <div class="row upd"><span>Keyhitch Helper<small id="helperState">Checking…</small></span><span class="ver" id="helperVer"></span><span id="helperAct"></span></div>
             <label class="row"><span>Check for updates<small>Asks GitHub for the newest version number about twice a day. Sends nothing about you.</small></span><input type="checkbox" class="sw" id="updateCheck" /></label>
             <div class="row"><span class="sub" id="checkedAt">Not checked yet</span><button class="btn" id="checkNow" type="button">Check now</button></div>
           </section>
           <section class="grp" id="support"><h2 class="lbl">Support</h2>
-            <div class="row"><span>Passbridge is free. Donations keep it going.</span><a class="btn love" href="https://usepassbridge.com/donate" target="_blank" rel="noopener"><svg class="heart" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.4C.9 8.2 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.2 1.8-2 3.3-3.2 5.4-3.2 3.6 0 5.7 3.7 4.2 7.1C19.5 16.4 12 21 12 21z"/></svg>Donate</a></div>
+            <div class="row"><span>Keyhitch is free. Donations keep it going.</span><a class="btn love" href="https://keyhitch.com/donate" target="_blank" rel="noopener"><svg class="heart" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.4C.9 8.2 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.2 1.8-2 3.3-3.2 5.4-3.2 3.6 0 5.7 3.7 4.2 7.1C19.5 16.4 12 21 12 21z"/></svg>Donate</a></div>
           </section>
         </div>
       </div>
@@ -115,9 +115,9 @@
         <p class="sub">Do these in any order. Your passwords stay in Apple Passwords whatever you remove.</p>
         <div class="steps">
           <div><b>01</b><span>Give Chrome back its own password prompts and menus</span><button class="btn" id="restoreChrome" type="button">Restore</button><em id="restoreNote"></em></div>
-          <div><b>02</b><span>Remove Passbridge Helper from this Mac</span>
+          <div><b>02</b><span>Remove Keyhitch Helper from this Mac</span>
             <span id="macAuto" hidden><button class="btn" id="removeMac" type="button">Remove</button></span><em id="removeNote"></em></div>
-          <div id="macManual" hidden class="manual"><p>Passbridge Helper isn't running. Open it and click <b>Uninstall…</b>, or paste this in Terminal:</p>
+          <div id="macManual" hidden class="manual"><p>Keyhitch Helper isn't running. Open it and click <b>Uninstall…</b>, or paste this in Terminal:</p>
             <div class="cmd"><pre id="removeCmd"></pre><button class="copy" type="button">Copy</button></div></div>
           <div><b>03</b><span>Remove the extension</span><button class="btn danger" id="removeExt" type="button">Remove</button></div>
         </div>

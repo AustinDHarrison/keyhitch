@@ -1,4 +1,4 @@
-// Which saved login Passbridge puts first for a site.
+// Which saved login Keyhitch puts first for a site.
 // Order: a pin for this site, then a username already typed on the page, then the login last
 // used on this site, then a login saved for exactly this host. With several logins and none of
 // these, there is no top login: the caller shows a plain list instead of guessing.

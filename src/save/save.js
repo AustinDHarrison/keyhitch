@@ -40,7 +40,7 @@ async function render() {
       v.start(ctx.state === "awaiting-pin");
     } }, "Unlock");
     root.replaceChildren(h("div", { class: "bar" }, mark(),
-      h("div", { class: "msg" }, h("span", { class: "q" }, "Unlock Passbridge to save this password"), host),
+      h("div", { class: "msg" }, h("span", { class: "q" }, "Unlock Keyhitch to save this password"), host),
       h("div", { class: "acts" }, h("button", { class: "btn", onclick: () => dismiss() }, "Not now"), unlock)));
     if (ctx.state === "awaiting-pin") unlock.click();
     return;

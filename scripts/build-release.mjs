@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Builds the Chrome Web Store package: dist/passbridge-<version>.zip
+// Builds the Chrome Web Store package: dist/keyhitch-<version>.zip
 // Same files as the developer build, minus the "key" field (the Web Store assigns its own ID
 // and refuses packages that set one).
 //   node scripts/build-release.mjs [--tag v0.5.0]   (with --tag, fails unless it matches the manifest)
@@ -27,9 +27,9 @@ for (const dir of ["src", "icons"]) cpSync(join(root, dir), join(stage, dir), { 
 delete manifest.key;
 writeFileSync(join(stage, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 
-const zip = join(root, "dist", `passbridge-${manifest.version}.zip`);
+const zip = join(root, "dist", `keyhitch-${manifest.version}.zip`);
 execFileSync("zip", ["-qrX", zip, "."], { cwd: stage });
 rmSync(stage, { recursive: true });
 const sha = createHash("sha256").update(readFileSync(zip)).digest("hex");
-writeFileSync(`${zip}.sha256`, `${sha}  passbridge-${manifest.version}.zip\n`);
+writeFileSync(`${zip}.sha256`, `${sha}  keyhitch-${manifest.version}.zip\n`);
 console.log(`${zip}\nsha256 ${sha}`);

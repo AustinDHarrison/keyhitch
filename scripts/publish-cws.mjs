@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Uploads a package to the Chrome Web Store and submits it for review/publishing (API v2).
-//   node scripts/publish-cws.mjs dist/passbridge-0.5.0.zip
+//   node scripts/publish-cws.mjs dist/keyhitch-0.5.0.zip
 // Environment (set as GitHub Actions secrets):
 //   CWS_PUBLISHER_ID   your publisher ID (Developer Dashboard > Account)
 //   CWS_EXTENSION_ID   the Web Store item's ID

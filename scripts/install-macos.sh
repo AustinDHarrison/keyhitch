@@ -1,12 +1,12 @@
 #!/bin/bash
 # Registers Apple's built-in password helper (macOS 14+) as a native messaging host for
-# Passbridge, under our own host name. Apple's own manifest is left untouched.
+# Keyhitch, under our own host name. Apple's own manifest is left untouched.
 #   ./install-macos.sh            install
 #   ./install-macos.sh --remove   uninstall
 #   EXT_ID=... ./install-macos.sh also allow another extension ID
 set -euo pipefail
 
-HOST="dev.passbridge.helper"
+HOST="dev.keyhitch.helper"
 # Allowed extension IDs: scripts/extension-ids.txt (developer + Web Store builds), plus $EXT_ID.
 IDS_FILE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/extension-ids.txt"
 ORIGINS=""
@@ -27,7 +27,7 @@ BROWSER_DIRS=(
 )
 
 if [[ "${1:-}" == "--remove" ]]; then
-  for d in "${BROWSER_DIRS[@]}"; do rm -f "$d/NativeMessagingHosts/$HOST.json"; done
+  for d in "${BROWSER_DIRS[@]}"; do rm -f "$d/NativeMessagingHosts/$HOST.json" "$d/NativeMessagingHosts/dev.passbridge.helper.json"; done
   echo "Removed $HOST."; exit 0
 fi
 
@@ -62,7 +62,7 @@ for d in "${BROWSER_DIRS[@]}"; do
   cat > "$d/NativeMessagingHosts/$HOST.json" <<JSON
 {
   "name": "$HOST",
-  "description": "Apple password manager helper (registered for Passbridge)",
+  "description": "Apple password manager helper (registered for Keyhitch)",
   "path": "$HELPER",
   "type": "stdio",
   "allowed_origins": [$ORIGINS]

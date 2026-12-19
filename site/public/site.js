@@ -1,4 +1,4 @@
-// usepassbridge.com: theme toggle and the try-it sign-in. No cookies; the only third-party script is Cloudflare's cookieless analytics beacon.
+// keyhitch.com: theme toggle and the try-it sign-in. No cookies; the only third-party script is Cloudflare's cookieless analytics beacon.
 const root = document.documentElement;
 const mq = matchMedia("(prefers-color-scheme: dark)");
 const isDark = () => (root.dataset.theme || (mq.matches ? "dark" : "light")) === "dark";

@@ -1,8 +1,8 @@
 {
-  "name": "passbridge-site",
+  "name": "keyhitch-site",
   "version": "1.0.0",
   "private": true,
-  "description": "usepassbridge.com: landing page and Stripe donations",
+  "description": "keyhitch.com: landing page and Stripe donations",
   "main": "server.js",
   "type": "module",
   "engines": {

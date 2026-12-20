@@ -172,7 +172,7 @@ export async function handle(req, res) {
     if ((m === "GET" || m === "HEAD") && /^\/(app\.js|charts\.js)$/.test(p)) return serve(res, PUBLIC, p.slice(1), m);
 
     if (p === "/api/me" && m === "GET") {
-      return json(res, 200, { email: s.email, since: s.created, mail: { enabled: mail.cfg.enabled, addresses: mail.cfg.addresses, scopeAll: mail.cfg.scopeAll },
+      return json(res, 200, { email: s.email, since: s.created, mail: { enabled: mail.cfg.enabled, addresses: mail.cfg.addresses, domains: mail.cfg.domains, scopeAll: mail.cfg.scopeAll },
         stripe: !!stripe, analytics: !!(CF.token && CF.account && CF.siteTag), repo: REPO, site: SITE_URL });
     }
 

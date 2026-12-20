@@ -13,11 +13,14 @@ const FALLBACK = { inbox: "INBOX", sent: "Sent Messages", archive: "Archive", ju
 export const BOX_NAMES = Object.keys(BOXES);
 
 export function mailConfig(env = process.env) {
-  const addresses = String(env.MAIL_ADDRESSES || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+  // Entries like "@keyhitch.com" cover every address at that domain; full addresses are also the ones you can send from.
+  const entries = String(env.MAIL_ADDRESSES || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+  const addresses = entries.filter((e) => !e.startsWith("@"));
+  const domains = entries.filter((e) => /^@[a-z0-9.-]+\.[a-z]{2,}$/.test(e));
   const imap = { host: env.IMAP_HOST || "imap.mail.me.com", port: Number(env.IMAP_PORT || 993), user: env.IMAP_USER || env.SMTP_USER || "", pass: env.IMAP_PASS || env.SMTP_PASS || "" };
   const smtp = { host: env.SMTP_HOST || "smtp.mail.me.com", port: Number(env.SMTP_PORT || 587), user: env.SMTP_USER || imap.user, pass: env.SMTP_PASS || imap.pass };
-  return { addresses, imap, smtp, scopeAll: env.MAIL_SCOPE === "all", signature: (env.MAIL_SIGNATURE || "").replace(/\\n/g, "\n"),
-    fromName: env.MAIL_FROM_NAME || "Austin at Keyhitch", enabled: !!(addresses.length && imap.user && imap.pass && smtp.user && smtp.pass) };
+  return { addresses, domains, imap, smtp, scopeAll: env.MAIL_SCOPE === "all", signature: (env.MAIL_SIGNATURE || "").replace(/\\n/g, "\n"),
+    fromName: env.MAIL_FROM_NAME || "Austin at Keyhitch", enabled: !!((addresses.length || domains.length) && imap.user && imap.pass && smtp.user && smtp.pass) };
 }
 
 const addrList = (a) => (a?.value || []).map((x) => ({ name: x.name || "", address: String(x.address || "").toLowerCase() }));
@@ -69,23 +72,28 @@ export class Mail {
     try { return await fn(c, this.paths[box]); } finally { lock.release(); }
   }
 
+  isOurs(address) {
+    address = String(address || "").toLowerCase();
+    return this.cfg.addresses.includes(address) || this.cfg.domains.some((d) => address.endsWith(d));
+  }
+
   // Is this message one of ours? Sent mail is ours if it came from one of the addresses; anything else if it was sent to one.
   ours(box, { from, to, cc }) {
     if (this.cfg.scopeAll) return true;
-    const set = new Set(this.cfg.addresses);
     const list = box === "sent" ? from : [...to, ...cc];
-    return list.some((a) => set.has(a.address));
+    return list.some((a) => this.isOurs(a.address));
   }
 
   searchQuery(box, only) {
     if (this.cfg.scopeAll && !only) return { all: true };
-    const addrs = only ? [only] : this.cfg.addresses;
+    // a domain entry needs no address of its own: IMAP searches match part of the address
+    const addrs = only ? [only] : [...this.cfg.domains, ...this.cfg.addresses.filter((a) => !this.cfg.domains.some((d) => a.endsWith(d)))];
     const terms = box === "sent" ? addrs.map((a) => ({ from: a })) : addrs.flatMap((a) => [{ to: a }, { cc: a }]);
     return terms.length === 1 ? terms[0] : { or: terms };
   }
 
   async list(box = "inbox", { page = 0, per = 40, only = "", query = "" } = {}) {
-    if (only && !this.cfg.addresses.includes(only)) throw Object.assign(new Error("unknown address"), { status: 400 });
+    if (only && !this.cfg.addresses.includes(only) && !this.cfg.domains.includes(only)) throw Object.assign(new Error("unknown address"), { status: 400 });
     return this.withBox(box, async (c) => {
       let q = this.searchQuery(box, only);
       if (query) q = { ...q, text: clean(query, 100) }; // top-level keys are ANDed with the address filter
@@ -109,7 +117,7 @@ export class Mail {
 
   async unreadCounts() {
     const out = {};
-    for (const a of this.cfg.addresses) {
+    for (const a of [...this.cfg.addresses, ...this.cfg.domains]) {
       out[a] = await this.withBox("inbox", async (c) => ((await c.search({ or: [{ to: a }, { cc: a }], seen: false }, { uid: true })) || []).length);
     }
     return out;
@@ -160,7 +168,7 @@ export class Mail {
 
   checkFrom(from) {
     from = String(from || "").toLowerCase();
-    if (!this.cfg.addresses.includes(from)) throw Object.assign(new Error("Send from one of your Keyhitch addresses."), { status: 400 });
+    if (!EMAIL_RE.test(from) || !this.isOurs(from)) throw Object.assign(new Error("Send from one of your Keyhitch addresses."), { status: 400 });
     return from;
   }
 
@@ -183,12 +191,11 @@ export class Mail {
 
   async reply(box, uid, { from, text, all = false }) {
     const m = await this.read(box, uid);
-    const ours = new Set(this.cfg.addresses);
-    const to = (m.replyTo.length ? m.replyTo : m.from).filter((a) => !ours.has(a.address));
-    const cc = all ? [...m.to, ...m.cc].filter((a) => !ours.has(a.address) && !to.some((t) => t.address === a.address)) : [];
+    const to = (m.replyTo.length ? m.replyTo : m.from).filter((a) => !this.isOurs(a.address));
+    const cc = all ? [...m.to, ...m.cc].filter((a) => !this.isOurs(a.address) && !to.some((t) => t.address === a.address)) : [];
     if (!to.length) throw Object.assign(new Error("There's nobody to reply to."), { status: 400 });
     // Default From: the address this message was sent to.
-    from = from || [...m.to, ...m.cc].find((a) => ours.has(a.address))?.address || this.cfg.addresses[0];
+    from = from || [...m.to, ...m.cc].find((a) => this.isOurs(a.address))?.address || this.cfg.addresses[0];
     const refs = [...(Array.isArray(m._parsed.references) ? m._parsed.references : m._parsed.references ? [m._parsed.references] : []), m.messageId].filter(Boolean);
     const body = String(text || "").trimEnd() + (this.cfg.signature ? `\n\n${this.cfg.signature}` : "") + quote(m.text, m.from[0], m.date);
     await this.send({ from, to, cc, subject: replySubject(m.subject), text: body, inReplyTo: m.messageId, references: refs.slice(-20) });

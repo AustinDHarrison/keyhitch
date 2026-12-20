@@ -40,6 +40,7 @@ function when(iso) {
   return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(d.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}) });
 }
 const full = (iso) => (iso ? new Date(iso).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "");
+const isOurs = (a) => me.mail.addresses.includes(a) || me.mail.domains.some((d) => a.endsWith(d));
 const person = (a) => (a?.name ? `${a.name} <${a.address}>` : a?.address || "");
 
 // A simple dialog: returns the typed value (or true), or null if cancelled.
@@ -190,7 +191,7 @@ async function inbox() {
   }
   const state = { box: "inbox", to: "", q: "", page: 0, items: [], total: 0, current: null };
   const boxSel = h("select", { "aria-label": "Mailbox" }, [["inbox", "Inbox"], ["sent", "Sent"], ["archive", "Archive"], ["junk", "Junk"], ["trash", "Trash"]].map(([v, t]) => h("option", { value: v, text: t })));
-  const toSel = h("select", { "aria-label": "Address" }, h("option", { value: "", text: me.mail.scopeAll ? "All mail" : "All Keyhitch addresses" }), me.mail.addresses.map((a) => h("option", { value: a, text: a })));
+  const toSel = h("select", { "aria-label": "Address" }, h("option", { value: "", text: me.mail.scopeAll ? "All mail" : "All Keyhitch addresses" }), [...me.mail.addresses, ...me.mail.domains].map((a) => h("option", { value: a, text: a.startsWith("@") ? `Anything ${a}` : a })));
   const search = h("input", { type: "search", placeholder: "Search", "aria-label": "Search mail" });
   const compose = h("button", { class: "key primary", text: "New email" });
   const items = h("div", { class: "items", role: "list" });
@@ -214,7 +215,7 @@ async function inbox() {
           m.flagged ? h("span", { class: "eyebrow st-warn", text: "Flag" }) : "", m.answered ? h("span", { class: "eyebrow", text: "Replied" }) : "",
           h("span", { class: "when", text: when(m.date) })),
         h("div", { class: "subj", text: m.subject || "(no subject)" }),
-        h("div", { class: "to", text: [...m.to, ...m.cc].map((a) => a.address).filter((a) => me.mail.addresses.includes(a)).join(", ") }));
+        h("div", { class: "to", text: [...m.to, ...m.cc].map((a) => a.address).filter(isOurs).join(", ") }));
     }));
     if (!state.items.length) items.append(h("p", { class: "more muted", text: state.q ? "Nothing matches." : "Nothing here." }));
     if (state.items.length < state.total) items.append(h("div", { class: "more" }, h("button", { class: "key", text: `Load more (${num(state.total - state.items.length)})`, onclick: () => { state.page++; load(true); } })));
@@ -261,8 +262,9 @@ async function inbox() {
 
     async function replyBox(all) {
       reader.querySelector(".compose")?.remove();
-      const ours = [...m.to, ...m.cc].map((a) => a.address).find((a) => me.mail.addresses.includes(a)) || me.mail.addresses[0];
-      const from = h("select", { "aria-label": "From" }, me.mail.addresses.map((a) => h("option", { value: a, text: a, selected: a === ours })));
+      const ours = [...m.to, ...m.cc].map((a) => a.address).find(isOurs) || me.mail.addresses[0];
+      const froms = [...new Set([ours, ...me.mail.addresses].filter(Boolean))];
+      const from = h("select", { "aria-label": "From" }, froms.map((a) => h("option", { value: a, text: a, selected: a === ours })));
       const text = h("textarea", { rows: 10, "aria-label": "Reply", placeholder: "Write your reply. The original message is quoted below it when sent." });
       const tpl = h("select", { "aria-label": "Insert a saved reply" }, h("option", { value: "", text: "Saved replies…" }));
       const templates = await api("/api/templates").catch(() => []);

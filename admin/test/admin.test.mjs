@@ -134,6 +134,14 @@ assert.match(quote("a\nb", { name: "Sam", address: "s@x.com" }, "2026-12-20T10:0
   assert.deepEqual(sent.cc.map((a) => a.address), ["friend@example.com"], "reply all never copies our own addresses");
   assert.throws(() => m.checkFrom("someone@gmail.com"), /Keyhitch addresses/);
 }
+{ // domain entries
+  const m = new Mail(mailConfig({ MAIL_ADDRESSES: "hello@keyhitch.com,@keyhitch.com", IMAP_USER: "u", IMAP_PASS: "p" }));
+  assert.deepEqual(m.cfg.domains, ["@keyhitch.com"]);
+  assert.ok(m.ours("inbox", { from: [], to: [{ address: "austin@keyhitch.com" }], cc: [] }));
+  assert.ok(!m.ours("inbox", { from: [], to: [{ address: "austin@keyhitch.com.evil.io" }], cc: [] }));
+  assert.deepEqual(m.searchQuery("inbox"), { or: [{ to: "@keyhitch.com" }, { cc: "@keyhitch.com" }] });
+  assert.equal(m.checkFrom("austin@keyhitch.com"), "austin@keyhitch.com");
+}
 
 srv.close();
 console.log("admin tests passed");

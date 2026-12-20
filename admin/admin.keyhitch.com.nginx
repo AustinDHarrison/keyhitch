@@ -1,0 +1,23 @@
+# nginx site for admin.keyhitch.com. Copy to /etc/nginx/sites-available/admin.keyhitch.com, link it into
+# sites-enabled, run `sudo nginx -t && sudo systemctl reload nginx`, then `sudo certbot --nginx -d admin.keyhitch.com`.
+server {
+    listen 80;
+    server_name admin.keyhitch.com;
+
+    # Keep crawlers and other people's tools out of logs and indexes.
+    add_header X-Robots-Tag "noindex, nofollow" always;
+    client_max_body_size 256k;
+
+    # Optional extra wall: only your own IPs.
+    # allow 203.0.113.7;
+    # deny all;
+
+    location / {
+        proxy_pass http://127.0.0.1:3006;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
+}

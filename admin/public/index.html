@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Keyhitch admin</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/admin.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <a class="brand" href="/" data-nav><img src="/icon.svg" alt=""><span>Keyhitch<br><small>Admin</small></span></a>
+    <nav>
+      <a href="/" data-nav>Overview</a>
+      <a href="/inbox" data-nav>Inbox <span class="count" id="unread" hidden></span></a>
+      <a href="/donations" data-nav>Donations</a>
+      <a href="/activity" data-nav>Activity</a>
+    </nav>
+    <div class="who"><span id="me"></span><button class="key" id="signout">Sign out</button></div>
+  </aside>
+  <main id="view"></main>
+</div>
+<dialog id="dlg"><form method="dialog" id="dlg-form"></form></dialog>
+</body>
+</html>

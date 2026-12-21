@@ -135,7 +135,7 @@ function renderStats({ days, donations: d, visits: v, github: g, health: hl, sto
     tile("Mac helper installs", hp ? num(hp.installs) : "—", hp ? `${num(hp.dmg)} .dmg · ${num(hp.installs - hp.dmg)} .zip by hand · ${num(hp.updates)} updates` : "Couldn't reach GitHub"),
     h("div", { class: "tile" }, h("span", { class: "eyebrow", text: "Chrome Web Store weekly users" }), h("span", { class: "v", text: storeUsers == null ? "—" : num(storeUsers) }),
       h("span", { class: "s" }, storeSub, " · ", editStore)),
-    tile("Likely real users", real == null ? "—" : `${storeUsers == null ? "≤ " : ""}${num(real)}`, storeUsers == null ? "Helper installs, a ceiling. Add store users to narrow it" : "Smaller of helper installs and store users"));
+    tile("Likely real users", real == null ? "—" : `${storeUsers == null ? "≤ " : ""}${num(real)}`, storeUsers == null ? "Helper installs, a ceiling. Add store users to narrow it" : "Smaller of helper installs, and store users plus hand installs"));
 
   const vChart = h("div"), dChart = h("div");
   if (!v?.off && !v?.error) barChart(vChart, v.series.map((r) => ({ label: r.date, value: r.visits })), { fmt: (n) => `${num(n)} visits`, label: "Visits per day" });

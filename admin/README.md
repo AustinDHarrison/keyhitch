@@ -4,15 +4,15 @@ A private dashboard for running Keyhitch. It's a small Node server like the site
 
 | Page | What it does |
 | --- | --- |
-| Overview | Donations and visits per day (7, 30 or 90 days), top pages, referrers and countries, release downloads, GitHub stars and open issues, site health (each page's status and speed, whether donations and the contact form are on, TLS certificate expiry), server load, memory and disk, and the Stripe balance |
+| Overview | Donations and visits per day (7, 30 or 90 days), top pages, referrers and countries, release downloads, GitHub stars and open issues, site health (each page's status and speed, whether donations and the contact form are on, TLS certificate expiry), server load, memory and disk, Mac helper installs, Chrome Web Store users and a likely-real user count, and Ko-fi totals |
 | Inbox | Mail sent to your Keyhitch addresses (Inbox, Sent, Archive, Junk, Trash), search, filter by address, read as text or formatted, download attachments, reply or reply all from the right address, write a new email, archive, flag, junk or delete, and saved replies with `{name}` |
-| Donations | Every Stripe payment with receipt links, and refunds |
-| Activity | Who's signed in (sign out other sessions), and a log of sign-ins, refused sign-ins, emails sent, refunds and other changes |
+| Donations | Every Ko-fi payment (name, message, one-off or monthly, amount), received by webhook |
+| Activity | Who's signed in (sign out other sessions), and a log of sign-ins, refused sign-ins, emails sent, Ko-fi payments and other changes |
 
 ## How it stays private
 
 - **Sign-in.** You sign in with Google through Firebase Authentication. The server checks the Firebase ID token itself (Google's signing keys, audience, issuer, expiry, a sign-in from the last 5 minutes), then lets you in only if the email is verified and on `ADMIN_EMAILS` (and, if set, the uid is on `ADMIN_UIDS`). Anyone else is refused and logged. Creating a Firebase account gets nobody in.
-- **Sessions.** After that check, the browser gets a random session cookie (`__Host-`, HttpOnly, Secure, SameSite=Strict) and forgets the Firebase token. Only a hash of the cookie is kept, in memory. Sessions end after 30 minutes idle or 12 hours, on sign-out, or when the server restarts. Refunds need a sign-in from the last 15 minutes.
+- **Sessions.** After that check, the browser gets a random session cookie (`__Host-`, HttpOnly, Secure, SameSite=Strict) and forgets the Firebase token. Only a hash of the cookie is kept, in memory. Sessions end after 30 minutes idle or 12 hours, on sign-out, or when the server restarts.
 - **Requests.** Every change must come from the admin page itself (right Origin plus a custom header), so other sites can't post to it. Sign-in attempts, API calls and outgoing email are rate limited.
 - **Pages.** A strict Content Security Policy (no inline scripts, no third-party scripts except Google's sign-in on the sign-in page), no framing, HSTS, noindex. The Firebase SDK is bundled locally in `public/vendor/` (rebuild with `npm run build:firebase`).
 - **Mail.** Only messages to (or, in Sent, from) an address on `MAIL_ADDRESSES` are listed or opened, so personal mail on the same iCloud account stays out of view. Message text is shown as text. Formatted email opens in a sandboxed frame with no scripts and no remote images unless you click to load them. Attachments always download, never open in the admin's origin. You can only send from your Keyhitch addresses.
@@ -28,6 +28,15 @@ A private dashboard for running Keyhitch. It's a small Node server like the site
 5. Optional but tidy: in Google Cloud console > APIs & Services > Credentials, restrict that API key to the websites `https://admin.keyhitch.com/*` and `https://<project>.firebaseapp.com/*`.
 
 The Firebase web config is public by design. What keeps people out is the server-side check against `ADMIN_EMAILS`.
+
+## Set up Ko-fi
+
+Ko-fi has no API for past payments, so it tells the admin about each new one.
+
+1. On Ko-fi: **Settings > API > Webhooks** (ko-fi.com/manage/webhooks). Webhook URL: `https://admin.keyhitch.com/api/kofi/webhook`. Save.
+2. Copy the **Verification Token** shown there into `KOFI_VERIFICATION_TOKEN`, restart, then press **Send Single Donation Test** on Ko-fi. It shows up under Donations (you can ignore it in the totals, or delete its line from `kofi.jsonl`).
+
+The webhook is the one route that works without a session (and ignores `ADMIN_ALLOW_IPS`), because Ko-fi can't sign in. It only accepts a request carrying the token, and stores each payment once even if Ko-fi retries. Donor emails are dropped unless `KOFI_KEEP_EMAIL=1`.
 
 ## Set up mail
 

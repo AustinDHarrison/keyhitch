@@ -2,10 +2,12 @@
   "name": "keyhitch-admin",
   "version": "1.0.0",
   "private": true,
-  "description": "admin.keyhitch.com: private dashboard for stats, the Keyhitch mailboxes and donations",
+  "description": "admin.keyhitch.com: private dashboard for stats, the Keyhitch mailboxes and Ko-fi donations",
   "main": "server.js",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
     "test": "node test/admin.test.mjs",
@@ -14,8 +16,7 @@
   "dependencies": {
     "imapflow": "^2.15.1",
     "mailparser": "^3.15.6",
-    "nodemailer": "^10.6.8",
-    "stripe": "^23.4.0"
+    "nodemailer": "^10.6.8"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

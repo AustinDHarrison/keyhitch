@@ -9,7 +9,8 @@ import { join } from "node:path";
 
 Object.assign(process.env, { FIREBASE_API_KEY: "test-key", FIREBASE_PROJECT_ID: "keyhitch-admin", ADMIN_EMAILS: "Owner@Example.com",
   ADMIN_URL: "https://admin.example.com", SITE_URL: "http://127.0.0.1:9", DATA_DIR: mkdtempSync(join(tmpdir(), "kh-admin-")), CERT_HOSTS: "" });
-for (const k of ["STRIPE_SECRET_KEY", "MAIL_ADDRESSES", "IMAP_USER", "SMTP_USER", "CF_API_TOKEN", "ADMIN_ALLOW_IPS", "ADMIN_UIDS"]) delete process.env[k];
+process.env.KOFI_VERIFICATION_TOKEN = "kofi-secret-token";
+for (const k of [ "MAIL_ADDRESSES", "IMAP_USER", "SMTP_USER", "CF_API_TOKEN", "ADMIN_ALLOW_IPS", "ADMIN_UIDS"]) delete process.env[k];
 
 const auth = await import("../lib/auth.js");
 const { handle } = await import("../server.js");
@@ -94,8 +95,23 @@ assert.equal(r.status, 200); assert.equal((await r.json()).email, "owner@example
 assert.equal((await req("/", { headers: { Cookie: cookie } })).status, 200);
 assert.equal((await req("/login", { headers: { Cookie: cookie } })).status, 302);
 assert.equal((await req("/api/mail/list", { headers: { Cookie: cookie } })).status, 503, "mail off without settings");
-assert.equal((await req("/api/donations/refund", { method: "POST", headers: { Cookie: cookie, "Content-Type": "application/json" }, body: "{}" })).status, 403, "POST needs the header");
-assert.equal((await req("/api/donations/refund", { method: "POST", headers: C, body: "{}" })).status, 503);
+assert.equal((await req("/api/store-stats", { method: "POST", headers: { Cookie: cookie, "Content-Type": "application/json" }, body: "{}" })).status, 403, "POST needs the header");
+{ // Ko-fi webhook
+  const hook = (d) => req("/api/kofi/webhook", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ data: JSON.stringify(d) }).toString() });
+  const pay = { verification_token: "kofi-secret-token", message_id: "m1", kofi_transaction_id: "t1", timestamp: new Date().toISOString(), type: "Donation",
+    from_name: "Sam", message: "Thanks!", amount: "3.00", currency: "GBP", email: "sam@example.com", is_public: true };
+  assert.equal((await hook({ ...pay, verification_token: "wrong" })).status, 401);
+  assert.equal((await hook({ ...pay, amount: "-1" })).status, 400);
+  assert.equal((await hook(pay)).status, 200);
+  assert.equal((await hook(pay)).status, 200, "a retry is accepted");
+  const list = await (await req("/api/donations", { headers: { Cookie: cookie } })).json();
+  assert.equal(list.total, 1, "and stored once");
+  assert.deepEqual([list.items[0].amount, list.items[0].currency, list.items[0].name, list.items[0].email], [300, "gbp", "Sam", undefined], "email dropped by default");
+  const { Kofi } = await import("../lib/kofi.js");
+  const st = await new Kofi(join(process.env.DATA_DIR, "kofi.jsonl")).stats({ days: 7 });
+  assert.equal(st.totals.gbp, 300); assert.equal(st.series.at(-1).amount, 300);
+  assert.equal((await req("/api/donations")).status, 401, "the list needs a session");
+}
 r = await req("/api/templates", { method: "PUT", headers: C, body: JSON.stringify({ templates: [{ name: "Hi", body: "Hello {name}" }, { name: "", body: "x" }] }) });
 assert.deepEqual(await r.json(), [{ name: "Hi", body: "Hello {name}" }]);
 r = await req("/api/store-stats", { method: "POST", headers: C, body: JSON.stringify({ weeklyUsers: "1,204", installs: "" }) });

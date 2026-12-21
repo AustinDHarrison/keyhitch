@@ -1,4 +1,4 @@
-// admin.keyhitch.com front end. No framework. Every piece of text from mail, Stripe or GitHub goes in with
+// admin.keyhitch.com front end. No framework. Every piece of text from mail, Ko-fi or GitHub goes in with
 // textContent, never innerHTML; email HTML is only ever shown inside a sandboxed frame.
 import { barChart } from "/charts.js";
 
@@ -129,7 +129,7 @@ function renderStats({ days, donations: d, visits: v, github: g, health: hl, sto
   const real = !hp ? null : storeUsers == null ? hp.installs : Math.min(hp.installs, storeUsers + (g.extensionZip || 0));
   const editStore = h("button", { class: "linkish", text: storeUsers == null ? "Enter from dashboard" : "Update", onclick: () => enterStore() });
   const tiles = h("div", { class: "tiles six" },
-    tile(`Donations, ${days} days`, total, d?.off ? "Stripe not connected" : d?.error ? "Couldn't reach Stripe" : `${num(d.count)} payments${d.live ? "" : " · test mode"}`),
+    tile(`Donations, ${days} days`, total, d?.off ? "Ko-fi not connected" : `${num(d.count)} payment${d.count === 1 ? "" : "s"} on Ko-fi`),
     tile(`Visits, ${days} days`, v?.off || v?.error ? "—" : num(v.visits), v?.off ? "Analytics not connected" : v?.error ? "Couldn't reach Cloudflare" : `${num(v.views)} page views`),
     tile("GitHub", gh ? `${num(g.stars)} stars` : "—", g?.error ? "Couldn't reach GitHub" : gh ? `${num(g.openIssues)} open issues · ${num(g.forks)} forks` : ""),
     tile("Mac helper installs", hp ? num(hp.installs) : "—", hp ? `${num(hp.dmg)} .dmg · ${num(hp.installs - hp.dmg)} .zip by hand · ${num(hp.updates)} updates` : "Couldn't reach GitHub"),
@@ -141,7 +141,7 @@ function renderStats({ days, donations: d, visits: v, github: g, health: hl, sto
   if (!v?.off && !v?.error) barChart(vChart, v.series.map((r) => ({ label: r.date, value: r.visits })), { fmt: (n) => `${num(n)} visits`, label: "Visits per day" });
   else vChart.append(offNote(v, "Add CF_API_TOKEN, CF_ACCOUNT_ID and CF_SITE_TAG."));
   if (!d?.off && !d?.error) barChart(dChart, d.series.map((r) => ({ label: r.date, value: r.amount })), { fmt: (n) => money(n, cur), label: "Donations per day" });
-  else dChart.append(offNote(d, "Add STRIPE_SECRET_KEY (a restricted key is enough)."));
+  else dChart.append(offNote(d, "Add KOFI_VERIFICATION_TOKEN and point Ko-fi's webhook here."));
 
   const traffic = v?.off || v?.error ? [] : [
     h("div", { class: "grid2" }, panel("Top pages", `${days}d`, rank(v.paths, "Page")), panel("Referrers", `${days}d`, rank(v.referrers, "Site"))),
@@ -160,7 +160,7 @@ function renderStats({ days, donations: d, visits: v, github: g, health: hl, sto
       h("td", {}, h("a", { href: i.url, target: "_blank", rel: "noopener noreferrer", text: i.title })), h("td", { class: "n", text: when(i.date) }))));
 
   return [tiles,
-    h("div", { class: "grid2" }, panel("Visits per day", "Cloudflare Web Analytics", vChart), panel("Donations per day", d?.live === false ? "Stripe · test mode" : "Stripe", dChart)),
+    h("div", { class: "grid2" }, panel("Visits per day", "Cloudflare Web Analytics", vChart), panel("Donations per day", "Ko-fi", dChart)),
     ...(traffic.length ? traffic : [h("div", { class: "grid2" }, healthPanel(hl), serverPanel(hl))]),
     h("div", { class: "grid2" }, panel("Releases", "GitHub", rel), panel("Open issues", "GitHub", issues)),
     h("div", { class: "grid2" }, panel("How the user counts work", "", h("div", { class: "explain" },
@@ -169,7 +169,7 @@ function renderStats({ days, donations: d, visits: v, github: g, health: hl, sto
       h("p", { text: "Store installs alone can include reviewers, security scanners and bots. Clusters from one country on one day, like the Romania installs on 19 Dec, usually look like that. Anyone who installs the extension but never gets the helper can't use it, so the smaller of the two numbers is the likely real count." }),
       h("p", { text: `The store has no API for user numbers, and it hides them on the listing until it has enough. Copy Weekly users from the developer dashboard's Stats tab with “Enter from dashboard”.${hp ? ` Hand-installed extension copies: ${num(g.extensionZip)} .zip downloads.` : ""}` }))),
       storePanel(st)),
-    ...(traffic.length ? [h("div", { class: "grid2" }, serverPanel(hl), balancePanel(d))] : [h("div", { class: "grid2" }, balancePanel(d))])];
+    ...(traffic.length ? [h("div", { class: "grid2" }, serverPanel(hl), kofiPanel(d))] : [h("div", { class: "grid2" }, kofiPanel(d))])];
 }
 
 function storePanel(st) {
@@ -208,10 +208,13 @@ function serverPanel(hl) {
     ["Admin up", `${Math.floor(s.adminUptime / 3600)} hours`], ["Node", s.node]];
   return panel("Server", "", h("table", { class: "t" }, rows.map(([k, v]) => h("tr", {}, h("td", { class: "muted", text: k }), h("td", { class: "n", text: v })))));
 }
-function balancePanel(d) {
-  if (!d || d.off || d.error || !d.balance) return panel("Stripe balance", "", offNote(d, "Add STRIPE_SECRET_KEY."));
-  const rows = [...d.balance.available.map((b) => ["Available", money(b.amount, b.currency)]), ...d.balance.pending.map((b) => ["On the way", money(b.amount, b.currency)])];
-  return panel("Stripe balance", d.live ? "live" : "test mode", h("table", { class: "t" }, rows.map(([k, v]) => h("tr", {}, h("td", { class: "muted", text: k }), h("td", { class: "n", text: v })))));
+function kofiPanel(d) {
+  if (!d || d.off) return panel("Ko-fi", "", offNote(d, "Add KOFI_VERIFICATION_TOKEN and point Ko-fi's webhook here."));
+  const at = d.allTime;
+  const rows = [["All time", Object.entries(at.totals).map(([c, n]) => money(n, c)).join(" + ") || money(0)], ["Payments", num(at.count)],
+    ["Supporters (by name)", num(at.supporters)], ["Monthly supporters now", num(d.monthlySupporters)], ["Last payment", d.last ? full(d.last) : "None yet"]];
+  return panel("Ko-fi", "since the webhook was set up", h("table", { class: "t" }, rows.map(([k, v]) => h("tr", {}, h("td", { class: "muted", text: k }), h("td", { class: "n", text: v })))),
+    h("div", { class: "more" }, h("a", { class: "key", href: me.kofiPage, target: "_blank", rel: "noopener noreferrer", text: "Open Ko-fi" })));
 }
 
 // ---- inbox ----
@@ -370,41 +373,24 @@ async function donations() {
   const page = h("div", { class: "page" });
   const tbody = h("tbody");
   const more = h("div", { class: "more" });
-  page.append(h("header", { class: "page-head" }, h("div", {}, h("p", { class: "eyebrow", text: "Stripe" }), h("h1", { class: "d", text: "Donations" }))),
-    h("section", { class: "panel" }, h("table", { class: "t" }, h("thead", {}, h("tr", {}, ["Date", "From", "Amount", "Status", ""].map((t, i) => h("th", { class: i === 2 ? "n" : null, text: t })))), tbody), more));
+  page.append(h("header", { class: "page-head" }, h("div", {}, h("p", { class: "eyebrow", text: "Ko-fi" }), h("h1", { class: "d", text: "Donations" })),
+    h("div", { class: "tools" }, h("a", { class: "key", href: me.kofiPage, target: "_blank", rel: "noopener noreferrer", text: "Open Ko-fi" }))),
+    h("section", { class: "panel" }, h("table", { class: "t" }, h("thead", {}, h("tr", {}, ["Date", "From", "Message", "Type", "Amount"].map((t, i) => h("th", { class: i === 4 ? "n" : null, text: t })))), tbody), more),
+    h("p", { class: "muted", text: "Refunds and receipts live in Ko-fi and PayPal. Only payments made after the webhook was set up appear here." }));
   view.append(page);
-  if (!me.stripe) { tbody.append(h("tr", {}, h("td", { colspan: 5, class: "muted", text: "Stripe isn't connected. Add STRIPE_SECRET_KEY to the admin's .env." }))); return; }
-  let last = "";
+  if (!me.kofi) { tbody.append(h("tr", {}, h("td", { colspan: 5, class: "muted", text: "Ko-fi isn't connected. Add KOFI_VERIFICATION_TOKEN to the admin's .env." }))); return; }
+  let n = 0;
   const load = async () => {
-    const r = await api(`/api/donations${last ? `?after=${last}` : ""}`);
-    if (r.error) { tbody.append(h("tr", {}, h("td", { colspan: 5, class: "st-bad", text: r.error }))); return; }
-    for (const c of r.items) tbody.append(row(c));
-    last = r.items.at(-1)?.id || "";
-    more.replaceChildren(r.more ? h("button", { class: "key", text: "Load more", onclick: load }) : "");
-    if (!tbody.rows.length) tbody.append(h("tr", {}, h("td", { colspan: 5, class: "muted", text: "No donations yet." })));
+    const r = await api(`/api/donations?page=${n}`);
+    for (const e of r.items) tbody.append(h("tr", {},
+      h("td", { text: full(e.at) }),
+      h("td", {}, h("div", { text: e.name || "Someone" }), e.email ? h("div", { class: "muted mono", text: e.email }) : ""),
+      h("td", { class: "w" }, h("div", { text: e.message || "" }), e.message && !e.public ? h("div", { class: "eyebrow", text: "private" }) : ""),
+      h("td", { text: e.subscription ? `Monthly${e.tier ? ` · ${e.tier}` : ""}${e.firstSubscription ? " · first" : ""}` : e.type }),
+      h("td", { class: "n", text: money(e.amount, e.currency) })));
+    n++; more.replaceChildren(r.more ? h("button", { class: "key", text: "Load more", onclick: load }) : "");
+    if (!tbody.rows.length) tbody.append(h("tr", {}, h("td", { colspan: 5, class: "muted", text: "No donations yet. New ones appear here a few seconds after they're paid." })));
   };
-  function row(c) {
-    const refunded = c.refunded >= c.amount;
-    const status = !c.paid ? ["Failed", "st-bad"] : refunded ? ["Refunded", "muted"] : c.refunded ? [`Part refunded (${money(c.refunded, c.currency)})`, "st-warn"] : ["Paid", "st-ok"];
-    const tr = h("tr", {},
-      h("td", { text: full(new Date(c.created).toISOString()) }),
-      h("td", {}, h("div", { text: c.name || "—" }), h("div", { class: "muted mono", text: c.email })),
-      h("td", { class: "n", text: money(c.amount, c.currency) + (c.live ? "" : " (test)") }),
-      h("td", { class: status[1], text: status[0] }),
-      h("td", { class: "n" }, c.receipt ? h("a", { class: "key quiet", href: c.receipt, target: "_blank", rel: "noopener noreferrer", text: "Receipt" }) : "",
-        c.paid && !refunded ? h("button", { class: "key danger", text: "Refund", onclick: () => refund(c, tr) }) : ""));
-    return tr;
-  }
-  async function refund(c, tr) {
-    const v = await ask({ title: `Refund ${money(c.amount - c.refunded, c.currency)}?`, text: `The money goes back to ${c.email || "the donor"} and Stripe emails them. This can't be undone. Type REFUND to confirm.`,
-      confirm: "Refund", danger: true, input: { placeholder: "REFUND" } });
-    if (v == null) return;
-    try { await api("/api/donations/refund", { method: "POST", body: { id: c.id, confirm: v.trim() } }); toast("Refunded"); tr.replaceWith(row({ ...c, refunded: c.amount })); }
-    catch (e) {
-      if (e.reauth && await ask({ title: "Sign in again", text: e.message, confirm: "Sign in" })) { await api("/api/auth/logout", { method: "POST" }).catch(() => {}); location.replace("/login?next=/donations"); }
-      else if (!e.reauth) toast(e.message, true);
-    }
-  }
   await load();
 }
 
@@ -416,7 +402,7 @@ async function activity() {
   page.append(h("header", { class: "page-head" }, h("div", {}, h("p", { class: "eyebrow", text: "Security" }), h("h1", { class: "d", text: "Activity" }))),
     h("section", { class: "panel" }, h("h2", {}, "Signed-in sessions", h("span", { class: "eyebrow", text: "end after 30 min idle or 12 hours" })), h("table", { class: "t" }, sess), h("div", { class: "more" }, outAll)),
     h("div", { style: null, class: "spacer" }),
-    h("section", { class: "panel" }, h("h2", {}, "Activity log", h("span", { class: "eyebrow", text: "sign-ins, emails sent, refunds" })),
+    h("section", { class: "panel" }, h("h2", {}, "Activity log", h("span", { class: "eyebrow", text: "sign-ins, emails sent, donations" })),
       h("table", { class: "t" }, h("thead", {}, h("tr", {}, ["When", "Who", "What", "Detail", "IP"].map((t) => h("th", { text: t })))), log)));
   page.querySelector(".spacer").style.height = "24px";
   view.append(page);
@@ -427,7 +413,7 @@ async function activity() {
       h("td", { class: "n" }, x.current ? "" : h("button", { class: "key quiet", text: "Sign out", onclick: async () => { await api("/api/sessions/revoke", { method: "POST", body: { key: x.key } }); draw(); } })))));
     outAll.hidden = s.length < 2;
     log.replaceChildren(...a.map((e) => h("tr", {}, h("td", { class: "mono", text: full(e.at) }), h("td", { text: e.email || "—" }),
-      h("td", { class: /refused/.test(e.action) ? "st-bad" : /refund/.test(e.action) ? "st-warn" : "", text: e.action }), h("td", { class: "muted", text: e.detail || "" }), h("td", { class: "mono muted", text: e.ip || "" }))));
+      h("td", { class: /refused/.test(e.action) ? "st-bad" : /Ko-fi .* received/.test(e.action) ? "st-ok" : "", text: e.action }), h("td", { class: "muted", text: e.detail || "" }), h("td", { class: "mono muted", text: e.ip || "" }))));
     if (!a.length) log.append(h("tr", {}, h("td", { colspan: 5, class: "muted", text: "Nothing yet." })));
   };
   outAll.addEventListener("click", async () => { const r = await api("/api/sessions/revoke", { method: "POST", body: { all: true } }); toast(`Signed out ${r.revoked} other session${r.revoked === 1 ? "" : "s"}`); draw(); });

@@ -4,10 +4,10 @@ import http from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import Stripe from "stripe";
 import { verifyIdToken, isAdmin, Sessions, parseCookies } from "./lib/auth.js";
 import { Mail, mailConfig, BOX_NAMES, EMAIL_RE } from "./lib/mail.js";
-import { stripeStats, stripeDonations, githubStats, analyticsStats, healthStats, storeListing, clearCache } from "./lib/stats.js";
+import { Kofi, checkToken } from "./lib/kofi.js";
+import { githubStats, analyticsStats, healthStats, storeListing, clearCache } from "./lib/stats.js";
 import { Store } from "./lib/store.js";
 
 const HERE = fileURLToPath(new URL(".", import.meta.url));
@@ -28,11 +28,12 @@ const ADMINS = { emails: list(env.ADMIN_EMAILS).map((e) => e.toLowerCase()), uid
 const ALLOW_IPS = list(env.ADMIN_ALLOW_IPS);
 const AUTH_READY = !!(FB.apiKey && FB.projectId && ADMINS.emails.length);
 const COOKIE = "__Host-kh_admin";
-const FRESH_MS = 15 * 60e3; // refunds need a sign-in from the last 15 minutes
 
-const stripe = env.STRIPE_SECRET_KEY ? new Stripe(env.STRIPE_SECRET_KEY) : null;
 const mail = new Mail(mailConfig(env));
 const store = new Store(env.DATA_DIR || join(HERE, "data"));
+const KOFI_TOKEN = env.KOFI_VERIFICATION_TOKEN || "";
+const KOFI_PAGE = env.KOFI_PAGE || "https://ko-fi.com/keyhitch";
+const kofi = new Kofi(store.path("kofi.jsonl"), { keepEmail: env.KOFI_KEEP_EMAIL === "1" });
 const sessions = new Sessions({ idleMs: Number(env.SESSION_IDLE_MIN || 30) * 60e3, maxMs: Number(env.SESSION_MAX_HOURS || 12) * 3600e3 });
 const CF = { token: env.CF_API_TOKEN || "", account: env.CF_ACCOUNT_ID || "", siteTag: env.CF_SITE_TAG || "" };
 const REPO = env.GITHUB_REPO || "AustinDHarrison/keyhitch";
@@ -87,6 +88,7 @@ function limiter(max, win) {
 const loginLimited = limiter(10, 15 * 60e3);
 const apiLimited = limiter(600, 60e3);
 const sendLimited = limiter(30, 60 * 60e3);
+const hookLimited = limiter(60, 60e3);
 const clientIp = (req) => (TRUST_PROXY && String(req.headers["x-forwarded-for"] || "").split(",").pop().trim()) || req.socket.remoteAddress || "";
 
 async function body(req, limit = 16 * 1024) {
@@ -108,7 +110,6 @@ const sessionOf = (req) => sessions.get(parseCookies(req.headers.cookie)[COOKIE]
 const addr = (a) => ({ name: "", address: String(a || "").trim().toLowerCase() });
 const parseAddrs = (s) => (Array.isArray(s) ? s : String(s || "").split(/[,;\s]+/)).map(addr).filter((a) => a.address);
 const fail = (res, e) => {
-  if (String(e?.type || "").startsWith("Stripe") && e.message) return json(res, 502, { error: `Stripe: ${String(e.message).slice(0, 200)}` });
   const status = e?.status || 500;
   if (status >= 500) console.error("admin error:", e?.code || e?.message);
   return json(res, status, { error: status >= 500 && !e?.status ? "Something went wrong. Check the server log." : e.message });
@@ -120,6 +121,24 @@ export async function handle(req, res) {
   const p = url.pathname;
   const ip = clientIp(req);
   const m = req.method;
+
+  // Ko-fi posts each new payment here. It can't sign in, so it proves itself with the verification token instead.
+  // It's the only route that skips the IP allowlist.
+  if (p === "/api/kofi/webhook" && m === "POST") {
+    if (!KOFI_TOKEN) return json(res, 503, { error: "Ko-fi webhook not configured." });
+    if (hookLimited(ip)) return json(res, 429, { error: "Too many." });
+    if (!/^application\/x-www-form-urlencoded\b/.test(req.headers["content-type"] || "")) return json(res, 415, { error: "Expected a form." });
+    let raw = ""; let size = 0;
+    try { for await (const c of req) { size += c.length; if (size > 64 * 1024) throw new Error(); raw += c; } } catch { return json(res, 413, { error: "Too large." }); }
+    let d;
+    try { d = JSON.parse(new URLSearchParams(raw).get("data") || ""); } catch { return json(res, 400, { error: "Bad data." }); }
+    if (!checkToken(d?.verification_token, KOFI_TOKEN)) { await store.audit({ action: "Ko-fi webhook refused", ip, detail: "wrong token" }); return json(res, 401, { error: "Bad token." }); }
+    try {
+      const { duplicate, entry } = await kofi.add(d);
+      if (!duplicate) await store.audit({ action: `Ko-fi ${entry.type.toLowerCase()} received`, ip, detail: `${(entry.amount / 100).toFixed(2)} ${entry.currency.toUpperCase()}${entry.name ? ` from ${entry.name}` : ""}`.slice(0, 200) });
+    } catch (e) { return json(res, 400, { error: "Not a payment." }); }
+    return json(res, 200, { ok: true });
+  }
 
   if (ALLOW_IPS.length && !ALLOW_IPS.includes(ip)) return send(res, 403, "Forbidden", { "Content-Type": "text/plain" });
 
@@ -174,13 +193,13 @@ export async function handle(req, res) {
 
     if (p === "/api/me" && m === "GET") {
       return json(res, 200, { email: s.email, since: s.created, mail: { enabled: mail.cfg.enabled, addresses: mail.cfg.addresses, domains: mail.cfg.domains, scopeAll: mail.cfg.scopeAll },
-        stripe: !!stripe, analytics: !!(CF.token && CF.account && CF.siteTag), repo: REPO, site: SITE_URL });
+        kofi: !!KOFI_TOKEN, kofiPage: KOFI_PAGE, analytics: !!(CF.token && CF.account && CF.siteTag), repo: REPO, site: SITE_URL });
     }
 
     if (p === "/api/stats" && m === "GET") {
       const days = [7, 30, 90].includes(Number(url.searchParams.get("days"))) ? Number(url.searchParams.get("days")) : 30;
       if (url.searchParams.get("fresh") === "1") clearCache();
-      const [donations, visits, github, health, listing, typed] = await Promise.all([stripeStats(stripe, { days }), analyticsStats(CF, { days }),
+      const [donations, visits, github, health, listing, typed] = await Promise.all([KOFI_TOKEN ? kofi.stats({ days }) : { off: true }, analyticsStats(CF, { days }),
         githubStats(REPO, env.GITHUB_TOKEN), healthStats({ siteUrl: SITE_URL, hosts: CERT_HOSTS }), storeListing(CWS_ID), store.storeStats()]);
       return json(res, 200, { days, donations, visits, github, health, store: { ...listing, typed: typed.slice(0, 10) } });
     }
@@ -254,22 +273,11 @@ export async function handle(req, res) {
       return json(res, 200, saved);
     }
 
-    // ---- donations ----
+    // ---- donations (Ko-fi) ----
     if (p === "/api/donations" && m === "GET") {
-      const after = url.searchParams.get("after") || "";
-      if (after && !/^(ch|py)_[A-Za-z0-9]{8,60}$/.test(after)) return json(res, 400, { error: "Bad cursor." });
-      return json(res, 200, await stripeDonations(stripe, { starting_after: after || undefined }));
-    }
-    if (p === "/api/donations/refund" && m === "POST") {
-      if (!stripe) return json(res, 503, { error: "Stripe isn't set up." });
-      if (Date.now() - s.created > FRESH_MS) return json(res, 403, { error: "For refunds, sign in again first (your sign-in is older than 15 minutes).", reauth: true });
-      const b = await body(req);
-      if (!/^ch_[A-Za-z0-9]{8,60}$/.test(String(b.id || ""))) return json(res, 400, { error: "Bad charge id." });
-      if (b.confirm !== "REFUND") return json(res, 400, { error: "Type REFUND to confirm." });
-      const r = await stripe.refunds.create({ charge: b.id, reason: "requested_by_customer" }, { idempotencyKey: `admin-refund-${b.id}` });
-      await store.audit({ ...who, action: "refunded donation", detail: `${b.id} ${r.amount} ${r.currency} ${r.status}` });
-      clearCache();
-      return json(res, 200, { ok: true, status: r.status });
+      const page = Math.max(0, Math.min(1000, Number(url.searchParams.get("page")) || 0));
+      const list = await kofi.all();
+      return json(res, 200, { on: !!KOFI_TOKEN, total: list.length, more: list.length > (page + 1) * 50, items: list.slice(page * 50, page * 50 + 50) });
     }
 
     // ---- activity and sessions ----
@@ -292,7 +300,7 @@ export async function handle(req, res) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!AUTH_READY) console.warn("Sign-in isn't configured: set FIREBASE_API_KEY, FIREBASE_PROJECT_ID and ADMIN_EMAILS.");
   const server = http.createServer((req, res) => handle(req, res).catch((e) => { console.error(e); send(res, 500, "Server error"); }));
-  server.listen(PORT, HOST, () => console.log(`Keyhitch admin on http://${HOST}:${PORT} (mail ${mail.cfg.enabled ? "on" : "off"}, stripe ${stripe ? "on" : "off"})`));
+  server.listen(PORT, HOST, () => console.log(`Keyhitch admin on http://${HOST}:${PORT} (mail ${mail.cfg.enabled ? "on" : "off"}, Ko-fi ${KOFI_TOKEN ? "on" : "off"})`));
   const stop = () => { server.close(); mail.close().finally(() => process.exit(0)); };
   process.on("SIGTERM", stop); process.on("SIGINT", stop);
 }

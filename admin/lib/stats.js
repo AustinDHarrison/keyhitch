@@ -1,4 +1,4 @@
-// Numbers for the Overview: donations (Stripe), visits (Cloudflare Web Analytics), the GitHub repo and
+// Numbers for the Overview (donations come from lib/kofi.js): visits (Cloudflare Web Analytics), the GitHub repo and
 // its release downloads, and whether keyhitch.com is up. Each source is optional and cached briefly,
 // so a slow or missing one never blocks the rest.
 import tls from "node:tls";
@@ -17,41 +17,6 @@ export const clearCache = () => cache.clear();
 const safe = async (fn) => { try { return await fn(); } catch (e) { return { error: String(e?.message || e).slice(0, 200) }; } };
 const dayKey = (d) => new Date(d).toISOString().slice(0, 10);
 function lastDays(n) { const out = []; const t = Date.now(); for (let i = n - 1; i >= 0; i--) out.push(dayKey(t - i * 864e5)); return out; }
-
-// ---- Stripe ----
-export function stripeStats(stripe, { days = 30 } = {}) {
-  if (!stripe) return { off: true };
-  return cached(`stripe:${days}`, 60e3, () => safe(async () => {
-    const since = Math.floor(Date.now() / 1000) - days * 86400;
-    const charges = [];
-    for await (const c of stripe.charges.list({ limit: 100, created: { gte: since } })) { charges.push(c); if (charges.length >= 1000) break; }
-    const paid = charges.filter((c) => c.paid && c.status === "succeeded");
-    const byCurrency = {};
-    const series = Object.fromEntries(lastDays(days).map((d) => [d, 0]));
-    for (const c of paid) {
-      const net = c.amount - (c.amount_refunded || 0);
-      byCurrency[c.currency] = (byCurrency[c.currency] || 0) + net;
-      const k = dayKey(c.created * 1000); if (k in series) series[k] += net;
-    }
-    const balance = await stripe.balance.retrieve().catch(() => null);
-    return {
-      live: !!charges.find((c) => c.livemode) || (balance ? balance.livemode : false),
-      count: paid.length, totals: byCurrency, currency: Object.keys(byCurrency)[0] || "gbp",
-      series: Object.entries(series).map(([date, amount]) => ({ date, amount })),
-      balance: balance ? { available: balance.available, pending: balance.pending } : null,
-    };
-  }));
-}
-
-export function stripeDonations(stripe, { limit = 50, starting_after } = {}) {
-  if (!stripe) return { off: true, items: [] };
-  return safe(async () => {
-    const r = await stripe.charges.list({ limit, ...(starting_after ? { starting_after } : {}) });
-    return { more: r.has_more, items: r.data.map((c) => ({ id: c.id, amount: c.amount, refunded: c.amount_refunded || 0, currency: c.currency,
-      status: c.status, paid: c.paid, created: c.created * 1000, email: c.billing_details?.email || c.receipt_email || "",
-      name: c.billing_details?.name || "", receipt: c.receipt_url || "", live: c.livemode })) };
-  });
-}
 
 // ---- GitHub ----
 export function githubStats(repo, token) {

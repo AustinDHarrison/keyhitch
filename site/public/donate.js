@@ -1,4 +1,5 @@
 // Donate page: pick an amount, then Stripe's embedded checkout mounts in place.
+// If the server has a Ko-fi username, Ko-fi's panel is offered too. It's only fetched once the visitor asks for it.
 (async () => {
   const $ = (id) => document.getElementById(id);
   const amounts = [...document.querySelectorAll(".amount")];
@@ -25,7 +26,25 @@
 
   let cfg = { enabled: false };
   try { cfg = await (await fetch("/api/config")).json(); } catch {}
-  if (!cfg.enabled || typeof Stripe !== "function") { $("soon").hidden = false; go.setAttribute("aria-disabled", "true"); return; }
+  const stripeOn = cfg.enabled && typeof Stripe === "function";
+  let kofiFrame = null;
+  if (cfg.kofi && /^[A-Za-z0-9_]{1,50}$/.test(cfg.kofi)) {
+    const page = `https://ko-fi.com/${cfg.kofi}`;
+    $("kofiLink").href = page; $("kofi").hidden = false;
+    if (!stripeOn) { $("stripePart").hidden = true; $("kofi").classList.add("solo"); $("kofiLbl").textContent = "Give through Ko-fi"; }
+    $("kofiGo").addEventListener("click", () => {
+      if (!kofiFrame) {
+        kofiFrame = document.createElement("iframe");
+        kofiFrame.src = `${page}/?hidefeed=true&widget=true&embed=true&preview=true`;
+        kofiFrame.title = "Donate through Ko-fi";
+        kofiFrame.referrerPolicy = "strict-origin-when-cross-origin";
+        $("kofiPanel").append(kofiFrame);
+      }
+      $("pick").hidden = true; $("kofiPanel").hidden = false;
+      $("back").textContent = "Back"; $("back").hidden = false;
+    });
+  }
+  if (!stripeOn) { if (!cfg.kofi) $("soon").hidden = false; go.setAttribute("aria-disabled", "true"); return; }
   const stripe = Stripe(cfg.publishableKey);
 
   go.addEventListener("click", async () => {
@@ -40,7 +59,7 @@
           return d.clientSecret;
         },
       });
-      $("pick").hidden = true; $("checkout").hidden = false; $("back").hidden = false;
+      $("pick").hidden = true; $("checkout").hidden = false; $("back").textContent = "Change amount"; $("back").hidden = false;
       checkout.mount("#checkout");
     } catch (e) {
       err.textContent = e.message || "Couldn't start the payment. Try again."; err.hidden = false;
@@ -49,6 +68,6 @@
 
   $("back").addEventListener("click", () => {
     checkout?.destroy(); checkout = null;
-    $("checkout").hidden = true; $("back").hidden = true; $("pick").hidden = false;
+    $("checkout").hidden = true; $("kofiPanel").hidden = true; $("back").hidden = true; $("pick").hidden = false;
   });
 })();

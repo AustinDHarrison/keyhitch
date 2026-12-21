@@ -18,6 +18,8 @@ const MAX = Number(process.env.DONATION_MAX || 50000);
 const TRUST_PROXY = process.env.TRUST_PROXY === "1";
 const stripe = process.env.STRIPE_SECRET_KEY ? new Stripe(process.env.STRIPE_SECRET_KEY) : null;
 const PUBLISHABLE = process.env.STRIPE_PUBLISHABLE_KEY || "";
+// Ko-fi: a second way to give, shown on /donate only when KOFI_USERNAME is set. Its panel loads only after a click.
+const KOFI = /^[A-Za-z0-9_]{1,50}$/.test(process.env.KOFI_USERNAME || "") ? process.env.KOFI_USERNAME : "";
 
 // Contact form: Cloudflare Turnstile against spam, then one email to CONTACT_TO. Nothing is stored.
 const TURNSTILE_SITE = process.env.TURNSTILE_SITE_KEY || "";
@@ -65,11 +67,12 @@ async function extensionZipUrl() {
   } catch (e) { console.error("latest release lookup failed:", e?.message); return latestZip.url || RELEASES; }
 }
 
-// Stripe's embedded checkout needs js.stripe.com scripts and frames; Cloudflare Web Analytics needs its beacon. Everything else is same-origin.
+// Stripe's embedded checkout needs js.stripe.com scripts and frames; Ko-fi's donation panel is a frame from ko-fi.com;
+// Cloudflare Web Analytics needs its beacon. Everything else is same-origin.
 const CSP = [
   "default-src 'self'",
   "script-src 'self' https://js.stripe.com https://static.cloudflareinsights.com https://challenges.cloudflare.com",
-  "frame-src https://js.stripe.com https://checkout.stripe.com https://hooks.stripe.com https://challenges.cloudflare.com",
+  "frame-src https://js.stripe.com https://checkout.stripe.com https://hooks.stripe.com https://challenges.cloudflare.com https://ko-fi.com",
   "connect-src 'self' https://api.stripe.com https://checkout.stripe.com https://cloudflareinsights.com",
   "img-src 'self' data: https://*.stripe.com",
   "style-src 'self' 'unsafe-inline'",
@@ -140,7 +143,7 @@ export async function handle(req, res) {
 
   if (p === "/api/config" && req.method === "GET") {
     return json(res, 200, { enabled: !!(stripe && PUBLISHABLE), publishableKey: PUBLISHABLE, currency: CURRENCY, min: MIN, max: MAX,
-      contact: CONTACT_ON, turnstileSiteKey: CONTACT_ON ? TURNSTILE_SITE : "", messageMax: MESSAGE_MAX });
+      contact: CONTACT_ON, turnstileSiteKey: CONTACT_ON ? TURNSTILE_SITE : "", messageMax: MESSAGE_MAX, kofi: KOFI });
   }
 
   if (p === "/api/donate" && req.method === "POST") {

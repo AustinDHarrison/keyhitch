@@ -21,7 +21,7 @@ The contact form stays off (the email links still work) until the Turnstile and 
 | Path | What it is |
 | --- | --- |
 | `/` | Landing page (`public/index.html`) |
-| `/donate` | Pick £3, £5, £10 or another amount; Stripe's checkout opens in the page |
+| `/donate` | Pick £3, £5, £10 or another amount; Stripe's checkout opens in the page. With `KOFI_USERNAME` set, Ko-fi's panel is offered too, loaded only on click |
 | `/donate/thanks` | Stripe returns here; shows whether the payment went through |
 | `/api/donate` | `POST {amount}` in pence; creates a Checkout Session and returns its client secret |
 | `/contact` | Email addresses by topic, plus a form (Turnstile spam check, emailed via SMTP, nothing stored) |
@@ -56,4 +56,4 @@ The extension's Donate buttons link to `https://keyhitch.com/donate`.
 6. In Stripe, try a test card (4242 4242 4242 4242) with test keys, then switch `.env` to live keys and restart.
 
 Payments and receipts are in your Stripe dashboard. The site keeps no record of donations and sets no cookies.
-Third-party content: Cloudflare Web Analytics' cookieless beacon on every page, and Stripe's script and frames on `/donate` only.
+Third-party content: Cloudflare Web Analytics' cookieless beacon on every page, Stripe's script and frames on `/donate` only, and Ko-fi's frame there once a visitor presses "Open Ko-fi here".

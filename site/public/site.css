@@ -212,6 +212,17 @@ h2.d { margin: 0; font-size: clamp(30px, 3.6vw, 44px); line-height: 1.02; }
 .btn[disabled] { opacity: .45; cursor: default; }
 .amounts .err { margin: var(--s3) 0 0; font-size: 13px; color: var(--love); }
 #checkout { min-height: 420px; }
+/* Ko-fi: a quieter second way to give, under the Stripe amounts */
+.alt { margin-top: var(--s5); padding-top: var(--s4); border-top: 1px solid var(--line); }
+.alt.solo { margin-top: 0; padding-top: 0; border-top: 0; }
+.alt-rule { margin: 0; font: 500 11.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--fg-2); }
+.alt-copy { margin: var(--s2) 0 0; font-size: 14px; color: var(--fg-2); max-width: 40ch; }
+.amounts .alt .btn { margin-top: var(--s3); }
+.amounts .alt .note a { color: inherit; text-underline-offset: 3px; }
+.amounts .alt .note a:hover { color: var(--fg); }
+.cup { width: 17px; height: 17px; flex: none; color: var(--accent-ink); transition: transform .3s var(--ease-out); }
+.btn:hover .cup { transform: rotate(-8deg); }
+#kofiPanel iframe { display: block; width: 100%; height: 712px; border: 0; border-radius: var(--r-md); background: #F9F9F9; }
 .back { margin-top: var(--s3); border: 0; background: none; color: var(--fg-2); font: 500 13px var(--body); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .thanks { grid-template-columns: 1fr; min-height: 50vh; }
 .thanks .heart.big { width: 36px; height: 36px; margin-bottom: var(--s4); display: block; }

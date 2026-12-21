@@ -57,6 +57,7 @@
       </div>
       <div class="amounts" id="amounts">
         <div id="pick">
+          <div id="stripePart">
           <span class="lbl">One-off amount</span>
           <div class="amount-row" role="radiogroup" aria-label="Amount">
             <button type="button" class="amount" role="radio" data-amount="300">£3</button>
@@ -69,8 +70,16 @@
           <p class="note">Charged once, nothing repeats. Stripe handles the payment on this page, and Keyhitch never sees your card.</p>
           <p class="soon" id="soon" hidden>Donations aren't switched on yet. Check back soon.</p>
           <p class="err" id="err" hidden></p>
+          </div>
+          <div class="alt" id="kofi" hidden>
+            <p class="alt-rule"><span id="kofiLbl">Or give through Ko-fi</span></p>
+            <p class="alt-copy">Pay with PayPal or a card on Ko-fi's own form, and leave a note if you like.</p>
+            <button type="button" class="btn" id="kofiGo"><svg class="cup" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M4 8h12v6.5A4.5 4.5 0 0 1 11.5 19h-3A4.5 4.5 0 0 1 4 14.5z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 4.5v1.5M12 4.5v1.5"/></svg>Open Ko-fi here</button>
+            <p class="note">Nothing loads from Ko-fi until you press this. <a id="kofiLink" href="https://ko-fi.com/" target="_blank" rel="noopener">Or go to Ko-fi's page</a>.</p>
+          </div>
         </div>
         <div id="checkout" hidden></div>
+        <div id="kofiPanel" hidden></div>
         <button type="button" class="back" id="back" hidden>Change amount</button>
       </div>
     </section>

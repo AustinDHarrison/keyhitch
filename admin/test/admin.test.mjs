@@ -98,6 +98,15 @@ assert.equal((await req("/api/donations/refund", { method: "POST", headers: { Co
 assert.equal((await req("/api/donations/refund", { method: "POST", headers: C, body: "{}" })).status, 503);
 r = await req("/api/templates", { method: "PUT", headers: C, body: JSON.stringify({ templates: [{ name: "Hi", body: "Hello {name}" }, { name: "", body: "x" }] }) });
 assert.deepEqual(await r.json(), [{ name: "Hi", body: "Hello {name}" }]);
+r = await req("/api/store-stats", { method: "POST", headers: C, body: JSON.stringify({ weeklyUsers: "1,204", installs: "" }) });
+assert.deepEqual((await r.json())[0].weeklyUsers, 1204);
+assert.equal((await req("/api/store-stats", { method: "POST", headers: C, body: JSON.stringify({ weeklyUsers: "lots" }) })).status, 400);
+{
+  const { installCounts } = await import("../lib/stats.js");
+  const c = installCounts([{ assets: [{ name: "Keyhitch-Helper.dmg", downloads: 3 }, { name: "Keyhitch-Helper.zip", downloads: 4 }, { name: "Keyhitch-Helper.zip.sha256", downloads: 4 }, { name: "keyhitch-1.1.0.zip", downloads: 7 }] },
+    { assets: [{ name: "Passbridge-Helper.zip", downloads: 5 }, { name: "Passbridge-Helper.zip.sha256", downloads: 2 }, { name: "passbridge-1.0.1.zip.sha256", downloads: 9 }] }]);
+  assert.deepEqual(c, { helper: { dmg: 3, zip: 9, updates: 6, installs: 6 }, extensionZip: 7 });
+}
 r = await req("/api/audit", { headers: { Cookie: cookie } });
 const log = await r.json();
 assert.ok(log.some((e) => e.action === "signed in" && e.email === "owner@example.com"));

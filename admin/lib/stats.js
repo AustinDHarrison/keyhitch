@@ -69,8 +69,39 @@ export function githubStats(repo, token) {
     return { stars: info.stargazers_count, forks: info.forks_count, watchers: info.subscribers_count, openIssues: info.open_issues_count,
       url: info.html_url, private: info.private,
       downloads: rel.reduce((n, r) => n + r.assets.reduce((m, a) => m + a.downloads, 0), 0),
+      ...installCounts(rel),
       releases: rel,
       issues: issues.filter((i) => !i.pull_request).map((i) => ({ number: i.number, title: String(i.title).slice(0, 200), url: i.html_url, date: i.created_at, comments: i.comments })) };
+  }));
+}
+
+// Turns release download counts into install estimates.
+// - Mac helper: Keyhitch-Helper.dmg is only ever a fresh download. Keyhitch-Helper.zip is also what the Update
+//   button fetches, and the updater always fetches the zip's .sha256 next to it, so zip minus sha256 is
+//   roughly the people who downloaded the zip by hand (fresh installs before the .dmg existed).
+// - Extension .zip (keyhitch-x.y.z.zip, passbridge-x.y.z.zip): people installing the unpacked copy by hand.
+// The developer's own test downloads are in these numbers too.
+export function installCounts(releases) {
+  const sum = (re) => releases.reduce((n, r) => n + r.assets.filter((a) => re.test(a.name)).reduce((m, a) => m + a.downloads, 0), 0);
+  const dmg = sum(/-Helper\.dmg$/i), zip = sum(/-Helper\.zip$/i), zipHash = sum(/-Helper\.zip\.sha256$/i);
+  const extZip = sum(/^(keyhitch|passbridge)-[\d.]+\.zip$/i);
+  return { helper: { dmg, zip, updates: Math.min(zip, zipHash), installs: dmg + Math.max(0, zip - zipHash) }, extensionZip: extZip };
+}
+
+// ---- Chrome Web Store ----
+// There's no API for user counts. The public listing shows "N users" once the store decides to show it
+// (not for very new or unlisted items), so we read it when it's there, and otherwise use the numbers
+// typed in from the developer dashboard (Stats tab).
+export function storeListing(itemId) {
+  if (!itemId) return { off: true };
+  return cached(`cws:${itemId}`, 6 * 3600e3, () => safe(async () => {
+    const r = await fetch(`https://chromewebstore.google.com/detail/${itemId}?hl=en`, { signal: AbortSignal.timeout(8000),
+      headers: { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141 Safari/537.36", "Accept-Language": "en-GB" } });
+    if (!r.ok) throw new Error(`store ${r.status}`);
+    const html = await r.text();
+    const users = /([\d,]+)\+?\s+users?\b/.exec(html.replace(/<[^>]+>/g, " "))?.[1];
+    const version = /\\"version\\": \\"([\d.]+)\\"/.exec(html)?.[1] || "";
+    return { users: users ? Number(users.replace(/,/g, "")) : null, version, url: `https://chromewebstore.google.com/detail/${itemId}` };
   }));
 }
 

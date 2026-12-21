@@ -23,6 +23,22 @@ export class Store {
     } catch { return []; }
   }
 
+  // Chrome Web Store numbers typed in from the developer dashboard, newest first.
+  async storeStats() {
+    await this.ready;
+    try { return JSON.parse(await readFile(this.path("store-stats.json"), "utf8")); } catch { return []; }
+  }
+  async addStoreStats({ weeklyUsers, installs }) {
+    const n = (v) => { const x = Math.round(Number(String(v ?? "").replace(/,/g, ""))); return v === "" || v == null || !Number.isFinite(x) ? null : Math.max(0, Math.min(1e9, x)); };
+    const entry = { at: new Date().toISOString(), weeklyUsers: n(weeklyUsers), installs: n(installs) };
+    if (entry.weeklyUsers == null && entry.installs == null) throw Object.assign(new Error("Enter a number."), { status: 400 });
+    const list = [entry, ...(await this.storeStats())].slice(0, 200);
+    const tmp = this.path("store-stats.json.tmp");
+    await writeFile(tmp, JSON.stringify(list, null, 2), { mode: 0o600 });
+    await rename(tmp, this.path("store-stats.json"));
+    return list;
+  }
+
   async templates() {
     await this.ready;
     try { return JSON.parse(await readFile(this.path("templates.json"), "utf8")); } catch { return []; }

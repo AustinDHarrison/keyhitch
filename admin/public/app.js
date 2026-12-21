@@ -116,14 +116,26 @@ function rank(rows, label) {
     rows.map((r) => h("tr", {}, h("td", { class: "w", text: r.label || "(none)" }), h("td", { class: "n", text: num(r.count) }))));
 }
 
-function renderStats({ days, donations: d, visits: v, github: g, health: hl }) {
+function renderStats({ days, donations: d, visits: v, github: g, health: hl, store: st }) {
   const cur = d?.currency || "gbp";
   const total = d && !d.off && !d.error ? money(d.totals?.[cur] || 0, cur) : "—";
-  const tiles = h("div", { class: "tiles" },
+  const gh = g && !g.off && !g.error;
+  const hp = gh ? g.helper : null;
+  const typed = st?.typed?.[0];
+  const storeUsers = st?.users ?? typed?.weeklyUsers ?? null;
+  const storeSub = st?.users != null ? "From the store listing" : typed ? `Typed in ${when(typed.at)}${typed.installs != null ? ` · ${num(typed.installs)} installs` : ""}` : "Not shown publicly yet";
+  // Everyone who uses Keyhitch needs the Mac helper, so helper installs are a ceiling. Store users who never
+  // installed it can't be using it, so when we know the store number, the smaller of the two wins.
+  const real = !hp ? null : storeUsers == null ? hp.installs : Math.min(hp.installs, storeUsers + (g.extensionZip || 0));
+  const editStore = h("button", { class: "linkish", text: storeUsers == null ? "Enter from dashboard" : "Update", onclick: () => enterStore() });
+  const tiles = h("div", { class: "tiles six" },
     tile(`Donations, ${days} days`, total, d?.off ? "Stripe not connected" : d?.error ? "Couldn't reach Stripe" : `${num(d.count)} payments${d.live ? "" : " · test mode"}`),
     tile(`Visits, ${days} days`, v?.off || v?.error ? "—" : num(v.visits), v?.off ? "Analytics not connected" : v?.error ? "Couldn't reach Cloudflare" : `${num(v.views)} page views`),
-    tile("Downloads", g?.off || g?.error ? "—" : num(g.downloads), "Release files, all time"),
-    tile("GitHub", g?.off || g?.error ? "—" : `${num(g.stars)} stars`, g?.error ? "Couldn't reach GitHub" : `${num(g.openIssues)} open issues · ${num(g.forks)} forks`));
+    tile("GitHub", gh ? `${num(g.stars)} stars` : "—", g?.error ? "Couldn't reach GitHub" : gh ? `${num(g.openIssues)} open issues · ${num(g.forks)} forks` : ""),
+    tile("Mac helper installs", hp ? num(hp.installs) : "—", hp ? `${num(hp.dmg)} .dmg · ${num(hp.installs - hp.dmg)} .zip by hand · ${num(hp.updates)} updates` : "Couldn't reach GitHub"),
+    h("div", { class: "tile" }, h("span", { class: "eyebrow", text: "Chrome Web Store weekly users" }), h("span", { class: "v", text: storeUsers == null ? "—" : num(storeUsers) }),
+      h("span", { class: "s" }, storeSub, " · ", editStore)),
+    tile("Likely real users", real == null ? "—" : `${storeUsers == null ? "≤ " : ""}${num(real)}`, storeUsers == null ? "Helper installs, a ceiling. Add store users to narrow it" : "Smaller of helper installs and store users"));
 
   const vChart = h("div"), dChart = h("div");
   if (!v?.off && !v?.error) barChart(vChart, v.series.map((r) => ({ label: r.date, value: r.visits })), { fmt: (n) => `${num(n)} visits`, label: "Visits per day" });
@@ -151,9 +163,29 @@ function renderStats({ days, donations: d, visits: v, github: g, health: hl }) {
     h("div", { class: "grid2" }, panel("Visits per day", "Cloudflare Web Analytics", vChart), panel("Donations per day", d?.live === false ? "Stripe · test mode" : "Stripe", dChart)),
     ...(traffic.length ? traffic : [h("div", { class: "grid2" }, healthPanel(hl), serverPanel(hl))]),
     h("div", { class: "grid2" }, panel("Releases", "GitHub", rel), panel("Open issues", "GitHub", issues)),
+    h("div", { class: "grid2" }, panel("How the user counts work", "", h("div", { class: "explain" },
+      h("p", { text: "Keyhitch doesn't phone home, so nothing counts users directly. These are estimates from what the store and GitHub report." }),
+      h("p", { text: "Everyone who uses Keyhitch has to install the Mac helper, so helper installs are the ceiling. That's every Keyhitch-Helper.dmg download, plus Keyhitch-Helper.zip downloads that weren't updates (the Update button also fetches a .sha256 file, so those are subtracted). Your own test downloads count too." }),
+      h("p", { text: "Store installs alone can include reviewers, security scanners and bots. Clusters from one country on one day, like the Romania installs on 19 Dec, usually look like that. Anyone who installs the extension but never gets the helper can't use it, so the smaller of the two numbers is the likely real count." }),
+      h("p", { text: `The store has no API for user numbers, and it hides them on the listing until it has enough. Copy Weekly users from the developer dashboard's Stats tab with “Enter from dashboard”.${hp ? ` Hand-installed extension copies: ${num(g.extensionZip)} .zip downloads.` : ""}` }))),
+      storePanel(st)),
     ...(traffic.length ? [h("div", { class: "grid2" }, serverPanel(hl), balancePanel(d))] : [h("div", { class: "grid2" }, balancePanel(d))])];
 }
 
+function storePanel(st) {
+  const rows = (st?.typed || []).map((t) => h("tr", {}, h("td", { text: full(t.at) }), h("td", { class: "n", text: t.weeklyUsers == null ? "—" : num(t.weeklyUsers) }), h("td", { class: "n", text: t.installs == null ? "—" : num(t.installs) })));
+  return panel("Store numbers you've entered", "chrome web store", rows.length ? h("table", { class: "t" }, h("tr", {}, h("th", { text: "Entered" }), h("th", { class: "n", text: "Weekly users" }), h("th", { class: "n", text: "Installs" })), rows)
+    : h("p", { class: "off", text: "None yet." }), h("div", { class: "more" }, h("a", { class: "key", href: "https://chrome.google.com/webstore/devconsole", target: "_blank", rel: "noopener noreferrer", text: "Open the developer dashboard" }), " ",
+    h("button", { class: "key", text: "Enter numbers", onclick: () => enterStore() })));
+}
+async function enterStore() {
+  const users = await ask({ title: "Weekly users", text: "From the developer dashboard: your item > Stats > Weekly users (the latest number).", confirm: "Next", input: { placeholder: "e.g. 12" } });
+  if (users == null) return;
+  const installs = await ask({ title: "Installs (optional)", text: "Installs for the same period, if you want to track them too. Leave empty to skip.", confirm: "Save", input: { placeholder: "e.g. 14" } });
+  if (installs == null) return;
+  try { await api("/api/store-stats", { method: "POST", body: { weeklyUsers: users.trim(), installs: installs.trim() } }); toast("Saved"); go("/", false); }
+  catch (e) { toast(e.message, true); }
+}
 function healthPanel(hl) {
   if (!hl || hl.error) return panel("Site health", "", offNote(hl, ""));
   const rows = hl.checks.map((c) => {

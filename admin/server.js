@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import Stripe from "stripe";
 import { verifyIdToken, isAdmin, Sessions, parseCookies } from "./lib/auth.js";
 import { Mail, mailConfig, BOX_NAMES, EMAIL_RE } from "./lib/mail.js";
-import { stripeStats, stripeDonations, githubStats, analyticsStats, healthStats, clearCache } from "./lib/stats.js";
+import { stripeStats, stripeDonations, githubStats, analyticsStats, healthStats, storeListing, clearCache } from "./lib/stats.js";
 import { Store } from "./lib/store.js";
 
 const HERE = fileURLToPath(new URL(".", import.meta.url));
@@ -36,6 +36,7 @@ const store = new Store(env.DATA_DIR || join(HERE, "data"));
 const sessions = new Sessions({ idleMs: Number(env.SESSION_IDLE_MIN || 30) * 60e3, maxMs: Number(env.SESSION_MAX_HOURS || 12) * 3600e3 });
 const CF = { token: env.CF_API_TOKEN || "", account: env.CF_ACCOUNT_ID || "", siteTag: env.CF_SITE_TAG || "" };
 const REPO = env.GITHUB_REPO || "AustinDHarrison/keyhitch";
+const CWS_ID = env.CWS_ITEM_ID ?? "cpadhoekiamjneflelmcdoieicpdelcf";
 const CERT_HOSTS = list(env.CERT_HOSTS || `${new URL(SITE_URL).hostname},${new URL(ADMIN_URL).hostname}`).filter((h) => h !== "localhost");
 
 // ---- headers ----
@@ -179,9 +180,15 @@ export async function handle(req, res) {
     if (p === "/api/stats" && m === "GET") {
       const days = [7, 30, 90].includes(Number(url.searchParams.get("days"))) ? Number(url.searchParams.get("days")) : 30;
       if (url.searchParams.get("fresh") === "1") clearCache();
-      const [donations, visits, github, health] = await Promise.all([stripeStats(stripe, { days }), analyticsStats(CF, { days }),
-        githubStats(REPO, env.GITHUB_TOKEN), healthStats({ siteUrl: SITE_URL, hosts: CERT_HOSTS })]);
-      return json(res, 200, { days, donations, visits, github, health });
+      const [donations, visits, github, health, listing, typed] = await Promise.all([stripeStats(stripe, { days }), analyticsStats(CF, { days }),
+        githubStats(REPO, env.GITHUB_TOKEN), healthStats({ siteUrl: SITE_URL, hosts: CERT_HOSTS }), storeListing(CWS_ID), store.storeStats()]);
+      return json(res, 200, { days, donations, visits, github, health, store: { ...listing, typed: typed.slice(0, 10) } });
+    }
+    if (p === "/api/store-stats" && m === "POST") {
+      const b = await body(req);
+      const list = await store.addStoreStats({ weeklyUsers: b.weeklyUsers, installs: b.installs });
+      await store.audit({ ...who, action: "entered store numbers", detail: `weekly users ${list[0].weeklyUsers ?? "-"}, installs ${list[0].installs ?? "-"}` });
+      return json(res, 200, list.slice(0, 10));
     }
 
     // ---- mail ----

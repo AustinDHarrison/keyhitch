@@ -173,7 +173,7 @@ export class Mail {
   }
 
   // Builds the message once, sends those exact bytes over SMTP, and files a copy in Sent.
-  async send({ from, to, cc = [], subject, text, inReplyTo, references }) {
+  async send({ from, to, cc = [], subject, text, html, fromName, inReplyTo, references }) {
     if (!this.transport) throw Object.assign(new Error("Mail isn't set up."), { status: 503 });
     from = this.checkFrom(from);
     const rcpt = [...to, ...cc];
@@ -181,8 +181,8 @@ export class Mail {
     const body = String(text || "").replace(/\r\n/g, "\n");
     if (!body.trim()) throw Object.assign(new Error("Write a message first."), { status: 400 });
     if (body.length > 100_000) throw Object.assign(new Error("That message is too long."), { status: 400 });
-    const mail = new MailComposer({ from: { name: this.cfg.fromName, address: from }, to, cc: cc.length ? cc : undefined,
-      subject: clean(subject, 400) || "(no subject)", text: body, inReplyTo: inReplyTo || undefined, references: references || undefined });
+    const mail = new MailComposer({ from: { name: fromName || this.cfg.fromName, address: from }, to, cc: cc.length ? cc : undefined,
+      subject: clean(subject, 400) || "(no subject)", text: body, html: html || undefined, inReplyTo: inReplyTo || undefined, references: references || undefined });
     const raw = await mail.compile().build();
     await this.transport.sendMail({ envelope: { from, to: rcpt.map((a) => a.address) }, raw });
     await this.withBox("sent", (c, path) => c.append(path, raw, ["\\Seen"])).catch((e) => console.error("copy to Sent failed:", e?.message));

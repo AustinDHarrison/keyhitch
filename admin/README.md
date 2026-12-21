@@ -36,7 +36,7 @@ Ko-fi has no API for past payments, so it tells the admin about each new one.
 1. On Ko-fi: **Settings > API > Webhooks** (ko-fi.com/manage/webhooks). Webhook URL: `https://admin.keyhitch.com/api/kofi/webhook`. Save.
 2. Copy the **Verification Token** shown there into `KOFI_VERIFICATION_TOKEN`, restart, then press **Send Single Donation Test** on Ko-fi. It shows up under Donations (you can ignore it in the totals, or delete its line from `kofi.jsonl`).
 
-The webhook is the one route that works without a session (and ignores `ADMIN_ALLOW_IPS`), because Ko-fi can't sign in. It only accepts a request carrying the token, and stores each payment once even if Ko-fi retries. Donor emails are dropped unless `KOFI_KEEP_EMAIL=1`.
+The webhook is the one route that works without a session (and ignores `ADMIN_ALLOW_IPS`), because Ko-fi can't sign in. It only accepts a request carrying the token, and stores each payment once even if Ko-fi retries. Donor emails are dropped unless `KOFI_KEEP_EMAIL=1`. With `KOFI_THANKS=1`, each new donation (and the first payment of a monthly one) gets one thank-you email from `KOFI_THANKS_FROM` in the Ink band design (`lib/thanks.js`), using the address only for that send. Privacy policy section 11 describes this, so change it if you change this.
 
 ## Set up mail
 

@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { verifyIdToken, isAdmin, Sessions, parseCookies } from "./lib/auth.js";
 import { Mail, mailConfig, BOX_NAMES, EMAIL_RE } from "./lib/mail.js";
 import { Kofi, checkToken } from "./lib/kofi.js";
+import { thanksEmail } from "./lib/thanks.js";
 import { githubStats, analyticsStats, healthStats, storeListing, clearCache } from "./lib/stats.js";
 import { Store } from "./lib/store.js";
 
@@ -33,6 +34,10 @@ const mail = new Mail(mailConfig(env));
 const store = new Store(env.DATA_DIR || join(HERE, "data"));
 const KOFI_TOKEN = env.KOFI_VERIFICATION_TOKEN || "";
 const KOFI_PAGE = env.KOFI_PAGE || "https://ko-fi.com/keyhitch";
+// After a new Ko-fi donation (or the first payment of a monthly one), send one thank-you email. The address
+// Ko-fi gives us is used for that send only and isn't stored (see lib/kofi.js and privacy policy section 11).
+const KOFI_THANKS = env.KOFI_THANKS === "1";
+const KOFI_THANKS_FROM = (env.KOFI_THANKS_FROM || "hello@keyhitch.com").toLowerCase();
 const kofi = new Kofi(store.path("kofi.jsonl"), { keepEmail: env.KOFI_KEEP_EMAIL === "1" });
 const sessions = new Sessions({ idleMs: Number(env.SESSION_IDLE_MIN || 30) * 60e3, maxMs: Number(env.SESSION_MAX_HOURS || 12) * 3600e3 });
 const CF = { token: env.CF_API_TOKEN || "", account: env.CF_ACCOUNT_ID || "", siteTag: env.CF_SITE_TAG || "" };
@@ -135,7 +140,18 @@ export async function handle(req, res) {
     if (!checkToken(d?.verification_token, KOFI_TOKEN)) { await store.audit({ action: "Ko-fi webhook refused", ip, detail: "wrong token" }); return json(res, 401, { error: "Bad token." }); }
     try {
       const { duplicate, entry } = await kofi.add(d);
-      if (!duplicate) await store.audit({ action: `Ko-fi ${entry.type.toLowerCase()} received`, ip, detail: `${(entry.amount / 100).toFixed(2)} ${entry.currency.toUpperCase()}${entry.name ? ` from ${entry.name}` : ""}`.slice(0, 200) });
+      if (!duplicate) {
+        await store.audit({ action: `Ko-fi ${entry.type.toLowerCase()} received`, ip, detail: `${(entry.amount / 100).toFixed(2)} ${entry.currency.toUpperCase()}${entry.name ? ` from ${entry.name}` : ""}`.slice(0, 200) });
+        const wanted = entry.type === "Donation" ? !entry.subscription || entry.firstSubscription : entry.type === "Subscription" && entry.firstSubscription;
+        const to = String(d.email || "").trim().toLowerCase();
+        if (KOFI_THANKS && wanted && mail.transport && EMAIL_RE.test(to)) {
+          // after replying to Ko-fi, so a slow mail server never makes it retry
+          setImmediate(() => mail.send({ from: KOFI_THANKS_FROM, fromName: "Austin at Keyhitch", to: [{ name: entry.name, address: to }],
+            ...thanksEmail(SITE_URL, { name: entry.name, amount: entry.amount, currency: entry.currency, monthly: entry.subscription, tier: entry.tier, when: new Date(entry.at) }) })
+            .then(() => store.audit({ action: "sent Ko-fi thank-you", detail: `${entry.id}${entry.name ? ` to ${entry.name}` : ""}`.slice(0, 200) }))
+            .catch((e) => { console.error("thank-you failed:", e?.code || e?.message); store.audit({ action: "Ko-fi thank-you failed", detail: String(e?.code || e?.message || "").slice(0, 120) }); }));
+        }
+      }
     } catch (e) { return json(res, 400, { error: "Not a payment." }); }
     return json(res, 200, { ok: true });
   }

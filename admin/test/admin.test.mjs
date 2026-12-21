@@ -107,6 +107,10 @@ assert.equal((await req("/api/store-stats", { method: "POST", headers: { Cookie:
   const list = await (await req("/api/donations", { headers: { Cookie: cookie } })).json();
   assert.equal(list.total, 1, "and stored once");
   assert.deepEqual([list.items[0].amount, list.items[0].currency, list.items[0].name, list.items[0].email], [300, "gbp", "Sam", undefined], "email dropped by default");
+  const { thanksEmail } = await import("../lib/thanks.js");
+  const te = thanksEmail("https://keyhitch.com", { name: "<b>Sam</b> Carter", amount: 300, currency: "gbp" });
+  assert.match(te.text, /^Thank you, <b>Sam<\/b>\./); assert.ok(!te.html.includes("<b>Sam"), "names are escaped in the HTML");
+  assert.match(te.html, /Ko-fi sends your receipt/);
   const { Kofi } = await import("../lib/kofi.js");
   const st = await new Kofi(join(process.env.DATA_DIR, "kofi.jsonl")).stats({ days: 7 });
   assert.equal(st.totals.gbp, 300); assert.equal(st.series.at(-1).amount, 300);

@@ -217,6 +217,8 @@ h2.d { margin: 0; font-size: clamp(30px, 3.6vw, 44px); line-height: 1.02; }
 .amounts .note a { color: inherit; text-underline-offset: 3px; }
 .amounts .note a:hover { color: var(--fg); }
 .btn[aria-disabled="true"] { opacity: .45; cursor: default; }
+#kofiPanel { margin-top: var(--s3); min-height: 712px; border-radius: var(--r-md); background: var(--bg); }
+#kofiPanel[hidden] { display: none; }
 #kofiPanel iframe { display: block; width: 100%; height: 712px; border: 0; border-radius: var(--r-md); background: #F9F9F9; }
 .back { margin-top: var(--s3); padding: 0; border: 0; background: none; color: var(--fg-2); font: 500 13px var(--body); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 

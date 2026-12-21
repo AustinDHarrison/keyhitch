@@ -21,7 +21,7 @@ The contact form stays off (the email links still work) until the Turnstile and 
 | Path | What it is |
 | --- | --- |
 | `/` | Landing page (`public/index.html`) |
-| `/donate` | Press Donate and Ko-fi's panel (amount, PayPal or card, optional note) opens in the page. Nothing loads from Ko-fi before that |
+| `/donate` | Ko-fi's panel (amount, PayPal or card, optional note) loads in the page, with a new-tab link as a fallback |
 | `/donate/thanks` | Old Stripe return page; redirects to `/donate` |
 | `/contact` | Email addresses by topic, plus a form (Turnstile spam check, emailed via SMTP, nothing stored) |
 | `/api/contact` | `POST {topic, name, email, message, token}`; 5 per IP per hour |
@@ -54,4 +54,4 @@ The extension's Donate buttons link to `https://keyhitch.com/donate`.
 6. Set `KOFI_USERNAME` in `.env` and restart.
 
 Donations and supporters' notes are in your Ko-fi dashboard. The site keeps no record of donations and sets no cookies.
-Third-party content: Cloudflare Web Analytics' cookieless beacon on every page, Turnstile on `/contact`, and Ko-fi's frame on `/donate` once a visitor presses Donate.
+Third-party content: Cloudflare Web Analytics' cookieless beacon on every page, Turnstile on `/contact`, and Ko-fi's frame on `/donate`.

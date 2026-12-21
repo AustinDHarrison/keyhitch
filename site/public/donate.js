@@ -6,7 +6,7 @@
   if (!cfg.kofi || !/^[A-Za-z0-9_]{1,50}$/.test(cfg.kofi)) { $("soon").hidden = false; return; }
 
   const page = `https://ko-fi.com/${cfg.kofi}`;
-  $("kofiLink").href = page; $("kofiNote").hidden = false;
+  $("kofiLink").href = page; $("kofiTab").href = page; $("kofiNote").hidden = false;
   const go = $("kofiGo"); go.removeAttribute("aria-disabled");
   let frame = null;
   go.addEventListener("click", () => {
@@ -17,9 +17,9 @@
       frame.referrerPolicy = "strict-origin-when-cross-origin";
       $("kofiPanel").append(frame);
     }
-    $("pick").hidden = true; $("kofiPanel").hidden = false; $("back").hidden = false;
+    $("pick").hidden = true; $("kofiPanel").hidden = false; $("kofiAlt").hidden = false; $("back").hidden = false;
   });
   $("back").addEventListener("click", () => {
-    $("kofiPanel").hidden = true; $("back").hidden = true; $("pick").hidden = false; go.focus();
+    $("kofiPanel").hidden = true; $("kofiAlt").hidden = true; $("back").hidden = true; $("pick").hidden = false; go.focus();
   });
 })();

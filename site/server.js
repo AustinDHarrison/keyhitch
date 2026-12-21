@@ -109,15 +109,19 @@ async function notFound(res, method) {
   } catch { return send(res, 404, "Not found", { "Content-Type": "text/plain" }); }
 }
 
-async function serveFile(res, rel, method) {
+async function serveFile(res, rel, method, inm = "") {
   const path = normalize(join(ROOT, rel));
   if (!path.startsWith(ROOT + sep) || rel === "404.html") return notFound(res, method);
   try {
     const info = await stat(path);
     if (!info.isFile()) return notFound(res, method);
     const ext = extname(path);
-    const cache = ext === ".html" ? "no-cache" : /\/(fonts|img)\//.test(path) ? "public, max-age=2592000" : "public, max-age=3600";
-    const headers = { "Content-Type": TYPES[ext] || "application/octet-stream", "Cache-Control": cache, "Content-Length": info.size };
+    // Fonts and images are long-lived. Pages, CSS and JS are revalidated on every load (a cheap 304 when unchanged),
+    // so a deploy shows up at once instead of mixing new HTML with an hour-old stylesheet or script.
+    const cache = /\/(fonts|img)\//.test(path) ? "public, max-age=2592000" : "no-cache";
+    const etag = `"${info.size.toString(16)}-${Math.floor(info.mtimeMs).toString(16)}"`;
+    const headers = { "Content-Type": TYPES[ext] || "application/octet-stream", "Cache-Control": cache, "Content-Length": info.size, ETag: etag };
+    if (inm && inm === etag) { delete headers["Content-Length"]; return send(res, 304, null, headers); }
     if (ext === ".woff2") headers["Access-Control-Allow-Origin"] = "*"; // lets email clients load the brand fonts
     if (method === "HEAD") return send(res, 200, null, headers);
     return send(res, 200, await readFile(path), headers);
@@ -172,11 +176,12 @@ export async function handle(req, res) {
   if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, "Method not allowed", { Allow: "GET, HEAD" });
   if (REDIRECTS[p]) return send(res, 301, null, { Location: REDIRECTS[p] });
   if (p === "/download/chrome/zip") return send(res, 302, null, { Location: await extensionZipUrl(), "Cache-Control": "no-store" });
-  if (ROUTES[p]) return serveFile(res, ROUTES[p], req.method);
+  const inm = String(req.headers["if-none-match"] || "");
+  if (ROUTES[p]) return serveFile(res, ROUTES[p], req.method, inm);
   if (p.endsWith(".html")) return notFound(res, req.method);
   let rel;
   try { rel = decodeURIComponent(p).replace(/^\/+/, ""); } catch { return notFound(res, req.method); }
-  return serveFile(res, rel, req.method);
+  return serveFile(res, rel, req.method, inm);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

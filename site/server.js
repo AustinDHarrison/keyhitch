@@ -1,24 +1,18 @@
-// keyhitch.com: serves the landing page and takes donations with Stripe's embedded checkout.
-// No framework, one dependency (stripe). Configure with environment variables, see .env.example.
+// keyhitch.com: serves the landing page; donations go through Ko-fi's panel on /donate.
+// No framework, one dependency (nodemailer, for the contact form). Configure with environment variables, see .env.example.
 import http from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import Stripe from "stripe";
 import nodemailer from "nodemailer";
-import { confirmationEmail, notificationEmail, donationThanksEmail } from "./email.js";
+import { confirmationEmail, notificationEmail } from "./email.js";
 
 const ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "public");
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "127.0.0.1"; // behind a reverse proxy by default
 const SITE_URL = (process.env.SITE_URL || `http://localhost:${PORT}`).replace(/\/$/, "");
-const CURRENCY = (process.env.DONATION_CURRENCY || "gbp").toLowerCase();
-const MIN = Number(process.env.DONATION_MIN || 100);      // smallest unit (pence)
-const MAX = Number(process.env.DONATION_MAX || 50000);
 const TRUST_PROXY = process.env.TRUST_PROXY === "1";
-const stripe = process.env.STRIPE_SECRET_KEY ? new Stripe(process.env.STRIPE_SECRET_KEY) : null;
-const PUBLISHABLE = process.env.STRIPE_PUBLISHABLE_KEY || "";
-// Ko-fi: a second way to give, shown on /donate only when KOFI_USERNAME is set. Its panel loads only after a click.
+// Ko-fi: donations on /donate, switched on by KOFI_USERNAME. Its panel loads only after the visitor asks for it.
 const KOFI = /^[A-Za-z0-9_]{1,50}$/.test(process.env.KOFI_USERNAME || "") ? process.env.KOFI_USERNAME : "";
 
 // Contact form: Cloudflare Turnstile against spam, then one email to CONTACT_TO. Nothing is stored.
@@ -31,11 +25,6 @@ const mailer = process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMT
       secure: Number(process.env.SMTP_PORT) === 465, auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } })
   : null;
 const CONTACT_ON = !!(mailer && CONTACT_TO && TURNSTILE_SITE && TURNSTILE_SECRET);
-// Donation thank-you: Stripe calls /api/stripe/webhook after a paid checkout; we send one email from Austin.
-// Off unless DONATION_THANKS=1, so the design can be approved first.
-const WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || "";
-const THANKS_ON = process.env.DONATION_THANKS === "1" && !!(stripe && WEBHOOK_SECRET && mailer && CONTACT_FROM);
-const thanked = new Set(); // Stripe retries webhooks; remember recent session ids so nobody is thanked twice
 const TOPICS = { privacy: "Privacy or data request", help: "Help with setup", bug: "Bug report", donation: "Donation or refund", other: "Something else" };
 const EMAIL_RE = /^[^\s@<>"]{1,64}@[^\s@<>"]{1,190}\.[^\s@<>"]{2,}$/;
 const MESSAGE_MAX = 2000;
@@ -45,9 +34,9 @@ const plain = ({ subject, text, html }) => (process.env.EMAIL_HTML === "1" ? { s
 const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
   ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8", ".ico": "image/x-icon",
   ".xml": "application/xml; charset=utf-8", ".webmanifest": "application/manifest+json", ".jpg": "image/jpeg", ".pdf": "application/pdf" };
-const ROUTES = { "/": "index.html", "/donate": "donate.html", "/donate/": "donate.html", "/donate/thanks": "thanks.html", "/privacy": "privacy.html", "/privacy/": "privacy.html", "/contact": "contact.html", "/contact/": "contact.html",
+const ROUTES = { "/": "index.html", "/donate": "donate.html", "/donate/": "donate.html", "/privacy": "privacy.html", "/privacy/": "privacy.html", "/contact": "contact.html", "/contact/": "contact.html",
   "/download/chrome": "download-chrome.html", "/download/chrome/": "download-chrome.html", "/download/mac": "download-mac.html", "/download/mac/": "download-mac.html" };
-const REDIRECTS = { "/download": "/download/chrome", "/download/": "/download/chrome" };
+const REDIRECTS = { "/download": "/download/chrome", "/download/": "/download/chrome", "/donate/thanks": "/donate" };
 
 // The extension zip has the version in its name, so /download/chrome/zip asks GitHub for the latest release
 // (cached for 10 minutes) and redirects to it. If GitHub can't be reached, it sends people to the release page.
@@ -67,14 +56,14 @@ async function extensionZipUrl() {
   } catch (e) { console.error("latest release lookup failed:", e?.message); return latestZip.url || RELEASES; }
 }
 
-// Stripe's embedded checkout needs js.stripe.com scripts and frames; Ko-fi's donation panel is a frame from ko-fi.com;
+// Ko-fi's donation panel is a frame from ko-fi.com; Turnstile (contact form) is a script and frame from Cloudflare;
 // Cloudflare Web Analytics needs its beacon. Everything else is same-origin.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' https://js.stripe.com https://static.cloudflareinsights.com https://challenges.cloudflare.com",
-  "frame-src https://js.stripe.com https://checkout.stripe.com https://hooks.stripe.com https://challenges.cloudflare.com https://ko-fi.com",
-  "connect-src 'self' https://api.stripe.com https://checkout.stripe.com https://cloudflareinsights.com",
-  "img-src 'self' data: https://*.stripe.com",
+  "script-src 'self' https://static.cloudflareinsights.com https://challenges.cloudflare.com",
+  "frame-src https://challenges.cloudflare.com https://ko-fi.com",
+  "connect-src 'self' https://cloudflareinsights.com",
+  "img-src 'self' data:",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'",
@@ -86,8 +75,7 @@ const BASE_HEADERS = {
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
 };
 
-// Small in-memory limiter for the checkout endpoint: 10 sessions per IP per 10 minutes.
-// The contact form gets its own bucket: 5 messages per IP per hour. Counts live in memory only.
+// Small in-memory limiter for the contact form: 5 messages per IP per hour. Counts live in memory only.
 function limiter(max, win) {
   const hits = new Map();
   return (ip) => {
@@ -98,7 +86,6 @@ function limiter(max, win) {
     return list.length > max;
   };
 }
-const limited = limiter(10, 10 * 60 * 1000);
 const contactLimited = limiter(5, 60 * 60 * 1000);
 const clientIp = (req) => (TRUST_PROXY && String(req.headers["x-forwarded-for"] || "").split(",")[0].trim()) || req.socket.remoteAddress || "";
 
@@ -142,57 +129,8 @@ export async function handle(req, res) {
   const p = url.pathname;
 
   if (p === "/api/config" && req.method === "GET") {
-    return json(res, 200, { enabled: !!(stripe && PUBLISHABLE), publishableKey: PUBLISHABLE, currency: CURRENCY, min: MIN, max: MAX,
+    return json(res, 200, {
       contact: CONTACT_ON, turnstileSiteKey: CONTACT_ON ? TURNSTILE_SITE : "", messageMax: MESSAGE_MAX, kofi: KOFI });
-  }
-
-  if (p === "/api/donate" && req.method === "POST") {
-    if (!stripe) return json(res, 503, { error: "Donations aren't set up yet." });
-    if (!/^application\/json/.test(req.headers["content-type"] || "")) return json(res, 415, { error: "Expected JSON." });
-    if (limited(clientIp(req))) return json(res, 429, { error: "Too many attempts. Try again in a few minutes." });
-    let amount;
-    try { amount = Math.round(Number((await readJson(req)).amount)); } catch { return json(res, 400, { error: "Bad request." }); }
-    if (!Number.isFinite(amount) || amount < MIN || amount > MAX) return json(res, 400, { error: "Choose an amount in range." });
-    try {
-      const session = await stripe.checkout.sessions.create({
-        ui_mode: "embedded_page",
-        mode: "payment",
-        submit_type: "donate",
-        line_items: [{ quantity: 1, price_data: { currency: CURRENCY, unit_amount: amount,
-          product_data: { name: "Donation to Keyhitch" } } }],
-        return_url: `${SITE_URL}/donate/thanks?session_id={CHECKOUT_SESSION_ID}`,
-      });
-      return json(res, 200, { clientSecret: session.client_secret });
-    } catch (e) {
-      console.error("checkout.sessions.create failed:", e?.message);
-      return json(res, 502, { error: "Couldn't start the payment. Try again." });
-    }
-  }
-
-  if (p === "/api/stripe/webhook" && req.method === "POST") {
-    if (!stripe || !WEBHOOK_SECRET) return json(res, 503, { error: "Webhook not configured." });
-    let raw = Buffer.alloc(0);
-    try {
-      const chunks = []; let size = 0;
-      for await (const c of req) { size += c.length; if (size > 512 * 1024) throw new Error("too large"); chunks.push(c); }
-      raw = Buffer.concat(chunks);
-    } catch { return json(res, 413, { error: "Too large." }); }
-    let event;
-    try { event = stripe.webhooks.constructEvent(raw, req.headers["stripe-signature"] || "", WEBHOOK_SECRET); }
-    catch { return json(res, 400, { error: "Bad signature." }); }
-    if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
-      const s = event.data.object;
-      const email = s.customer_details?.email;
-      if (THANKS_ON && s.payment_status === "paid" && email && !thanked.has(s.id)) {
-        thanked.add(s.id); if (thanked.size > 2000) thanked.delete(thanked.values().next().value);
-        const name = String(s.customer_details?.name || "").replace(/[\r\n]+/g, " ").slice(0, 100);
-        try {
-          await mailer.sendMail({ from: { name: "Austin at Keyhitch", address: CONTACT_FROM }, to: name ? { name, address: email } : email,
-            ...donationThanksEmail(SITE_URL, { name, amount: s.amount_total, currency: s.currency || CURRENCY }) });
-        } catch (e) { thanked.delete(s.id); console.error("donation thanks failed:", e?.code || e?.message); return json(res, 500, { error: "Mail failed." }); }
-      }
-    }
-    return json(res, 200, { received: true });
   }
 
   if (p === "/api/contact" && req.method === "POST") {
@@ -231,16 +169,6 @@ export async function handle(req, res) {
     }
   }
 
-  if (p === "/api/donate/status" && req.method === "GET") {
-    const id = url.searchParams.get("session_id") || "";
-    if (!stripe || !/^cs_[A-Za-z0-9_]{10,200}$/.test(id)) return json(res, 400, { error: "Bad request." });
-    try {
-      const s = await stripe.checkout.sessions.retrieve(id);
-      // Only the status goes back to the browser: no email, no amount.
-      return json(res, 200, { status: s.status });
-    } catch { return json(res, 404, { error: "Not found." }); }
-  }
-
   if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, "Method not allowed", { Allow: "GET, HEAD" });
   if (REDIRECTS[p]) return send(res, 301, null, { Location: REDIRECTS[p] });
   if (p === "/download/chrome/zip") return send(res, 302, null, { Location: await extensionZipUrl(), "Cache-Control": "no-store" });
@@ -253,5 +181,5 @@ export async function handle(req, res) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   http.createServer((req, res) => handle(req, res).catch((e) => { console.error(e); send(res, 500, "Server error"); }))
-    .listen(PORT, HOST, () => console.log(`Keyhitch site on http://${HOST}:${PORT} (donations ${stripe && PUBLISHABLE ? "on" : "off"})`));
+    .listen(PORT, HOST, () => console.log(`Keyhitch site on http://${HOST}:${PORT} (Ko-fi ${KOFI ? "on" : "off"})`));
 }

@@ -2,7 +2,7 @@
   "name": "keyhitch-site",
   "version": "1.0.0",
   "private": true,
-  "description": "keyhitch.com: landing page and Stripe donations",
+  "description": "keyhitch.com: landing page, contact form and Ko-fi donations",
   "main": "server.js",
   "type": "module",
   "engines": {
@@ -14,7 +14,6 @@
     "pdf": "node scripts/privacy-pdf.mjs"
   },
   "dependencies": {
-    "nodemailer": "^10.6.7",
-    "stripe": "^23.3.0"
+    "nodemailer": "^10.6.7"
   }
 }

@@ -1,19 +1,19 @@
 # keyhitch.com
 
-The Keyhitch website: the landing page, plus donations taken with Stripe's embedded checkout on `/donate`.
-It's a small Node server (`server.js`) with one dependency, `stripe`. There's no build step.
+The Keyhitch website: the landing page, a contact form, and donations through Ko-fi on `/donate`.
+It's a small Node server (`server.js`) with one dependency, `nodemailer` (for the contact form). There's no build step.
 
 ## Run it locally
 
 ```sh
 cd site
 npm install
-cp .env.example .env    # add Stripe test keys to turn donations on
+cp .env.example .env    # KOFI_USERNAME turns donations on
 npm start               # http://localhost:3000
 npm test                # route and header checks
 ```
 
-Without Stripe keys the site still works, and the donate page says donations aren't switched on yet.
+Without `KOFI_USERNAME` the site still works, and the donate page says donations aren't switched on yet.
 The contact form stays off (the email links still work) until the Turnstile and SMTP settings in `.env` are filled in.
 
 ## Pages
@@ -21,9 +21,8 @@ The contact form stays off (the email links still work) until the Turnstile and 
 | Path | What it is |
 | --- | --- |
 | `/` | Landing page (`public/index.html`) |
-| `/donate` | Pick £3, £5, £10 or another amount; Stripe's checkout opens in the page. With `KOFI_USERNAME` set, Ko-fi's panel is offered too, loaded only on click |
-| `/donate/thanks` | Stripe returns here; shows whether the payment went through |
-| `/api/donate` | `POST {amount}` in pence; creates a Checkout Session and returns its client secret |
+| `/donate` | Press Donate and Ko-fi's panel (amount, PayPal or card, optional note) opens in the page. Nothing loads from Ko-fi before that |
+| `/donate/thanks` | Old Stripe return page; redirects to `/donate` |
 | `/contact` | Email addresses by topic, plus a form (Turnstile spam check, emailed via SMTP, nothing stored) |
 | `/api/contact` | `POST {topic, name, email, message, token}`; 5 per IP per hour |
 | `/privacy` | Privacy policy |
@@ -32,7 +31,6 @@ The contact form stays off (the email links still work) until the Turnstile and 
 | `/download/chrome/zip` | Redirects to the extension .zip in the latest GitHub release (looked up and cached for 10 minutes) |
 | `/download/mac` | Starts the Keyhitch Helper download and shows what to do next (`?start=0` skips the auto-download) |
 | `/sitemap.xml`, `/robots.txt` | For search engines. Add new public pages to the sitemap |
-| `/api/donate/status` | Returns only the session's status, never the email or amount |
 
 Every page has a canonical link, Open Graph and Twitter tags, and the share picture `public/img/og.png` (1200×630).
 The home and download pages also carry schema.org `SoftwareApplication` data. Unknown paths get `public/404.html` with a 404 status.
@@ -53,7 +51,7 @@ The extension's Donate buttons link to `https://keyhitch.com/donate`.
    }
    ```
 
-6. In Stripe, try a test card (4242 4242 4242 4242) with test keys, then switch `.env` to live keys and restart.
+6. Set `KOFI_USERNAME` in `.env` and restart.
 
-Payments and receipts are in your Stripe dashboard. The site keeps no record of donations and sets no cookies.
-Third-party content: Cloudflare Web Analytics' cookieless beacon on every page, Stripe's script and frames on `/donate` only, and Ko-fi's frame there once a visitor presses "Open Ko-fi here".
+Donations and supporters' notes are in your Ko-fi dashboard. The site keeps no record of donations and sets no cookies.
+Third-party content: Cloudflare Web Analytics' cookieless beacon on every page, Turnstile on `/contact`, and Ko-fi's frame on `/donate` once a visitor presses Donate.

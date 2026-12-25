@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- The picture behind the icons in the disk image window. Same look as the helper's setup window
+     (docs/DESIGN.md). Finder draws the two 112 px icons and their names itself, at the centres set in
+     settings.py, so the space around (172, 268) and (488, 268) stays empty here.
+     After a change: node mac/dmg/render.mjs -->
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Archivo; font-weight: 700; font-stretch: 125%; src: url(../../src/ui/fonts/archivo-expanded-700.woff2); }
+  @font-face { font-family: Plex; font-weight: 100 700; src: url(../../src/ui/fonts/plex-sans.woff2); }
+  @font-face { font-family: PlexMono; font-weight: 500; src: url(../../src/ui/fonts/plex-mono-500.woff2); }
+  :root { --bg: #F4F3EE; --text: #12130F; --muted: #585B51; --line: rgba(18,19,15,.10); --accent: #D7F55B; --accent-text: #4A5A00; }
+  * { margin: 0; box-sizing: border-box; }
+  body { position: relative; width: 660px; height: 440px; overflow: hidden; background: var(--bg); color: var(--text); font: 400 14px/1.5 Plex; letter-spacing: -.005em; }
+  body > * { position: absolute; }
+  .mark { left: 34px; top: 26px; width: 22px; height: 22px; fill: var(--accent-text); }
+  .name { left: 64px; top: 28px; font: 700 14px/18px Archivo; font-stretch: 125%; letter-spacing: -.01em; }
+  .label { right: 36px; top: 29px; font: 500 11px/16px PlexMono; letter-spacing: .08em; color: var(--muted); }
+  h1 { left: 36px; top: 76px; font: 700 32px/1 Archivo; font-stretch: 125%; letter-spacing: -.03em; }
+  p { left: 36px; top: 120px; color: var(--muted); }
+  /* The deck runs from behind the app to behind the folder, with the logo's arch under its middle. */
+  .bridge { left: 0; top: 0; width: 660px; height: 440px; }
+  .deck { fill: var(--accent); }
+  .arrow { fill: none; stroke: var(--text); stroke-width: 2; }
+</style>
+<svg class="mark" viewBox="0 0.5 24 24"><path d="M2 5h20v15h-5.5v-3.5a4.5 4.5 0 0 0-9 0V20H2z"/></svg>
+<div class="name">Keyhitch Helper</div>
+<div class="label">INSTALL</div>
+<h1>Drag it to Applications.</h1>
+<p>Then open it from there to finish setting up.</p>
+<svg class="bridge" viewBox="0 0 660 440">
+  <path class="deck" d="M172 234H488V302H366A36 36 0 0 0 294 302H172z"/>
+  <path class="arrow" d="M300 250H359M352 243L359 250L352 257"/>
+</svg>

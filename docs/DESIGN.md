@@ -75,6 +75,7 @@ Exact values only. Each colour has one role.
 - Toast: text-colour fill, bg-colour text, 6px square accent dot, 38px.
 - Inline menu (Option A): opens under the field on click or focus; whole row fills; footer shows the mark, "Keyhitch" and ↑↓ ↵.
 - Save prompt: slim bar along the bottom of the page.
+- Disk image window (mac/dmg): the setup window's light look in both modes, because Finder always writes the icon names in black over a picture. The app and the Applications folder are joined by an accent bar with the logo's arch cut out.
 - Logo: two 6x10 blocks joined by a 6x2 bar (pending confirmation).
 
 ## Layout rules (pages)

@@ -87,13 +87,13 @@ fi
 (cd "$OUT" && ditto -c -k --keepParent "Keyhitch Helper.app" Keyhitch-Helper.zip)
 shasum -a 256 "$OUT/Keyhitch-Helper.zip" | tee "$OUT/Keyhitch-Helper.zip.sha256"
 
-# Disk image: the app beside a link to /Applications, so it can be dragged across.
-STAGE="$OUT/dmg"
-rm -rf "$STAGE"; mkdir -p "$STAGE"
-ditto "$APP" "$STAGE/Keyhitch Helper.app"
-ln -s /Applications "$STAGE/Applications"
-hdiutil create -volname "Keyhitch Helper" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$OUT/Keyhitch-Helper.dmg" >/dev/null
-rm -rf "$STAGE"
+# Disk image: the app beside a link to /Applications, in a window styled like the setup window (mac/dmg).
+VENV="$OUT/dmg-venv"
+rm -rf "$VENV"
+python3 -m venv "$VENV"
+"$VENV/bin/pip" install --quiet --disable-pip-version-check --only-binary :all: --require-hashes -r "$ROOT/mac/dmg/requirements.txt"
+"$VENV/bin/dmgbuild" -s "$ROOT/mac/dmg/settings.py" -D root="$ROOT" -D app="$APP" "Keyhitch Helper" "$OUT/Keyhitch-Helper.dmg"
+rm -rf "$VENV"
 codesign "${SIGN[@]}" "$OUT/Keyhitch-Helper.dmg"
 if [[ -n "$NOTARY_KEY" ]]; then
   notarize "$OUT/Keyhitch-Helper.dmg"

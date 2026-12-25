@@ -33,7 +33,16 @@ security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD"
 security list-keychains -d user -s "$KEYCHAIN" login.keychain-db
 
 IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN" | sed -n 's/.*"\(Developer ID Application: .*\)".*/\1/p' | head -n 1)"
-[[ -n "$IDENTITY" ]] || { echo "::error::The .p12 has no valid Developer ID Application certificate with its private key."; exit 1; }
+if [[ -z "$IDENTITY" ]]; then
+  # Say what the .p12 does hold: the kind of certificate only, because the rest can be an email address.
+  echo "Certificates with a private key in the .p12:"
+  security find-identity -p codesigning "$KEYCHAIN" | sed -n -E 's/.*"([^":]*)[^"]*"( \(.*\))?.*/  \1\2/p' | sort -u
+  echo "Issued by:"
+  security find-certificate -a -p "$KEYCHAIN" | awk -v d="$RUNNER_TEMP" '/BEGIN/{n++} {print > (d "/cert-" n ".pem")}'
+  for c in "$RUNNER_TEMP"/cert-*.pem; do openssl x509 -in "$c" -noout -issuer -enddate; rm -f "$c"; done
+  echo "::error::The .p12 has no valid Developer ID Application certificate with its private key. The log lists what it has."
+  exit 1
+fi
 
 printf '%s\n' "$NOTARY_KEY_P8" > "$RUNNER_TEMP/notary.p8"
 {

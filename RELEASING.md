@@ -102,9 +102,7 @@ notarized by Apple. If only some are set, the build stops and names the missing 
    account's first uploads for hours or days, so do this before you tag a release.
 
 Keep a backup of the .p12 and its password (in Apple Passwords, for example), then delete both
-downloaded files. When the first signed release is out, change the texts that say the app isn't
-notarized: `src/setup/setup.html`, `src/legal/legal.html`, `site/public/download-mac.html` and
-`site/public/privacy.html`.
+downloaded files. 1.1.1 is the first version meant to be signed.
 
 ## Listing text
 

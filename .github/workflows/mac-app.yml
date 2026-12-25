@@ -1,13 +1,15 @@
 # Builds the downloadable Mac app (Keyhitch Helper). On every push that touches mac/ it is
 # uploaded as a workflow artifact; on a release tag it is attached to the GitHub release.
+# With the MACOS_* and NOTARY_* secrets set it is signed with the Developer ID certificate and
+# notarized by Apple; without them it is ad-hoc signed. See "Signing the Mac app" in RELEASING.md.
 name: Mac app
 on:
   push:
     branches: [main]
-    paths: ["mac/**", "scripts/build-mac-app.sh", ".github/workflows/mac-app.yml"]
+    paths: ["mac/**", "scripts/build-mac-app.sh", "scripts/ci-mac-signing.sh", "scripts/test-mac-signature.sh", ".github/workflows/mac-app.yml"]
     tags: ["v*"]
   pull_request:
-    paths: ["mac/**", "scripts/build-mac-app.sh", ".github/workflows/mac-app.yml"]
+    paths: ["mac/**", "scripts/build-mac-app.sh", "scripts/ci-mac-signing.sh", "scripts/test-mac-signature.sh", ".github/workflows/mac-app.yml"]
   workflow_dispatch:
     inputs:
       release_tag:
@@ -19,12 +21,38 @@ permissions:
   contents: write
 
 jobs:
+  # Its own job, because it makes the runner trust a throwaway certificate.
+  signature-test:
+    runs-on: macos-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Which updates count as the same app
+        run: scripts/test-mac-signature.sh
+
   build:
+    needs: signature-test
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+      # Never for pull requests: their code could read the key.
+      - name: Load the Developer ID certificate
+        if: github.event_name != 'pull_request'
+        env:
+          MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          NOTARY_KEY_P8: ${{ secrets.NOTARY_KEY_P8 }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+        run: scripts/ci-mac-signing.sh
       - name: Build
         run: scripts/build-mac-app.sh
+      - name: Remove the certificate
+        if: always() && github.event_name != 'pull_request'
+        run: |
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2>/dev/null || true
+          rm -f "$RUNNER_TEMP/notary.p8"
       - uses: actions/upload-artifact@v4
         with:
           name: Keyhitch-Helper

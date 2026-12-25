@@ -5,10 +5,12 @@
 //   1. Ask api.github.com for the latest release of AustinDHarrison/keyhitch.
 //   2. Download Keyhitch-Helper.zip and its .sha256 from that release (github.com only, HTTPS).
 //   3. Check the SHA-256, unzip, check the bundle ID, the version (must be newer) and the code
-//      signature, then swap it into the installed copy (/Applications or ~/Applications).
-//   4. Refresh the native host files and the Accessibility entry. The caller restarts the agent.
-// The app is ad-hoc signed, so macOS treats each build as a new app: Accessibility has to be
-// switched on again after an update (the stale entry is reset so the switch shows the truth).
+//      signature, then swap it into the installed copy (/Applications or ~/Applications). A copy
+//      signed with a certificate only accepts updates from the same signer (Signature.swift).
+//   4. Refresh the native host files. The caller restarts the agent.
+// Between two builds from the same signer, Accessibility stays on. Coming from an ad-hoc build,
+// macOS treats the update as a new app: Accessibility has to be switched on again (the stale
+// entry is reset so the switch shows the truth).
 
 import CryptoKit
 import Foundation
@@ -106,9 +108,19 @@ enum Updater {
     return Release(version: version, zip: zip, sha: sha, page: (obj["html_url"] as? String).flatMap(URL.init(string:)))
   }
 
-  /// Downloads, checks and installs `release`. Returns the installed version. Doesn't restart anything.
+  /// True when the installed copy is signed with a certificate: its updates have to come from the
+  /// same signer, so they keep the Accessibility grant.
+  static var keepsAccess: Bool { Signature.hasCertificate(Setup.installedApp) }
+
+  struct Installed: Sendable {
+    let version: String
+    /// False when macOS sees the update as a new app, so Accessibility has to be turned on again.
+    let accessKept: Bool
+  }
+
+  /// Downloads, checks and installs `release`. Doesn't restart anything.
   @discardableResult
-  static func install(_ release: Release) throws -> String {
+  static func install(_ release: Release) throws -> Installed {
     let fm = FileManager.default
     let work = fm.temporaryDirectory.appendingPathComponent("keyhitch-update-\(UUID().uuidString)", isDirectory: true)
     try fm.createDirectory(at: work, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
@@ -135,8 +147,11 @@ enum Updater {
       guard fm.isExecutableFile(atPath: app.appendingPathComponent("Contents/MacOS/\(exe)").path) else { throw UpdateError.badBundle("missing \(exe)") }
     }
 
-    // Swap it in. The running agent keeps its old binary mapped until it restarts.
     let dest = Setup.installedApp
+    let sameApp = Signature.sameApp(dest, app)
+    guard sameApp || !keepsAccess else { throw UpdateError.badBundle("it isn't signed by the same developer") }
+
+    // Swap it in. The running agent keeps its old binary mapped until it restarts.
     try fm.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
     Setup.run("/usr/bin/xattr", ["-dr", "com.apple.quarantine", app.path])
     if fm.fileExists(atPath: dest.path) {
@@ -145,9 +160,9 @@ enum Updater {
       try fm.moveItem(at: app, to: dest)
     }
     try? fm.removeItem(at: Setup.legacyApp)
-    Setup.run("/usr/bin/tccutil", ["reset", "Accessibility", bundleID])
+    if !sameApp { Setup.run("/usr/bin/tccutil", ["reset", "Accessibility", bundleID]) }
     try Setup.registerHosts()
-    return version
+    return Installed(version: version, accessKept: sameApp)
   }
 
   /// Restarts the background agent so the new build takes over (launchd's KeepAlive starts it).

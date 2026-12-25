@@ -28,7 +28,10 @@ The check reads `api.github.com/repos/AustinDHarrison/keyhitch/releases/latest`,
 - the Mac app workflow attaches `Keyhitch-Helper.dmg` (the download) and `Keyhitch-Helper.zip` (for the Update button) a few minutes after the tag. Until then
   Settings says the Mac app is still being built.
 
-Because the Mac app is ad-hoc signed, each update needs Accessibility switched on again.
+An update from an ad-hoc signed copy (1.1.0 and earlier) needs Accessibility switched on again.
+Between copies signed with the Developer ID certificate it stays on, and a signed copy refuses an
+update that isn't signed by the same Apple team. So once a signed release is out, don't release an
+ad-hoc one: signed copies won't install it.
 Helpers from before 1.0.0 can't update themselves; Settings links their users to the download.
 
 ## One-time setup (needs your accounts)
@@ -77,6 +80,31 @@ and enter the code once to pair.
 
 (OAuth instead of a service account also works: set `CWS_CLIENT_ID`, `CWS_CLIENT_SECRET` and
 `CWS_REFRESH_TOKEN`.)
+
+### 6. Signing the Mac app (Apple Developer account)
+Without these secrets the Mac app workflow still builds, but the app is ad-hoc signed and macOS
+warns when people open it. With all five it is signed with your Developer ID certificate and
+notarized by Apple. If only some are set, the build stops and names the missing ones.
+
+1. **Certificate.** On your Mac, in Xcode › Settings › Accounts, select your team and click
+   **Manage Certificates**. Click **+** › **Developer ID Application** (only the Account Holder can).
+   Control-click the new certificate › **Export Certificate**, and choose a strong password.
+2. **Notarization key.** In [App Store Connect](https://appstoreconnect.apple.com/access/integrations/api)
+   › Users and Access › Integrations › App Store Connect API › **Team Keys**, generate a key with the
+   **Developer** role. Individual keys can't notarize. The .p8 file downloads only once.
+3. In GitHub → the repo → **Settings → Secrets and variables → Actions**, add:
+   - `MACOS_CERTIFICATE_P12`: the .p12 file as base64 (`base64 -i Certificates.p12 | pbcopy`)
+   - `MACOS_CERTIFICATE_PASSWORD`: the password you gave the .p12
+   - `NOTARY_KEY_P8`: the whole text of the .p8 file (`pbcopy < AuthKey_XXXXXXXXXX.p8`)
+   - `NOTARY_KEY_ID`: the key's Key ID, 10 characters
+   - `NOTARY_ISSUER_ID`: the Issuer ID shown above the list of team keys
+4. Run the **Mac app** workflow by hand with `release_tag` empty to try it. Apple can hold a new
+   account's first uploads for hours or days, so do this before you tag a release.
+
+Keep a backup of the .p12 and its password (in Apple Passwords, for example), then delete both
+downloaded files. When the first signed release is out, change the texts that say the app isn't
+notarized: `src/setup/setup.html`, `src/legal/legal.html`, `site/public/download-mac.html` and
+`site/public/privacy.html`.
 
 ## Listing text
 

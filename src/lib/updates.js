@@ -64,7 +64,8 @@ export async function fetchLatest(fetchImpl = fetch) {
 /**
  * What to show for each part, from what's installed and the newest release.
  *   ext:    { version, store, latest, state: "current"|"available"|"downloaded"|"waiting"|"unknown" }
- *   helper: { version, latest, state: "current"|"available"|"old"|"missing"|"pending"|"unknown" }
+ *   helper: { version, latest, keepsAccess, state: "current"|"available"|"old"|"missing"|"pending"|"unknown" }
+ * keepsAccess: the helper is signed with a certificate, so an update leaves Accessibility on.
  * "waiting": GitHub has it, the Web Store doesn't yet (it is still in review).
  * "old": the helper is older than the update manager, so it can't update itself: download it.
  * "pending": the release has no Mac app yet (it is built a few minutes after the tag).
@@ -82,6 +83,6 @@ export function summarize({ extVersion, store, downloaded, latest, helper }) {
 
   return {
     ext: { version: extVersion, store, latest: L, downloaded: downloaded ?? null, state: ext },
-    helper: { version: helper?.version ?? null, latest: L, state: h },
+    helper: { version: helper?.version ?? null, latest: L, state: h, keepsAccess: helper?.keepsAccess === true },
   };
 }

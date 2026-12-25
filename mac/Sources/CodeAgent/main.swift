@@ -24,7 +24,7 @@ if CommandLine.arguments.contains("--setup") || (!Setup.launchedAsAgent && !Comm
 if CommandLine.arguments.contains("--update") {
   do {
     guard let release = try Updater.latest() else { print("Already up to date (\(Updater.currentVersion))."); exit(0) }
-    print("Updated to \(try Updater.install(release)).")
+    print("Updated to \(try Updater.install(release).version).")
     Updater.restartAgent()
     exit(0)
   } catch { logLine(error.localizedDescription); exit(1) }
@@ -95,7 +95,8 @@ func handle(_ fd: Int32) {
   guard let req = readRequest(fd), let op = req["op"] as? String else { return reply(fd, ["error": "bad request"]) }
   switch op {
   case "ping":
-    reply(fd, ["ok": true, "accessibility": CodeReader.trusted, "version": Updater.currentVersion, "canUpdate": true])
+    reply(fd, ["ok": true, "accessibility": CodeReader.trusted, "version": Updater.currentVersion, "canUpdate": true,
+               "keepsAccess": Updater.keepsAccess])
   case "waitForCode":
     guard CodeReader.trusted else { return reply(fd, ["error": "accessibility-not-granted"]) }
     let timeout = ((req["timeoutMs"] as? NSNumber)?.doubleValue ?? 30000) / 1000
@@ -114,9 +115,9 @@ func handle(_ fd: Int32) {
     defer { updateLock.unlock() }
     do {
       guard let release = try Updater.latest() else { return reply(fd, ["error": "Already up to date (\(Updater.currentVersion))."]) }
-      let version = try Updater.install(release)
-      logLine("updated to \(version)")
-      reply(fd, ["ok": true, "version": version])
+      let done = try Updater.install(release)
+      logLine("updated to \(done.version)")
+      reply(fd, ["ok": true, "version": done.version, "accessKept": done.accessKept])
       DispatchQueue.global().asyncAfter(deadline: .now() + 0.5) { exit(0) }
     } catch {
       logLine("update failed: \(error.localizedDescription)")

@@ -100,8 +100,8 @@ enum Setup {
     let fm = FileManager.default
     var out = Outcome()
 
-    // 1. Put the app somewhere stable. Keep an identical installed copy as it is, so an existing
-    //    Accessibility grant still applies; a different build gets a fresh grant.
+    // 1. Put the app somewhere stable. Keep an identical installed copy as it is. A different build
+    //    from the same signer keeps the Accessibility grant; any other build gets a fresh one.
     let source = Bundle.main.bundleURL.resolvingSymlinksInPath().standardizedFileURL
     let dest = installedApp.standardizedFileURL
     let exe = "Contents/MacOS/KeyhitchCodeHelper"
@@ -110,9 +110,10 @@ enum Setup {
     run("/bin/launchctl", ["bootout", "gui/\(getuid())/\(label)"])
     if source != legacyApp.standardizedFileURL { try? fm.removeItem(at: legacyApp) }
     // Running from /Applications: an older copy in the home folder would only confuse things.
-    // If it was a different build, its Accessibility grant no longer fits this one.
+    // If macOS sees it as a different app, its Accessibility grant no longer fits this one.
     if dest == systemApp.standardizedFileURL, fm.fileExists(atPath: userApp.path) {
-      if !fm.contentsEqual(atPath: userApp.appendingPathComponent(exe).path, andPath: source.appendingPathComponent(exe).path) {
+      if !fm.contentsEqual(atPath: userApp.appendingPathComponent(exe).path, andPath: source.appendingPathComponent(exe).path),
+         !Signature.sameApp(userApp, source) {
         run("/usr/bin/tccutil", ["reset", "Accessibility", label])
         out.reinstalled = true
       }
@@ -121,10 +122,11 @@ enum Setup {
     removePassbridge()
     if !same {
       try fm.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
+      let sameApp = Signature.sameApp(dest, source)
       if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
       try fm.copyItem(at: source, to: dest)
       run("/usr/bin/xattr", ["-dr", "com.apple.quarantine", dest.path])
-      run("/usr/bin/tccutil", ["reset", "Accessibility", label])
+      if !sameApp { run("/usr/bin/tccutil", ["reset", "Accessibility", label]) }
       out.reinstalled = true
     }
 

@@ -163,7 +163,7 @@ async function helperInfo() {
   try {
     const r = await codeHost({ op: "ping" });
     if (r?.error === "agent-not-running" || !r) return null;
-    return { version: typeof r.version === "string" ? r.version : null, canUpdate: r.canUpdate === true };
+    return { version: typeof r.version === "string" ? r.version : null, canUpdate: r.canUpdate === true, keepsAccess: r.keepsAccess === true };
   } catch { return null; }
 }
 

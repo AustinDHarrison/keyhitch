@@ -54,9 +54,10 @@ Then:
 2. In Keyhitch's Settings, turn on **Fill the code automatically**. The status line there
    shows whether the helper is reachable.
 
-Uninstall with `./install.sh --remove`. The build is ad-hoc signed by default, so macOS asks for
+Uninstall with `./install.sh --remove`. This build is ad-hoc signed by default, so macOS asks for
 the Accessibility toggle again after each rebuild. Use `SIGN_IDENTITY=...` to sign with your
-own certificate.
+own certificate. How the downloadable app is signed and notarized is in
+[RELEASING.md](../RELEASING.md).
 
 ## If it doesn't pick up the code
 

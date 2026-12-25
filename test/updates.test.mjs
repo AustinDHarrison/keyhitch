@@ -53,6 +53,14 @@ test("summarize: helper states", () => {
   assert.equal(s({ version: "1.0.0", canUpdate: true }, null), "unknown");
 });
 
+test("summarize: whether an update keeps Accessibility", () => {
+  const latest = parseRelease(release());
+  const s = (helper) => summarize({ extVersion: "1.0.0", store: true, latest, helper }).helper.keepsAccess;
+  assert.equal(s({ version: "1.0.0", canUpdate: true, keepsAccess: true }), true);
+  assert.equal(s({ version: "1.0.0", canUpdate: true }), false); // helpers from before Developer ID signing
+  assert.equal(s(null), false);
+});
+
 test("fetchLatest handles no release and rate limits", async () => {
   const reply = (status, body) => async () => ({ status, ok: status === 200, json: async () => body });
   assert.equal(await fetchLatest(reply(404)), null);

@@ -150,7 +150,7 @@ function renderUpdates(u) {
   if (!helperBusy) {
     const hText = {
       current: "Up to date.",
-      available: `Version ${helper.latest} is out. Updating restarts the helper, and macOS asks for Accessibility again.`,
+      available: `Version ${helper.latest} is out. Updating restarts the helper${helper.keepsAccess ? "" : ", and macOS asks for Accessibility again"}.`,
       old: `Version ${helper.latest} is out. This copy can't update itself: download the new app and open it once.`,
       pending: `Version ${helper.latest} is out. The Mac app is still being built, so check back in a few minutes.`,
       missing: "Not installed. It's optional: it enters the pairing code for you.",
@@ -177,8 +177,8 @@ async function updateHelper() {
   $("helperState").textContent = "Downloading and checking the new version…";
   const r = await rpc("updateHelper").catch((e) => ({ error: e.message }));
   if (r?.ok) {
-    $("helperState").textContent = `Updated to ${r.version}. Turn Keyhitch Helper back on when macOS asks about Accessibility.`;
-    $("helperAct").replaceChildren(linkTo("Open Accessibility", "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"));
+    $("helperState").textContent = r.accessKept ? `Updated to ${r.version}.` : `Updated to ${r.version}. Turn Keyhitch Helper back on when macOS asks about Accessibility.`;
+    $("helperAct").replaceChildren(r.accessKept ? "" : linkTo("Open Accessibility", "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"));
     setTimeout(() => { helperBusy = false; refreshUpdates(); }, 8000);
   } else {
     helperBusy = false;

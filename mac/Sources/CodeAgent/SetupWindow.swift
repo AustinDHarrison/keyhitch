@@ -149,7 +149,7 @@ final class SetupModel: ObservableObject {
   }
 
   /// Installs the update, restarts the agent, then reopens the new build of this window, which
-  /// picks up at the Accessibility step (an update needs the switch turned on again).
+  /// picks up at the Accessibility step if the update needs the switch turned on again.
   func installUpdate() {
     guard let release else { return }
     withAnimation(.easeOut(duration: 0.2)) { update = .installing(release.version) }
@@ -159,7 +159,7 @@ final class SetupModel: ObservableObject {
       await MainActor.run {
         withAnimation(.easeOut(duration: 0.2)) {
           switch result {
-          case .success(let v): self.update = .done(v)
+          case .success(let done): self.update = .done(done.version)
           case .failure(let e): self.update = .failed(e.localizedDescription)
           }
         }
@@ -371,7 +371,7 @@ struct SetupView: View {
         updateNote("Up to date.", PB.ok)
       case .available(let v):
         Button("Update to \(v)") { model.installUpdate() }.buttonStyle(PrimaryButton())
-        Text("Restarts the helper. macOS asks for Accessibility again.").font(.system(size: 12.5)).foregroundStyle(PB.fg2)
+        Text(Updater.keepsAccess ? "Restarts the helper." : "Restarts the helper. macOS asks for Accessibility again.").font(.system(size: 12.5)).foregroundStyle(PB.fg2)
       case .installing(let v):
         updateNote("Downloading and checking \(v)…", PB.warn)
       case .done(let v):

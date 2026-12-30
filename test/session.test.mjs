@@ -77,4 +77,34 @@ __port._kill();
 assert.equal(s3.state, "offline");
 assert.equal((await s3.ensure()).state, "locked");
 
+// Two submits at once (typed, and filled in by the Mac helper): both succeed, the session survives.
+await s3.requestPin();
+await Promise.all([s3.submitPin(helper.pin), s3.submitPin(helper.pin)]);
+assert.equal(s3.state, "ready");
+assert.equal((await s3.loginNames("github.com")).length, 1);
+
+// A login list that arrives after its request timed out doesn't answer the next site's request.
+{
+  const { HelperPort } = await import("../src/lib/helper.js");
+  const sent = []; let push;
+  const old = chrome.runtime.connectNative;
+  chrome.runtime.connectNative = () => ({ onMessage: { addListener: (f) => { push = f; } }, onDisconnect: { addListener() {} }, disconnect() {},
+    postMessage: (m) => { sent.push(m); if (m.cmd === 14) setTimeout(() => push({ cmd: 14, capabilities: {} })); } });
+  const p = new HelperPort();
+  await p.connect();
+  await assert.rejects(p.request(4, { site: "a" }, 10), /timed out/);
+  const b = p.request(4, { site: "b" }, 200);
+  await new Promise((r) => setTimeout(r, 5));
+  push({ cmd: 4, for: "a" });
+  push({ cmd: 4, for: "b" });
+  assert.equal((await b).for, "b");
+  // A request that is never answered costs at most one more, then things work again.
+  await assert.rejects(p.request(4, {}, 10));
+  const c = p.request(4, {}, 20); await new Promise((r) => setTimeout(r, 2)); push({ cmd: 4, for: "c" });
+  await assert.rejects(c);
+  const d = p.request(4, {}, 50); await new Promise((r) => setTimeout(r, 2)); push({ cmd: 4, for: "d" });
+  assert.equal((await d).for, "d");
+  chrome.runtime.connectNative = old;
+}
+
 console.log("all session tests passed; ports opened:", ports);

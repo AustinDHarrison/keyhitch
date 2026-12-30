@@ -5,6 +5,7 @@ import { icon } from "./icons.js";
 export function pinView({ onUnlocked, compact = false }) {
   const boxes = Array.from({ length: 6 }, (_, i) =>
     h("input", { class: "pin-box", inputmode: "numeric", maxlength: "1", autocomplete: "one-time-code", "aria-label": `Digit ${i + 1}` }));
+  const SHOWN = "Your Mac is showing a 6-digit code, usually at the top right of the screen. Not there? Check Notification Center, or send a new code.";
   const msg = h("p", { class: "pin-msg" }, "Asking your Mac for a code…");
   const retry = h("button", { class: "link", type: "button", onclick: () => request(true) }, "Send a new code");
   const root = h("div", { class: `pin ${compact ? "compact" : ""}` },
@@ -25,7 +26,7 @@ export function pinView({ onUnlocked, compact = false }) {
       const { autoCode } = await rpc("requestPin", { force });
       msg.textContent = autoCode
         ? "Filling in the code from your Mac… (you can also type it)"
-        : "Your Mac is showing a 6-digit code, usually at the top right of the screen. Not there? Check Notification Center, or send a new code.";
+        : SHOWN;
     } catch (e) {
       msg.textContent = e.message;
       root.classList.add("error");
@@ -84,5 +85,5 @@ export function pinView({ onUnlocked, compact = false }) {
   };
   chrome.runtime.onMessage.addListener(onMsg);
 
-  return { root, start: (alreadyRequested) => (alreadyRequested ? clear() : request()) };
+  return { root, start: (alreadyRequested) => { if (!alreadyRequested) return request(); msg.textContent = SHOWN; clear(); } };
 }

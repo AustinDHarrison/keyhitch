@@ -28,7 +28,9 @@ const row = (act, ...kids) => {
   return r;
 };
 
-const MAX_H = 380; // the page side caps the frame at this height too
+// The page side caps the frame at 380 and says how much room there is around the field.
+const MAX_H = Math.min(380, Math.max(120, Number(params.get("h")) || 380));
+document.body.style.maxHeight = `${MAX_H}px`;
 const resize = () => {
   const list = document.querySelector(".list");
   list?.classList.toggle("more", list.scrollHeight - list.scrollTop - list.clientHeight > 2);
@@ -153,15 +155,26 @@ async function render() {
   try { ctx = await rpc("inlineContext", { token }); }
   catch { return close(); }
 
+  // Passkeys come from Chrome and macOS, so they work locked and without the Mac helper.
+  const passkeyRow = kind === "login" && hasPasskey
+    ? row(() => rpc("inlinePasskey", { token }).catch(() => {}),
+      h("div", { class: "txt" }, h("div", { class: "u" }, "Sign in with a passkey"), h("div", { class: "s" }, "iCloud Keychain · Touch ID")))
+    : null;
+
   if (ctx.state === "locked" || ctx.state === "awaiting-pin") {
-    rows = [];
+    rows = [passkeyRow, ...(emailField && kind === "login" ? await emailRows(ctx.hostname) : [])].filter(Boolean);
     root.replaceChildren(h("div", { class: "pad" },
       h("button", { class: "btn primary block", onclick: () => unlock(ctx.state === "awaiting-pin") }, "Unlock to fill")),
-      ...(emailField && kind === "login" ? [h("div", { class: "list" }, rows = await emailRows(ctx.hostname))] : []), head(ctx.hostname));
+      ...(rows.length ? [h("div", { class: "list" }, rows)] : []), head(ctx.hostname));
     sel = -1;
     return;
   }
-  if (ctx.state !== "ready") return close();
+  if (ctx.state !== "ready") {
+    rows = [passkeyRow, ...(emailField && kind === "login" ? await emailRows(ctx.hostname) : [])].filter(Boolean);
+    sel = -1;
+    if (!rows.length) return close();
+    return root.replaceChildren(h("div", { class: "list" }, rows), head(ctx.hostname));
+  }
 
   let items;
   try {
@@ -190,10 +203,6 @@ async function render() {
     if (ranked.top) { items = [ranked.top, ...ranked.rest]; items.topReason = ranked.reason; }
   }
   if (kind === "login") items = tidy(items, ctx.hostname);
-  const passkeyRow = kind === "login" && hasPasskey
-    ? row(() => rpc("inlinePasskey", { token }).catch(() => {}),
-      h("div", { class: "txt" }, h("div", { class: "u" }, "Sign in with a passkey"), h("div", { class: "s" }, "iCloud Keychain · Touch ID")))
-    : null;
   const why = { pinned: "default", "last-used": "last used" };
   rows = items.map((it, i) => row(() => pick(it),
     h("div", { class: "txt" },

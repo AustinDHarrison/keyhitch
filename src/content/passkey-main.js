@@ -18,6 +18,8 @@
 
   creds.get = function (options) {
     if (!enabled || options?.mediation !== "conditional" || !options.publicKey) return originalGet(options);
+    // Already cancelled: "abort" won't fire again, so answer now.
+    if (options.signal?.aborted) return Promise.reject(options.signal.reason ?? new DOMException("Aborted", "AbortError"));
     if (pending) pending.reject(new DOMException("Superseded", "AbortError"));
     return new Promise((resolve, reject) => {
       pending = { options, resolve, reject };

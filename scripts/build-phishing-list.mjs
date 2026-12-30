@@ -4,7 +4,7 @@
 // Refuses to write a list that looks broken, so a bad day upstream leaves yesterday's copy in place.
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { WIDTH } from "../src/lib/blocklist.js";
+import { WIDTH, isIp } from "../src/lib/blocklist.js";
 import { isBrandSite, isSharedSuffix, splitHost } from "../src/lib/lookalike.js";
 
 const MIN = Number(process.env.MIN_ENTRIES ?? 20000), MAX = 2000000;
@@ -15,14 +15,18 @@ const popular = new Set(readFileSync(popularFile, "utf8").split("\n").map((l) =>
 const popularSites = new Set([...popular].map((h) => splitHost(h)?.site).filter(Boolean));
 if (popular.size < 1000) throw new Error("The popular-sites list looks broken");
 
+// These belong to a brand, but anyone can rent space under them, so a full address there is fair to list.
+const RENTED = new Set(["amazonaws.com", "azure.com", "squarespace.com", "myshopify.com", "github.io"]);
+
 const dropped = { invalid: 0, popular: 0 }, keep = new Set();
 for (const line of readFileSync(domainsFile, "utf8").split("\n")) {
   const host = clean(line);
   if (!host || host.startsWith("#")) continue;
   const s = /^[a-z0-9._-]+$/.test(host) ? splitHost(host) : null;
+  if (!s && isIp(host)) { keep.add(host); continue; }
   if (!s) { dropped.invalid++; continue; }
   // Reports often name a real service that hosted one bad page. Blaming the whole site would be wrong.
-  if (popular.has(host) || popularSites.has(host) || isBrandSite(s.site) || isSharedSuffix(host)) { dropped.popular++; continue; }
+  if (popular.has(host) || popularSites.has(host) || (isBrandSite(s.site) && (host === s.site || !RENTED.has(s.site))) || isSharedSuffix(host)) { dropped.popular++; continue; }
   keep.add(host);
 }
 const count0 = keep.size;

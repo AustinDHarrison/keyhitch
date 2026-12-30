@@ -32,8 +32,11 @@ export function has(list, key) {
   return false;
 }
 
+export const isIp = (host) => /^(\d{1,3}\.){3}\d{1,3}$/.test(host);
+
 /** The host and its parents, down to the site itself: a.b.example.com, b.example.com, example.com. */
 export function candidates(hostname) {
+  if (isIp(hostname)) return [hostname];
   const s = splitHost(hostname);
   if (!s) return [];
   const out = [];

@@ -15,6 +15,7 @@ export const CHANGES = {
   ],
   3: [
     "Keyhitch can now warn you about phishing. On pages with a sign-in form, it compares the address with a built-in list of well-known sites and the sites you use with Keyhitch. This happens on your computer, and no address is sent anywhere.",
+    "About once a day Keyhitch downloads our list of known phishing sites from GitHub and checks sign-in pages against it on your computer. The request is the same for everyone and says nothing about the sites you visit; GitHub sees your IP address. Turn it off in Settings › Security, which also deletes the list.",
     "When you paste a password on a site Keyhitch doesn't know, it checks whether that password belongs to another of your sites before the page gets it. It uses the fingerprints it already keeps for password checks, and doesn't store what you pasted.",
     "If you say a site is fine, Keyhitch remembers that site in this Chrome profile. You can turn these warnings off in Settings › Security.",
     "When a sign-in form would send your password to a different site, Keyhitch holds it and asks you first. It compares the two addresses on your computer.",

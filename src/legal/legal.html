@@ -130,8 +130,12 @@
       <li><b>Forms that send your password elsewhere.</b> When you submit a sign-in form whose address is on another
         site, Keyhitch holds it and asks you. It can't see pages that send the password with a script.</li>
       <li><b>Nothing is sent.</b> These checks run on your computer. No address or password goes to any service.</li>
-      <li><b>What is stored.</b> Only the names of sites you said are fine, or where you chose to go on, in this Chrome profile, until you remove them in
+      <li><b>What is stored.</b> The list below, and the names of sites you said are fine, or where you chose to go on, in this Chrome profile, until you remove them in
         Settings.</li>
+      <li><b>Known phishing sites.</b> If “Warn me about known phishing sites” is on, Keyhitch downloads our copy of a
+        public list (Phishing.Database) from its GitHub releases about once a day, and looks up sign-in pages in it on your
+        computer. The request is the same for everyone and says nothing about the sites you visit, but GitHub sees your IP
+        address. Turning this off deletes the list.</li>
       <li><b>No guarantee.</b> Keyhitch can miss a phishing site, and it can warn about a genuine one. No warning doesn't
         mean a site is safe.</li>
     </ul>

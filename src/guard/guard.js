@@ -15,6 +15,9 @@ const [title, detail, allow, safe, safeAction] = kind === "paste"
   : kind === "form"
   ? [`This form sends your password to ${like}`, ["You're on ", mono(host), ". Keyhitch hasn't sent it. Some sites do this for a good reason, so check that you know both."],
     "Send anyway", "Don't send", "cancel"]
+  : kind === "listed"
+  ? ["This is a known phishing site", [mono(host), " is on a public list of sites that steal passwords. Don't sign in unless you're sure that's a mistake."],
+    "This site is fine", "Leave this site", "go"]
   : [`This isn't ${like}`, ["The address looks similar, but it's ", mono(host), ". Check it before you sign in."],
     "This site is fine", `Go to ${like}`, "go"];
 

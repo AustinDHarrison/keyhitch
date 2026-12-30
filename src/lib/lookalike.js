@@ -141,6 +141,8 @@ export function oneSlip(a, b) {
 
 const target = (label, site, brand) => ({ label, site, brand, plain: brand && PLAIN_WORDS.has(label), folded: fold(label) });
 const BRAND_SITES = new Set(BRANDS.flatMap((b) => b.domains));
+export const isBrandSite = (site) => BRAND_SITES.has(site);
+export const isSharedSuffix = (host) => SHARED.has(host);
 const BRAND_TARGETS = BRANDS.map((b) => target(b.label, b.domains[0], true));
 
 /**

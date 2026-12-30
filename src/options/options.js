@@ -6,7 +6,7 @@ const DEFAULTS = {
   offerToSave: true, saveWithoutAsking: false, passkeys: true, replaceChromePasswords: true, hideChromeMenu: true, hideChromeAddresses: "login", clearClipboardSeconds: 60,
   offerEmails: true, learnEmails: true, passwordHealth: true, breachCheck: true, updateCheck: true,
   quietList: false, passwordStyle: "apple", rememberProvider: true, browserSignIn: true, hideMyEmail: false,
-  lookalikeWarning: true, pasteWarning: true, formWarning: true, breachAlerts: true,
+  lookalikeWarning: true, pasteWarning: true, formWarning: true, breachAlerts: true, phishingList: true,
 };
 const $ = (id) => document.getElementById(id);
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;

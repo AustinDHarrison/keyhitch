@@ -20,9 +20,10 @@ const siteName = (host) => splitHost(host)?.site ?? host;
  * @param {() => Promise<object[]>} deps.records password check records
  * @param {() => Promise<Uint8Array>} deps.healthKey
  * @param {(hostname: string) => Promise<boolean>} deps.hasLogins false when locked
+ * @param {(hostname: string) => Promise<boolean>} [deps.isListed] on the known-phishing list (lib/blocklist.js)?
  * @param {(a: string, b: string) => Promise<boolean>} [deps.linked] do two sites share accounts?
  */
-export function createGuard({ settings, hostOf, records, healthKey, hasLogins, linked = async () => false }) {
+export function createGuard({ settings, hostOf, records, healthKey, hasLogins, linked = async () => false, isListed = async () => false }) {
   const warnings = new Map(); // token -> { kind, tabId, frameId, host, like }
   const byTab = new Map();    // tabId -> token of the lookalike warning showing there
   const verdicts = new Map(); // host -> Promise<result|null>, until something it depends on changes
@@ -39,11 +40,13 @@ export function createGuard({ settings, hostOf, records, healthKey, hasLogins, l
   };
 
   async function judge(host) {
-    if (!(await settings()).lookalikeWarning || !(await noticeCurrent())) return null;
+    if (!(await noticeCurrent())) return null;
     if ((await allowed()).includes(siteName(host))) return null;
     const r = await chrome.storage.local.get([USED_KEY, PINS_KEY]);
     const known = [...Object.keys(r[USED_KEY] ?? {}), ...Object.keys(r[PINS_KEY] ?? {}), ...(await records()).map((x) => x.hostname)];
-    const hit = lookalike(host, known);
+    // Sites you already use win over the list: it can be wrong or out of date.
+    const hit = !known.some((k) => siteName(k) === siteName(host)) && (await isListed(host)) ? { kind: "listed" }
+      : (await settings()).lookalikeWarning ? lookalike(host, known) : null;
     // A login already saved for this exact site means you know it.
     return hit && !(await hasLogins(host).catch(() => false)) ? hit : null;
   }
@@ -96,7 +99,7 @@ export function createGuard({ settings, hostOf, records, healthKey, hasLogins, l
         const shown = warnings.get(byTab.get(tabId));
         if (hit && shown?.host !== top.hostname) {
           clearTab(tabId);
-          const token = warn({ kind: "lookalike", tabId, priv, host: top.hostname, like: hit.like });
+          const token = warn({ kind: hit.kind ?? "lookalike", tabId, priv, host: top.hostname, like: hit.like });
           byTab.set(tabId, token);
           badge(tabId, true);
           toTop(tabId, { type: "guard:show", token });
@@ -137,9 +140,9 @@ export function createGuard({ settings, hostOf, records, healthKey, hasLogins, l
       async guardUi({ token, height }) { toTop(get(token).tabId, { type: "guard:resize", height }); return {}; },
       async guardAct({ token, action }) {
         const w = get(token);
-        if (w.kind === "lookalike") {
+        if (w.kind === "lookalike" || w.kind === "listed") {
           if (action === "allow") await allow(w.host, w.priv);
-          else if (action === "go") await chrome.tabs.update(w.tabId, { url: `https://${w.like}/` });
+          else if (action === "go") await chrome.tabs.update(w.tabId, { url: w.like ? `https://${w.like}/` : "chrome://newtab/" });
           clearTab(w.tabId);
           toTop(w.tabId, { type: "guard:close", token });
         } else {
@@ -152,7 +155,7 @@ export function createGuard({ settings, hostOf, records, healthKey, hasLogins, l
       },
       async guardStatus({ tabId }) {
         const token = byTab.get(tabId), w = warnings.get(token);
-        return w ? { token, host: w.host, like: w.like } : {};
+        return w ? { token, kind: w.kind, host: w.host, like: w.like } : {};
       },
       async allowedSites() { return { sites: await allowed() }; },
       async allowedSiteRemove({ site }) { await setAllowed((await allowed()).filter((s) => s !== site)); return {}; },

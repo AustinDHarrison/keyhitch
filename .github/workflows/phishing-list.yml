@@ -1,0 +1,40 @@
+# Once a day: fetch the public phishing list, clean it, and publish our copy as files on the
+# "phishing-list" release, where the extension downloads it (src/lib/blocklist.js).
+# If a step fails, the previous day's files stay up. GitHub pauses schedules in a public repo after
+# 60 days without a commit; run it by hand from the Actions tab to start it again.
+name: Phishing list
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: phishing-list
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch
+        run: |
+          mkdir -p in
+          curl -fsSL --compressed --retry 3 --max-time 180 -o in/domains.txt https://phish.co.za/latest/phishing-domains-ACTIVE.txt
+          curl -fsSL --retry 3 --max-time 180 -o in/popular.zip https://s3-us-west-1.amazonaws.com/umbrella-static/top-1m.csv.zip
+          unzip -p in/popular.zip top-1m.csv > in/popular.csv
+          gh release download phishing-list -p phishing-list.json -D in || true
+      - name: Build
+        run: node scripts/build-phishing-list.mjs in/domains.txt in/popular.csv in/phishing-list.json
+      - name: Publish
+        run: |
+          gh release view phishing-list >/dev/null 2>&1 || gh release create phishing-list --prerelease --latest=false \
+            --title "Phishing list" --notes "Updated daily by a job. Keyhitch downloads this to warn about known phishing sites. Data: Phishing.Database, MIT License."
+          gh release upload phishing-list dist-list/phishing-list.bin dist-list/phishing-list.json --clobber

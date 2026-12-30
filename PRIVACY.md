@@ -38,6 +38,10 @@ the email addresses you enter in its settings, and the address of the page you a
 - In Incognito windows, Keyhitch doesn't remember email addresses, last-used logins, password
   checks, "Sign in with" buttons, generated passwords or allowed sites. Passwords you save, logins
   you pin and sites where you turn the list off are still kept. Hide My Email isn't offered there.
+- The list of known phishing sites is downloaded whole from Keyhitch's GitHub releases about once a
+  day and checked on your computer when a page has a sign-in form. The request is the same for
+  everyone and says nothing about the sites you visit; GitHub sees your IP address. Turn it off in
+  Settings › Security, which deletes the list.
 - Update checks: about twice a day (and when you press Check now) Keyhitch asks GitHub
   (api.github.com) for the version number of the newest release. Nothing about you is sent;
   GitHub sees your IP address, as any website does. Turn it off in Settings › Updates. When you

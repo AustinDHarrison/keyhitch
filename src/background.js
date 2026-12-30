@@ -8,6 +8,7 @@ import { CHECK_EVERY_MS, UPDATES_KEY, fetchLatest, summarize as summarizeUpdates
 import { SessionInvalidError } from "./lib/protocol.js";
 import { EXTRA_DEFAULTS, installExtras } from "./lib/extras.js";
 import { createGuard } from "./lib/guard.js";
+import { createBlocklist } from "./lib/blocklist.js";
 import { BREACHES_KEY, DISMISSED_KEY, LIST_EVERY_MS, affecting, fetchBreaches } from "./lib/breaches.js";
 
 const session = new SessionManager();
@@ -16,7 +17,7 @@ const DEFAULTS = {
   offerToSave: true, saveWithoutAsking: false, passkeys: true, replaceChromePasswords: true, hideChromeMenu: true, hideChromeAddresses: "login", clearClipboardSeconds: 60,
   offerEmails: true, myEmails: [], learnEmails: true, passwordHealth: true, breachCheck: true, updateCheck: true,
   ...EXTRA_DEFAULTS,
-  lookalikeWarning: true, pasteWarning: true, formWarning: true, breachAlerts: true,
+  lookalikeWarning: true, pasteWarning: true, formWarning: true, breachAlerts: true, phishingList: true,
 };
 const CODE_HOST = "dev.keyhitch.code";
 const OLD_CODE_HOST = "dev.passbridge.code"; // the helper's host name before the rename to Keyhitch
@@ -515,7 +516,21 @@ async function codeCtx(hostname, tabId, frameId = 0) {
 
 // ---------- phishing warnings (src/lib/guard.js) ----------
 
+// The downloaded list of known phishing sites (src/lib/blocklist.js). Off until the notice that mentions it is accepted.
+const blocklist = createBlocklist({
+  enabled: async () => (await settings()).phishingList && (await noticeCurrent()),
+  onChange: () => guard.reset(),
+});
+chrome.alarms.get("phishingList").then((a) => { if (!a) chrome.alarms.create("phishingList", { delayInMinutes: 1, periodInMinutes: 120 }); });
+chrome.alarms.onAlarm.addListener(({ name }) => {
+  if (name === "phishingList") blocklist.refresh().catch((e) => console.info("[keyhitch] phishing list failed:", e.message));
+});
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "sync" && changes.phishingList) (changes.phishingList.newValue === false ? blocklist.clear() : blocklist.refresh()).catch(() => {});
+});
+
 const guard = createGuard({
+  isListed: (hostname) => blocklist.has(hostname),
   settings, hostOf, healthKey, linked: (a, b) => extras.linked(a, b),
   records: async () => Object.values((await chrome.storage.local.get(HEALTH_KEY))[HEALTH_KEY] ?? {}),
   hasLogins: async (hostname) => session.state === "ready" && (await session.loginNames(hostname)).length > 0,

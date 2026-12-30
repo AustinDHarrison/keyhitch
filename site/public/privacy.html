@@ -152,7 +152,7 @@
             <li>When you copy a password or code, Keyhitch clears it from the clipboard after a minute by default. To avoid wiping something else you copied, it keeps a one-way SHA-256 hash of what it copied and checks the clipboard against it before clearing. The hash is deleted once the clipboard is cleared. While a password is on the clipboard, other apps on your computer can read it.</li>
           </ul>
           <h3>What it never does</h3>
-          <p>It never sends your passwords, codes, browsing history or form contents to us or to anyone else. It has no analytics, crash reporting or remote code. The only network requests it makes itself are the optional breach check and breach alerts in <a href="#health">section 8</a>, the optional update check in <a href="#downloads">section 12</a> and, if you turn it on, Hide My Email.</p>
+          <p>It never sends your passwords, codes, browsing history or form contents to us or to anyone else. It has no analytics, crash reporting or remote code. The only network requests it makes itself are the optional breach check and breach alerts in <a href="#health">section 8</a>, the optional update check and phishing list in <a href="#downloads">section 12</a> and, if you turn it on, Hide My Email.</p>
         </section>
 
         <section id="stored">
@@ -174,6 +174,7 @@
               <tr><td>Hide My Email addresses</td><td>Addresses you made with Keyhitch, so one site's address is never offered on another.</td><td>This profile only</td></tr>
               <tr><td>Generated passwords</td><td>The last five passwords Keyhitch made, in case saving one fails. Each is dropped once it's saved.</td><td>Memory only, gone when the browser quits</td></tr>
               <tr><td>Breach list</td><td>Recent entries from the public list of breaches, when it was downloaded, and which alerts you hid.</td><td>This profile only</td></tr>
+              <tr><td>Phishing list</td><td>Our copy of a public list of known phishing sites, reduced to short hashes, and when it was last checked. It's the same for everyone.</td><td>This profile only</td></tr>
               <tr><td>Update check</td><td>When Keyhitch last checked GitHub for a new version, and the newest version number it found.</td><td>This profile only</td></tr>
               <tr><td>Password health</td><td>See <a href="#health">section 8</a>.</td><td>This profile only</td></tr>
               <tr><td>Session key</td><td>The encrypted session with Apple's helper, so you aren't asked for a code on every page.</td><td>Memory only, gone when the browser quits</td></tr>
@@ -279,6 +280,7 @@
           <dl class="perms">
             <dt>Chrome Web Store</dt><dd>If you install Keyhitch from the store, Google handles the download and updates under its own privacy policy. Google gives us only anonymous totals, such as the number of installs by country.</dd>
             <dt>GitHub</dt><dd>Keyhitch Helper and the source code are downloaded from GitHub, which logs downloads under GitHub's privacy statement. We only see total download counts.</dd>
+            <dt>Phishing list</dt><dd>If "Warn me about known phishing sites" is on (it is by default, and you can turn it off in Settings › Security), the extension downloads a list of known phishing sites from our releases on GitHub about once a day. We make it each day from the public Phishing.Database list. The extension looks up sign-in pages in it on your computer, so neither we nor GitHub learn which sites you visit. The request carries no cookies and is the same for everyone. Like any website, GitHub sees your IP address. Turning it off deletes the list.</dd>
             <dt>Update checks</dt><dd>If "Check for updates" is on (it is by default, and you can turn it off in Settings › Updates), the extension asks GitHub (api.github.com) for the version number of the newest release about twice a day, and whenever you press Check now. The request carries no cookies and nothing about you or your passwords. Like any website, GitHub sees your IP address and the time. When you press Update, Keyhitch Helper downloads its new version from the same GitHub release, checks its SHA-256 fingerprint and code signature, and replaces itself.</dd>
           </dl>
         </section>
@@ -296,7 +298,7 @@
               <tr><td><a href="https://www.ionos.co.uk/terms-gtc/privacy-policy/">IONOS</a></td><td>Hosts this website's server, as our processor.</td><td>When you visit this site</td></tr>
               <tr><td><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a></td><td>Answers lookups for the keyhitch.com domain, provides cookieless visit counts (Web Analytics) and the contact form's spam check (Turnstile), as our processor.</td><td>When you visit this site</td></tr>
               <tr><td><a href="https://policies.google.com/privacy">Google</a></td><td>Chrome Web Store and, if you use it, Chrome sync.</td><td>Installing, updating, syncing</td></tr>
-              <tr><td><a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a></td><td>Hosts the Mac app download, the source code and the release list that update checks read.</td><td>Downloading, update checks</td></tr>
+              <tr><td><a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a></td><td>Hosts the Mac app download, the source code, the phishing list and the release list that update checks read.</td><td>Downloading, update checks, the phishing list</td></tr>
             </tbody>
           </table>
           <p>We share personal information with no one else, except where the law requires it, such as a valid court order.</p>
@@ -386,7 +388,7 @@
         <section id="changes">
           <h2 class="d"><span>22</span>Changes to this policy</h2>
           <p>If Keyhitch starts handling data in a new way, we'll update this page first and change the date at the top. The extension carries the same notice. When an update changes how it handles data, it opens the notice, lists what changed and keeps anything new switched off until you accept. Earlier versions are kept in the project's public source history.</p>
-          <p>Version 1.11 (30 December 2026): the extension can warn about lookalike sites, passwords pasted into the wrong site and forms that send a password elsewhere. These checks run on your computer. It can also download a public list of breaches to tell you when a site you use is breached, and it no longer remembers things from Incognito windows. It can also remember "Sign in with" buttons, fill browser sign-in pop-ups, read QR codes, prepare page reports and, if you turn it on, use Hide My Email. The Mac helper accepts Arc, Dia and Vivaldi. Sections 4, 5, 6, 8, 9 and 13 say how.</p>
+          <p>Version 1.11 (30 December 2026): the extension can warn about lookalike sites, passwords pasted into the wrong site and forms that send a password elsewhere. These checks run on your computer. It also downloads a list of known phishing sites from our GitHub releases each day and checks it on your computer; section 12 says how. It can also download a public list of breaches to tell you when a site you use is breached, and it no longer remembers things from Incognito windows. It can also remember "Sign in with" buttons, fill browser sign-in pop-ups, read QR codes, prepare page reports and, if you turn it on, use Hide My Email. The Mac helper accepts Arc, Dia and Vivaldi. Sections 4, 5, 6, 8, 9 and 13 say how.</p>
           <p>Version 1.10 (25 December 2026): the Mac app is now signed and notarised. Section 9 says so. Nothing about how data is handled changed.</p>
           <p>Version 1.9 (21 December 2026): after a Ko-fi donation we send you one thank-you email, using the address Ko-fi passes us once and not keeping it. Section 11 says how.</p>
           <p>Version 1.8 (21 December 2026): Ko-fi's form now loads as soon as you open the donate page, without a click first. Our private admin dashboard now keeps a record of each Ko-fi payment, without your email address. Sections 10 and 11 say what that means.</p>

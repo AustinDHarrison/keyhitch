@@ -5,6 +5,7 @@ const DEFAULTS = {
   inlineSuggestions: true, lockOnScreenLock: false, autoLockMinutes: 0, autoCode: false,
   offerToSave: true, saveWithoutAsking: false, passkeys: true, replaceChromePasswords: true, hideChromeMenu: true, hideChromeAddresses: "login", clearClipboardSeconds: 60,
   offerEmails: true, learnEmails: true, passwordHealth: true, breachCheck: true, updateCheck: true,
+  lookalikeWarning: true, pasteWarning: true,
 };
 const $ = (id) => document.getElementById(id);
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -101,6 +102,14 @@ async function renderNever() {
   $("neverVal").textContent = sites.length ? `${sites.length} site${sites.length === 1 ? "" : "s"}` : "None";
 }
 renderNever();
+
+async function renderAllowed() {
+  const { sites } = await rpc("allowedSites").catch(() => ({ sites: [] }));
+  $("allowed").replaceChildren(...sites.map((site) =>
+    chip(site, `Warn about ${site} again`, async () => { await rpc("allowedSiteRemove", { site }); renderAllowed(); })));
+  $("allowedVal").textContent = sites.length ? `${sites.length} site${sites.length === 1 ? "" : "s"}` : "None";
+}
+renderAllowed();
 
 const emailsBox = $("myEmails");
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

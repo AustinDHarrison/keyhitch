@@ -59,6 +59,10 @@
             <div class="drawer" id="neverBox" hidden><div id="never" class="chips"></div></div>
           </section>
           <section class="grp" id="security"><h2 class="lbl">Security</h2>
+            <label class="row"><span>Warn me about lookalike sites<small>When a sign-in page's address imitates a well-known site or one of mine. Checked on this computer.</small></span><input type="checkbox" class="sw" id="lookalikeWarning" /></label>
+            <label class="row"><span>Warn me if I paste a password into the wrong site<small>Covers passwords Keyhitch has checked. Needs password checks on.</small></span><input type="checkbox" class="sw" id="pasteWarning" /></label>
+            <div class="row more"><span>Sites I said are fine</span><button class="val" type="button" data-open="allowedBox" id="allowedVal">None</button></div>
+            <div class="drawer" id="allowedBox" hidden><div id="allowed" class="chips"></div></div>
             <label class="row"><span>Lock when my Mac locks<small>You'll enter a new pairing code after unlocking.</small></span><input type="checkbox" class="sw" id="lockOnScreenLock" /></label>
             <label class="row"><span>Clear copied passwords and codes</span><select id="clearClipboardSeconds"><option value="30">After 30 sec</option><option value="60">After 1 min</option><option value="120">After 2 min</option><option value="0">Never</option></select></label>
             <label class="row"><span>Enter the pairing code for me<small>Needs Keyhitch Helper and its Accessibility permission.</small></span><input type="checkbox" class="sw" id="autoCode" /></label>

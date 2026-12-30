@@ -6,12 +6,14 @@ import { USED_KEY, recordUse } from "./lib/rank.js";
 import { NOTICE_VERSION, acceptedVersion, noticeCurrent } from "./lib/notice.js";
 import { CHECK_EVERY_MS, UPDATES_KEY, fetchLatest, summarize as summarizeUpdates } from "./lib/updates.js";
 import { SessionInvalidError } from "./lib/protocol.js";
+import { createGuard } from "./lib/guard.js";
 
 const session = new SessionManager();
 const DEFAULTS = {
   inlineSuggestions: true, lockOnScreenLock: false, autoLockMinutes: 0, autoCode: false,
   offerToSave: true, saveWithoutAsking: false, passkeys: true, replaceChromePasswords: true, hideChromeMenu: true, hideChromeAddresses: "login", clearClipboardSeconds: 60,
   offerEmails: true, myEmails: [], learnEmails: true, passwordHealth: true, breachCheck: true, updateCheck: true,
+  lookalikeWarning: true, pasteWarning: true,
 };
 const CODE_HOST = "dev.keyhitch.code";
 const OLD_CODE_HOST = "dev.passbridge.code"; // the helper's host name before the rename to Keyhitch
@@ -454,6 +456,18 @@ async function codeCtx(hostname, tabId, frameId = 0) {
   return ctx;
 }
 
+// ---------- phishing warnings (src/lib/guard.js) ----------
+
+const guard = createGuard({
+  settings, hostOf, healthKey,
+  records: async () => Object.values((await chrome.storage.local.get(HEALTH_KEY))[HEALTH_KEY] ?? {}),
+  hasLogins: async (hostname) => session.state === "ready" && (await session.loginNames(hostname)).length > 0,
+});
+chrome.tabs.onUpdated.addListener((tabId, info) => { if (info.status === "loading") guard.clearTab(tabId); });
+chrome.tabs.onRemoved.addListener((tabId) => guard.clearTab(tabId));
+chrome.storage.onChanged.addListener(() => guard.reset());
+session.addEventListener("state", () => guard.reset());
+
 // ---------- message API ----------
 
 // The Settings page itself, as its own tab: never a Keyhitch frame embedded in a web page.
@@ -462,6 +476,7 @@ const fromSettingsPage = (sender) => sender.url?.startsWith(`${EXT_ORIGIN}src/op
 const fromExtensionPage = (sender) => sender.id === chrome.runtime.id && sender.url?.startsWith(EXT_ORIGIN);
 
 const handlers = {
+  ...guard.pages,
   // Extension pages (popup, inline frame, options)
   async status() { return session.ensure(); },
   async requestPin({ force }) {
@@ -756,10 +771,13 @@ const handlers = {
 
 // Content scripts may only ask to open the inline UI for their own frame.
 const contentHandlers = {
+  ...guard.content,
   async inlineOpen(_msg, sender) {
     if (!(await settings()).inlineSuggestions) return { enabled: false };
     const site = hostOf(sender.url);
     if (!site?.secure || sender.tab?.id === undefined) return { enabled: false };
+    // Don't offer your email or a new password on a page Keyhitch is warning about.
+    if (await guard.isLookalike(hostOf(sender.tab.url)?.hostname ?? site.hostname)) return { enabled: false };
     const token = crypto.randomUUID();
     inlineTargets.set(token, { tabId: sender.tab.id, frameId: sender.frameId, hostname: site.hostname });
     if (inlineTargets.size > 200) inlineTargets.delete(inlineTargets.keys().next().value);

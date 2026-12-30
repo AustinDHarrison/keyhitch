@@ -188,6 +188,7 @@
     const has = [...document.querySelectorAll("input")].some((i) => visible(i) && (isPassword(i) || isUsername(i) || (isEmailField(i) && isSignUp(i))));
     if (has && !reportedLogin) {
       reportedLogin = true;
+      send({ type: "guardPage" }).then((r) => { holdPastes = !!r?.data?.paste; }).catch(() => {});
       send({ type: "loginPage", has: true }).then((r) => {
         // Sites often focus the email field on load, before Chrome's address menu was switched
         // off, so Chrome may already be showing it. Re-focus the field to dismiss it.
@@ -206,6 +207,57 @@
   document.addEventListener("readystatechange", checkLoginPage);
   addEventListener("pageshow", checkLoginPage);
   document.addEventListener("focusin", (e) => { if (!reportedLogin && ["login", "new", "email"].includes(kindOf(e.composedPath()[0]))) checkLoginPage(); }, true);
+
+  // ----- phishing warnings (see lib/guard.js) -----
+
+  // A password pasted on a site you haven't used with Keyhitch is checked before the page sees it.
+  let holdPastes = false, heldPaste = null, guardBar = null, guardToken = null;
+  function insert({ el, text }) {
+    if (!el.isConnected) return;
+    el.focus({ preventScroll: true });
+    if (!document.execCommand("insertText", false, text)) setValue(el, text); // keeps the caret, undo and maxlength
+  }
+  window.addEventListener("paste", async (e) => {
+    const el = e.composedPath()[0];
+    if (!holdPastes || dead || !e.isTrusted || !isPassword(el) || el.disabled || el.readOnly) return;
+    const text = e.clipboardData?.getData("text/plain");
+    if (!text) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const paste = { el, text };
+    // If the check fails or is slow, paste as normal rather than losing it.
+    const r = await Promise.race([send({ type: "guardPaste", text }).catch(() => null), new Promise((ok) => setTimeout(ok, 1500))]);
+    if (!r?.data?.warn) return insert(paste);
+    heldPaste = paste;
+    setTimeout(() => { if (heldPaste === paste) heldPaste = null; }, 120000);
+  }, true);
+
+  function closeGuard() { const b = guardBar; guardBar = guardToken = null; b?.remove(); }
+  function showGuard(token) {
+    if (!alive()) return shutDown();
+    if (window.top !== window) return;
+    closeGuard();
+    const bar = document.createElement("keyhitch-guard");
+    const f = document.createElement("iframe");
+    f.src = chrome.runtime.getURL(`src/guard/guard.html?t=${encodeURIComponent(token)}`);
+    Object.assign(f.style, { width: "100%", height: "64px", border: "0", borderRadius: "8px", display: "block", colorScheme: "normal",
+      boxShadow: "0 0 0 1px rgba(0,0,0,.08), 0 20px 40px rgba(0,0,0,.18)", background: "transparent" });
+    bar.attachShadow({ mode: "closed" }).append(f);
+    Object.assign(bar.style, { position: "fixed", top: "12px", zIndex: "2147483647", display: "block",
+      width: "min(720px, calc(100vw - 24px))", left: "max(12px, calc(50vw - 360px))" });
+    protect(bar);
+    bar.frame = f;
+    guardBar = bar;
+    guardToken = token;
+    document.documentElement.append(bar);
+    // Put it back if the page takes it out (some sites redraw everything). The toolbar badge stays either way.
+    let tries = 0;
+    const mo = new MutationObserver(() => {
+      if (guardBar !== bar || ++tries > 200) return mo.disconnect();
+      if (!bar.isConnected) document.documentElement.append(bar);
+    });
+    mo.observe(document.documentElement, { childList: true });
+  }
 
   // ----- passkeys (see passkey-main.js) -----
   let passkeyReady = false;
@@ -430,6 +482,14 @@
     if (msg.type === "save:show") return showSave(msg.token);
     if (msg.type === "save:close") { saveHost?.remove(); saveHost = null; return; }
     if (msg.type === "save:resize" && saveHost) { saveHost.frame.style.height = `${Math.min(msg.height, 260)}px`; return; }
+    if (msg.type === "guard:show") return showGuard(msg.token);
+    if (msg.type === "guard:resize") { if (guardBar) guardBar.frame.style.height = `${Math.min(msg.height, 200)}px`; return; }
+    if (msg.type === "guard:close") {
+      if (msg.token === guardToken) closeGuard();
+      if (msg.allowed && !dead) { disabled = false; token = null; } // the login list may show again
+      return;
+    }
+    if (msg.type === "guard:paste") { const p = heldPaste; heldPaste = null; if (msg.go && p) insert(p); return; }
     if (msg.type === "fill") {
       if (location.hostname !== msg.hostname) return reply({ filled: false });
       reply({ filled: msg.newPassword ? fillNewPassword(String(msg.newPassword)) : msg.code ? fillCode(String(msg.code)) : msg.email ? fillEmail(String(msg.email)) : fillLogin(msg) });

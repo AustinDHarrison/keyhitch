@@ -3,6 +3,7 @@ import { icon } from "../ui/icons.js";
 import { pinView } from "../ui/pin.js";
 import { strongPassword } from "../ui/generator.js";
 import { PINS_KEY, USED_KEY, rankLogins } from "../lib/rank.js";
+import { showGuardNotice } from "../guard/popup-notice.js";
 
 const $ = (id) => document.getElementById(id);
 const main = $("main");
@@ -69,6 +70,7 @@ const setTitle = (text) => slot.replaceChildren(h("span", { class: "title" }, te
 async function boot() {
   site = await rpc("currentSite");
   setChip(site.hostname);
+  showGuardNotice($("guard"), site.tabId);
   const status = await rpc("status");
   setState(status.state);
   if (status.state === "error") return showError(status.error);

@@ -5,13 +5,18 @@
 // the change is listed at the top until they accept it. A new data-handling feature must not
 // switch itself on until noticeCurrent() is true, so the notice comes before the change.
 
-export const NOTICE_VERSION = 2;
+export const NOTICE_VERSION = 3;
 
 /** What changed in each version, in plain words. Shown above the notice after an update. */
 export const CHANGES = {
   2: [
     "Keyhitch now checks GitHub for a newer version about twice a day. It asks only for the newest version number and sends nothing about you; GitHub sees your IP address, as with any website. You can turn this off in Settings › Updates.",
     "When you press Update, Keyhitch Helper downloads its new version from GitHub, checks it and installs it. It contacts nothing else.",
+  ],
+  3: [
+    "Keyhitch can now warn you about phishing. On pages with a sign-in form, it compares the address with a built-in list of well-known sites and the sites you use with Keyhitch. This happens on your computer, and no address is sent anywhere.",
+    "When you paste a password on a site Keyhitch doesn't know, it checks whether that password belongs to another of your sites before the page gets it. It uses the fingerprints it already keeps for password checks, and doesn't store what you pasted.",
+    "If you say a site is fine, Keyhitch remembers that site in this Chrome profile. Both warnings can be turned off in Settings › Security.",
   ],
 };
 

@@ -15,6 +15,11 @@ body { width: 400px; min-height: 240px; display: flex; flex-direction: column; }
 
 main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
+/* Lookalike-site warning */
+.guard { flex: none; padding: var(--s3) var(--s4) var(--s4); box-shadow: inset 3px 0 0 var(--danger), 0 1px 0 var(--line); overflow-wrap: anywhere; }
+.guard b { color: var(--danger); font-weight: 600; }
+.guard p { margin: 2px 0 0; color: var(--fg-2); }
+
 /* Top login */
 .hero { padding: 14px var(--s4) var(--s4); background: var(--surface); box-shadow: 0 1px 0 var(--line); flex: none; }
 .hero-head { display: flex; align-items: center; gap: var(--s2); min-height: 20px; }

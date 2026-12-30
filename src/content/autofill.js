@@ -29,6 +29,19 @@
     const cs = getComputedStyle(el);
     return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none";
   };
+  // A field you couldn't see on the page: transparent, tiny or parked off to the side. Some pages
+  // hide extra fields like this to collect what a password manager fills.
+  const hiddenFromYou = (el) => {
+    const r = el.getBoundingClientRect();
+    if (r.width < 8 || r.height < 8 || r.right + scrollX <= 0 || r.bottom + scrollY <= 0) return true;
+    let o = 1;
+    for (let n = el; n instanceof Element; n = n.parentElement ?? n.getRootNode().host) {
+      const cs = getComputedStyle(n);
+      o *= parseFloat(cs.opacity);
+      if (o < 0.1 || /inset\((100|50)%/.test(cs.clipPath) || cs.clip === "rect(0px, 0px, 0px, 0px)") return true;
+    }
+    return false;
+  };
   const hintOf = (el) => `${el.name} ${el.id} ${el.placeholder} ${el.getAttribute("aria-label") ?? ""} ${el.labels?.[0]?.textContent ?? ""}`;
   const textLike = (el) => el instanceof HTMLInputElement && ["text", "email", "tel", "number", ""].includes(el.type);
 
@@ -98,7 +111,7 @@
   function fillNewPassword(password) {
     const anchor = lastField?.isConnected && isPassword(lastField) ? lastField : null;
     const scope = anchor?.form ?? document;
-    const pws = [...scope.querySelectorAll("input[type=password]")].filter((i) => visible(i) && !i.disabled && !i.readOnly);
+    const pws = [...scope.querySelectorAll("input[type=password]")].filter((i) => visible(i) && !i.disabled && !i.readOnly && (i === anchor || !hiddenFromYou(i)));
     let targets = pws.filter((i) => (i.autocomplete || "").includes("new-password"));
     if (!targets.length) targets = pws.length === 3 ? pws.slice(1) : pws.length === 2 ? pws : anchor ? [anchor] : pws.slice(0, 1);
     if (!targets.length) return false;
@@ -116,7 +129,8 @@
 
   function fieldsNear(anchor) {
     const scope = anchor?.form ?? document;
-    const inputs = [...scope.querySelectorAll("input")].filter((i) => visible(i) && !i.disabled && !i.readOnly);
+    // The field you picked is always used; any other one has to be visible to you.
+    const inputs = [...scope.querySelectorAll("input")].filter((i) => visible(i) && !i.disabled && !i.readOnly && (i === anchor || !hiddenFromYou(i)));
     const passwords = inputs.filter(isPassword);
     const pw = anchor && isPassword(anchor) ? anchor : passwords[0] ?? null;
     let user = anchor && isUsername(anchor) ? anchor : null;
@@ -188,7 +202,7 @@
     const has = [...document.querySelectorAll("input")].some((i) => visible(i) && (isPassword(i) || isUsername(i) || (isEmailField(i) && isSignUp(i))));
     if (has && !reportedLogin) {
       reportedLogin = true;
-      send({ type: "guardPage" }).then((r) => { holdPastes = !!r?.data?.paste; }).catch(() => {});
+      send({ type: "guardPage" }).then((r) => { holdPastes = !!r?.data?.paste; holdForms = !!r?.data?.forms; }).catch(() => {});
       send({ type: "loginPage", has: true }).then((r) => {
         // Sites often focus the email field on load, before Chrome's address menu was switched
         // off, so Chrome may already be showing it. Re-focus the field to dismiss it.
@@ -231,6 +245,32 @@
     heldPaste = paste;
     setTimeout(() => { if (heldPaste === paste) heldPaste = null; }, 120000);
   }, true);
+
+  // A sign-in form whose address is on another site: ask before the password goes there. Pages that
+  // send the password with a script instead can't be seen from here.
+  let holdForms = false, heldForm = null, passForm = null;
+  const own = (proto, prop) => Object.getOwnPropertyDescriptor(proto, prop).get; // a field named "action" hides form.action
+  window.addEventListener("submit", async (e) => {
+    const form = e.target, btn = e.submitter;
+    if (passForm === form) { passForm = null; return; }
+    if (!holdForms || dead || !(form instanceof HTMLFormElement)) return;
+    if (![...form.querySelectorAll("input[type=password]")].some((i) => i.value)) return;
+    const to = btn?.hasAttribute("formaction") ? btn.formAction : own(HTMLFormElement.prototype, "action").call(form);
+    let dest;
+    try { dest = new URL(to, location.href); } catch { return; }
+    if (!dest.protocol.startsWith("http") || dest.hostname === location.hostname) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const held = { form, btn };
+    const r = await Promise.race([send({ type: "guardForm", to: dest.origin }).catch(() => null), new Promise((ok) => setTimeout(ok, 1500))]);
+    if (!r?.data?.warn) return submit(held);
+    heldForm = held;
+  }, true);
+  function submit({ form, btn }) {
+    if (!form.isConnected) return;
+    passForm = form;
+    try { HTMLFormElement.prototype.requestSubmit.call(form, btn?.isConnected ? btn : undefined); } finally { passForm = null; }
+  }
 
   function closeGuard() { const b = guardBar; guardBar = guardToken = null; b?.remove(); }
   function showGuard(token) {
@@ -490,6 +530,7 @@
       return;
     }
     if (msg.type === "guard:paste") { const p = heldPaste; heldPaste = null; if (msg.go && p) insert(p); return; }
+    if (msg.type === "guard:form") { const f = heldForm; heldForm = null; if (msg.go && f) submit(f); return; }
     if (msg.type === "fill") {
       if (location.hostname !== msg.hostname) return reply({ filled: false });
       reply({ filled: msg.newPassword ? fillNewPassword(String(msg.newPassword)) : msg.code ? fillCode(String(msg.code)) : msg.email ? fillEmail(String(msg.email)) : fillLogin(msg) });

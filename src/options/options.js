@@ -5,7 +5,7 @@ const DEFAULTS = {
   inlineSuggestions: true, lockOnScreenLock: false, autoLockMinutes: 0, autoCode: false,
   offerToSave: true, saveWithoutAsking: false, passkeys: true, replaceChromePasswords: true, hideChromeMenu: true, hideChromeAddresses: "login", clearClipboardSeconds: 60,
   offerEmails: true, learnEmails: true, passwordHealth: true, breachCheck: true, updateCheck: true,
-  lookalikeWarning: true, pasteWarning: true,
+  lookalikeWarning: true, pasteWarning: true, formWarning: true, breachAlerts: true,
 };
 const $ = (id) => document.getElementById(id);
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;

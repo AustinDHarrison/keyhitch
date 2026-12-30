@@ -108,13 +108,18 @@
         served through Cloudflare). The password and the full hash never leave your computer, and the reply is padded so
         its size doesn't give anything away. Like any website you visit, that service sees your IP address and the time
         of the request. Its own privacy policy applies. Turn the breach check off to stop these requests.</li>
+      <li><b>Breach alerts.</b> If “Tell me when a site I use is breached” is on, Keyhitch downloads Have I Been Pwned's
+        whole public list of breaches (haveibeenpwned.com) every few days and compares it with your sites on your computer.
+        The request names none of your sites, but the service sees your IP address and the time. Recent entries from the list, and
+        alerts you hid, are kept in this Chrome profile until you turn this off. An alert means the site was breached, not that your account was
+        included.</li>
       <li><b>No guarantee.</b> The results are a guide, not a security audit. A password that isn't flagged can still be
         weak, reused elsewhere or leaked. The Change button just opens the site's own change-password page.</li>
       <li><b>Clearing it.</b> Turning password health off deletes everything it stored.</li>
     </ul>
 
     <h2 id="phishing">Phishing warnings</h2>
-    <p>Both warnings are on by default once you accept this notice, and can be turned off in Settings › Security.</p>
+    <p>These warnings are on by default once you accept this notice, and can be turned off in Settings › Security.</p>
     <ul>
       <li><b>Lookalike sites.</b> On a page with a sign-in form, Keyhitch compares the page's address with a list of
         well-known sites built into the extension and with the sites you use with Keyhitch. It looks only at the address.</li>
@@ -122,8 +127,10 @@
         password for, it works out the fingerprint of what you pasted and compares it with the ones kept for password
         checks. If it belongs to another site, Keyhitch holds the paste and asks you. The pasted text stays in memory for
         at most 2 minutes and is never stored.</li>
-      <li><b>Nothing is sent.</b> Both checks run on your computer. No address or password goes to any service.</li>
-      <li><b>What is stored.</b> Only the names of sites you said are fine, in this Chrome profile, until you remove them in
+      <li><b>Forms that send your password elsewhere.</b> When you submit a sign-in form whose address is on another
+        site, Keyhitch holds it and asks you. It can't see pages that send the password with a script.</li>
+      <li><b>Nothing is sent.</b> These checks run on your computer. No address or password goes to any service.</li>
+      <li><b>What is stored.</b> Only the names of sites you said are fine, or where you chose to go on, in this Chrome profile, until you remove them in
         Settings.</li>
       <li><b>No guarantee.</b> Keyhitch can miss a phishing site, and it can warn about a genuine one. No warning doesn't
         mean a site is safe.</li>
@@ -156,6 +163,8 @@
     </ul>
     <p><b>What it doesn't do.</b> No analytics, tracking or ads, and no servers of its own. Keyhitch doesn't sell or
       share your data or use it for anything except filling and saving your logins.</p>
+    <p><b>Incognito.</b> If you let Keyhitch run in Incognito windows, it doesn't remember email addresses, last-used logins,
+      password checks or allowed sites from them. Passwords you save, and logins you pin, are still kept.</p>
     <p><b>Removing data.</b> Removing the extension deletes everything it stored, including password health records. Keyhitch Helper can be removed with the
       steps in Install help.</p>
   </article>

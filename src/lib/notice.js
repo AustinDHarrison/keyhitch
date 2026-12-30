@@ -16,7 +16,10 @@ export const CHANGES = {
   3: [
     "Keyhitch can now warn you about phishing. On pages with a sign-in form, it compares the address with a built-in list of well-known sites and the sites you use with Keyhitch. This happens on your computer, and no address is sent anywhere.",
     "When you paste a password on a site Keyhitch doesn't know, it checks whether that password belongs to another of your sites before the page gets it. It uses the fingerprints it already keeps for password checks, and doesn't store what you pasted.",
-    "If you say a site is fine, Keyhitch remembers that site in this Chrome profile. Both warnings can be turned off in Settings › Security.",
+    "If you say a site is fine, Keyhitch remembers that site in this Chrome profile. You can turn these warnings off in Settings › Security.",
+    "When a sign-in form would send your password to a different site, Keyhitch holds it and asks you first. It compares the two addresses on your computer.",
+    "Every few days Keyhitch downloads Have I Been Pwned's public list of breaches (haveibeenpwned.com) and looks for sites you use in it, on your computer. The request is the same for everyone and names none of your sites, but that service sees your IP address, as with any website. Turn it off in Settings › Password checks.",
+    "In Incognito windows, Keyhitch no longer remembers email addresses, last-used logins, password checks or sites you allowed.",
   ],
 };
 

@@ -7,13 +7,14 @@ import { NOTICE_VERSION, acceptedVersion, noticeCurrent } from "./lib/notice.js"
 import { CHECK_EVERY_MS, UPDATES_KEY, fetchLatest, summarize as summarizeUpdates } from "./lib/updates.js";
 import { SessionInvalidError } from "./lib/protocol.js";
 import { createGuard } from "./lib/guard.js";
+import { BREACHES_KEY, DISMISSED_KEY, LIST_EVERY_MS, affecting, fetchBreaches } from "./lib/breaches.js";
 
 const session = new SessionManager();
 const DEFAULTS = {
   inlineSuggestions: true, lockOnScreenLock: false, autoLockMinutes: 0, autoCode: false,
   offerToSave: true, saveWithoutAsking: false, passkeys: true, replaceChromePasswords: true, hideChromeMenu: true, hideChromeAddresses: "login", clearClipboardSeconds: 60,
   offerEmails: true, myEmails: [], learnEmails: true, passwordHealth: true, breachCheck: true, updateCheck: true,
-  lookalikeWarning: true, pasteWarning: true,
+  lookalikeWarning: true, pasteWarning: true, formWarning: true, breachAlerts: true,
 };
 const CODE_HOST = "dev.keyhitch.code";
 const OLD_CODE_HOST = "dev.passbridge.code"; // the helper's host name before the rename to Keyhitch
@@ -332,8 +333,32 @@ async function healthSummary() {
   // Reuse is judged by site (accounts.google.com and google.com count as one).
   const issues = summarize(records.map((r) => ({ ...r, hostname: r.site ?? r.hostname, host: r.hostname })))
     .map((r) => ({ ...r, hostname: r.host }));
-  return { issues, checked: records.length, enabled: (await settings()).passwordHealth };
+  return { issues, checked: records.length, enabled: (await settings()).passwordHealth, breaches: await siteBreaches(records) };
 }
+
+// Sites you use that were breached lately (lib/breaches.js). The list is downloaded whole, so no
+// site name leaves this computer. Off until the notice that mentions it has been accepted.
+async function siteBreaches(records) {
+  if (!(await settings()).breachAlerts) return [];
+  const r = await chrome.storage.local.get([BREACHES_KEY, DISMISSED_KEY, USED_KEY]);
+  return affecting(r[BREACHES_KEY]?.list ?? [], [...Object.keys(r[USED_KEY] ?? {}), ...records.map((x) => x.hostname)], r[DISMISSED_KEY]);
+}
+async function refreshBreachList() {
+  if (!(await settings()).breachAlerts || !(await noticeCurrent())) return;
+  const { [BREACHES_KEY]: b } = await chrome.storage.local.get(BREACHES_KEY);
+  if (Date.now() - (b?.checkedAt ?? 0) < LIST_EVERY_MS) return;
+  await chrome.storage.local.set({ [BREACHES_KEY]: { checkedAt: Date.now(), list: await fetchBreaches() } });
+}
+chrome.alarms.get("breachList").then((a) => { if (!a) chrome.alarms.create("breachList", { delayInMinutes: 3, periodInMinutes: 180 }); });
+chrome.alarms.onAlarm.addListener(({ name }) => {
+  if (name === "breachList") refreshBreachList().catch((e) => console.info("[keyhitch] breach list failed:", e.message));
+});
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "sync" && changes.breachAlerts?.newValue === false) chrome.storage.local.remove([BREACHES_KEY, DISMISSED_KEY]);
+});
+
+// Incognito windows leave nothing behind: no email, last-used login, password check or list entry.
+const isPrivate = async (tabId) => (tabId === undefined ? await activeTab().catch(() => null) : await chrome.tabs.get(tabId).catch(() => null))?.incognito === true;
 
 // Which login was last used on each site, so the popup can put it first (site and username only).
 let usedQueue = Promise.resolve();
@@ -346,10 +371,12 @@ function rememberUse(hostname, username) {
   return usedQueue;
 }
 
-async function rememberFill(hostname, creds) {
-  learnEmail(creds.username).catch(() => {});
-  rememberUse(hostname, creds.username);
-  checkHealth(hostname, creds.username, creds.password);
+async function rememberFill(hostname, creds, tabId) {
+  if (!(await isPrivate(tabId))) {
+    learnEmail(creds.username).catch(() => {});
+    rememberUse(hostname, creds.username);
+    checkHealth(hostname, creds.username, creds.password);
+  }
   for (const [k, t] of recentFills) if (Date.now() - t > 30 * 60000) recentFills.delete(k);
   recentFills.set(await fillHash(hostname, creds.username, creds.password), Date.now());
 }
@@ -394,7 +421,7 @@ async function onCapture({ username, password }, sender) {
     if (cfg.saveWithoutAsking) {
       try {
         await session.savePassword(entry.hostname, entry, entry.previous);
-        await rememberFill(entry.hostname, entry);
+        await rememberFill(entry.hostname, entry, tabId);
         const token = crypto.randomUUID();
         pendingSaves.set(token, { ...entry, password: null, done: true });
         await showSavePrompt(tabId, token);
@@ -546,15 +573,17 @@ const handlers = {
     if (site?.hostname !== hostname) throw new Error("The page changed. Reopen and try again.");
     if (!site.secure) throw new Error("Not filling on an insecure (http) page");
     const creds = await session.password(hostname, login, { tabId });
-    await rememberFill(hostname, creds);
+    await rememberFill(hostname, creds, tabId);
     return fillTab(tabId, hostname, creds);
   },
   async copy({ hostname, login, field }) {
     lastUsed = Date.now();
     if (field === "username") return { text: login.username };
     const { password } = await session.password(hostname, login);
-    checkHealth(hostname, login.username, password);
-    rememberUse(hostname, login.username);
+    if (!(await isPrivate())) {
+      checkHealth(hostname, login.username, password);
+      rememberUse(hostname, login.username);
+    }
     return { text: password }; // only ever returned to our own popup
   },
 
@@ -562,6 +591,7 @@ const handlers = {
   // Fetches each saved password for one site and checks it.
   async healthCheckSite({ hostname }) {
     if (typeof hostname !== "string" || !hostname) throw new Error("No site");
+    if (await isPrivate()) throw new Error("Password checks aren't kept in Incognito windows");
     await session.ensure();
     lastUsed = Date.now();
     const logins = await session.loginNames(hostname);
@@ -577,6 +607,11 @@ const handlers = {
     const { [HEALTH_KEY]: all = {} } = await chrome.storage.local.get(HEALTH_KEY);
     delete all[`${hostname}|${username ?? ""}`];
     await chrome.storage.local.set({ [HEALTH_KEY]: all });
+    return healthSummary();
+  },
+  async breachDismiss({ name }) {
+    const { [DISMISSED_KEY]: list = [] } = await chrome.storage.local.get(DISMISSED_KEY);
+    await chrome.storage.local.set({ [DISMISSED_KEY]: [...new Set([...list, String(name)])] });
     return healthSummary();
   },
   async healthClear() {
@@ -618,14 +653,14 @@ const handlers = {
     const name = typeof username === "string" ? username.trim() : p.username;
     const res = await session.savePassword(p.hostname, { username: name, password: p.password },
       name === p.username ? p.previous : null);
-    await rememberFill(p.hostname, { username: name, password: p.password });
+    await rememberFill(p.hostname, { username: name, password: p.password }, p.tabId);
     pendingSaves.delete(token);
     return res;
   },
   async saveDismiss({ token, never }) {
     const p = pendingSaves.get(token);
     pendingSaves.delete(token);
-    if (never && p) {
+    if (never && p && !(await isPrivate(p.tabId))) {
       const list = await neverList();
       if (!list.includes(p.hostname)) await chrome.storage.local.set({ [NEVER_KEY]: [...list, p.hostname] });
     }
@@ -705,7 +740,7 @@ const handlers = {
     if (!t) throw new Error("Expired");
     lastUsed = Date.now();
     const creds = await session.password(t.hostname, login, { tabId: t.tabId, frameId: t.frameId });
-    await rememberFill(t.hostname, creds);
+    await rememberFill(t.hostname, creds, t.tabId);
     await fillTab(t.tabId, t.hostname, creds, t.frameId);
     chrome.tabs.sendMessage(t.tabId, { type: "inline:close" }, { frameId: t.frameId }).catch(() => {});
     return { filled: true };
@@ -777,7 +812,7 @@ const contentHandlers = {
     const site = hostOf(sender.url);
     if (!site?.secure || sender.tab?.id === undefined) return { enabled: false };
     // Don't offer your email or a new password on a page Keyhitch is warning about.
-    if (await guard.isLookalike(hostOf(sender.tab.url)?.hostname ?? site.hostname)) return { enabled: false };
+    if (await guard.isLookalike(hostOf(sender.tab.url)?.hostname ?? site.hostname, sender.tab.incognito)) return { enabled: false };
     const token = crypto.randomUUID();
     inlineTargets.set(token, { tabId: sender.tab.id, frameId: sender.frameId, hostname: site.hostname });
     if (inlineTargets.size > 200) inlineTargets.delete(inlineTargets.keys().next().value);

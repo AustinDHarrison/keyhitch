@@ -12,6 +12,9 @@ const mono = (text) => h("span", { class: "host" }, text);
 const [title, detail, allow, safe, safeAction] = kind === "paste"
   ? [`That password is for ${like}`, ["This is ", mono(host), ". Keyhitch hasn't pasted it. Go on only if you use the same password here."],
     "Paste anyway", "Don't paste", "cancel"]
+  : kind === "form"
+  ? [`This form sends your password to ${like}`, ["You're on ", mono(host), ". Keyhitch hasn't sent it. Some sites do this for a good reason, so check that you know both."],
+    "Send anyway", "Don't send", "cancel"]
   : [`This isn't ${like}`, ["The address looks similar, but it's ", mono(host), ". Check it before you sign in."],
     "This site is fine", `Go to ${like}`, "go"];
 

@@ -4,6 +4,7 @@ import { pinView } from "../ui/pin.js";
 import { makePassword } from "../lib/passwords.js";
 import { PINS_KEY, USED_KEY, rankLogins } from "../lib/rank.js";
 import { showGuardNotice } from "../guard/popup-notice.js";
+import { breachRows, breachLabel } from "./breaches.js";
 
 const $ = (id) => document.getElementById(id);
 const main = $("main");
@@ -33,12 +34,12 @@ const ISSUE_LABEL = { breached: "Leaked", reused: "Reused", weak: "Weak" };
 async function refreshHealth() {
   health = await rpc("healthSummary").catch(() => health);
   const n = health.issues.length;
-  $("health").hidden = health.enabled === false;
-  $("health").classList.toggle("alert", n > 0);
+  $("health").hidden = health.enabled === false && !health.breaches?.length;
+  $("health").classList.toggle("alert", n > 0 || health.breaches?.length > 0);
   // Say what the problem is, not just how many: "1 reused password", "2 weak passwords", "3 passwords to change".
   const kinds = new Set(health.issues.map((i) => (i.breached > 0 ? "leaked" : i.reusedOn?.length ? "reused" : "weak")));
   const kind = kinds.size === 1 ? [...kinds][0] : null;
-  $("health").textContent = !n ? "Password checks" : kind ? `${n} ${kind} password${n === 1 ? "" : "s"}` : `${n} passwords to change`;
+  $("health").textContent = !n || health.breaches?.length ? breachLabel(health.breaches) : kind ? `${n} ${kind} password${n === 1 ? "" : "s"}` : `${n} passwords to change`;
   $("health").title = n ? "See which passwords to change, and open each site's change-password page" : "Weak, reused and leaked password checks";
 }
 
@@ -470,7 +471,7 @@ async function showHealth() {
         `Keyhitch checks a password when it fills, copies or saves it (${health.checked} so far).`
       : `Keyhitch checks a password when it fills, copies or saves it (${health.checked} so far). ` +
         "The leak check sends only the first 5 characters of a hashed version to Have I Been Pwned.";
-    list.replaceChildren(...(health.issues.length ? health.issues.map((i) => h("div", { class: "row health-row" },
+    list.replaceChildren(...breachRows(health.breaches, (r) => { health = r; paint(); }), ...(health.issues.length ? health.issues.map((i) => h("div", { class: "row health-row" },
       h("div", { class: "txt" },
         h("div", { class: "u" }, i.username || "(no username)"),
         h("div", { class: `s ${i.breached > 0 ? "bad" : ""}` }, `${i.hostname} · ${describe(i)}`)),

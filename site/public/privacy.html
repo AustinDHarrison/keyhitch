@@ -132,7 +132,7 @@
           <ul>
             <li><b>The address of the page you're on</b>, so it can ask Apple's helper for logins saved for that site and decide whether to show its list.</li>
             <li><b>Login forms on the page</b>: which fields are usernames, passwords or codes. It reads what you type into a username or password field only when you ask it to save a login.</li>
-            <li><b>Phishing warnings</b>: on a page with a sign-in form, it compares the address with a list built into the extension and the sites you use with Keyhitch. When you paste a password on a site it has no checked password for, it checks whether that password belongs to another of your sites, using the fingerprints in <a href="#health">section 8</a>. If it does, Keyhitch holds the paste, in memory for at most 2 minutes, and asks you. Both checks run on your computer and send nothing. They can miss a phishing site or warn about a genuine one. You can turn them off in Settings › Security.</li>
+            <li><b>Phishing warnings</b>: on a page with a sign-in form, it compares the address with a list built into the extension and the sites you use with Keyhitch. When you paste a password on a site it has no checked password for, it checks whether that password belongs to another of your sites, using the fingerprints in <a href="#health">section 8</a>. If it does, Keyhitch holds the paste, in memory for at most 2 minutes, and asks you. It also holds a sign-in form that would send your password to another site, unless the page sends it with a script. These checks run on your computer and send nothing. They can miss a phishing site or warn about a genuine one. You can turn them off in Settings › Security.</li>
             <li><b>Usernames, passwords, passkeys and verification codes</b> from Apple Passwords. A password or code is fetched only at the moment you fill or copy it. It goes into the page you chose or onto your clipboard, and Keyhitch doesn't keep it.</li>
             <li><b>New or changed passwords</b> that you choose to save, which go only to Apple's helper, which saves them to iCloud Keychain.</li>
             <li><b>Passkey sign-in requests</b> from sites that offer passkeys, so it can offer the passkeys saved in Apple Passwords.</li>
@@ -152,7 +152,7 @@
             <li>When you copy a password or code, Keyhitch clears it from the clipboard after a minute by default. To avoid wiping something else you copied, it keeps a one-way SHA-256 hash of what it copied and checks the clipboard against it before clearing. The hash is deleted once the clipboard is cleared. While a password is on the clipboard, other apps on your computer can read it.</li>
           </ul>
           <h3>What it never does</h3>
-          <p>It never sends your passwords, codes, browsing history or form contents to us or to anyone else. It has no analytics, crash reporting or remote code. The only network requests it makes itself are the optional breach check in <a href="#health">section 8</a>, the optional update check in <a href="#downloads">section 12</a> and, if you turn it on, Hide My Email.</p>
+          <p>It never sends your passwords, codes, browsing history or form contents to us or to anyone else. It has no analytics, crash reporting or remote code. The only network requests it makes itself are the optional breach check and breach alerts in <a href="#health">section 8</a>, the optional update check in <a href="#downloads">section 12</a> and, if you turn it on, Hide My Email.</p>
         </section>
 
         <section id="stored">
@@ -167,12 +167,13 @@
               <tr><td>Last login used</td><td>For each site, which username you last filled and when. Never the password.</td><td>This profile only</td></tr>
               <tr><td>Pinned logins</td><td>For each site where you pinned one, which username to show first.</td><td>This profile only</td></tr>
               <tr><td>Never-save list</td><td>Sites where you said not to offer to save passwords.</td><td>This profile only</td></tr>
-              <tr><td>Allowed sites</td><td>Sites you said are fine after a phishing warning.</td><td>This profile only</td></tr>
+              <tr><td>Allowed sites</td><td>Sites you said are fine, or chose to go on with, after a phishing warning.</td><td>This profile only</td></tr>
               <tr><td>Sites without the list</td><td>Sites where you turned Keyhitch's list off.</td><td>This profile only</td></tr>
               <tr><td>"Sign in with" buttons</td><td>For each site, the button you last pressed. At most 500 sites.</td><td>This profile only</td></tr>
               <tr><td>Codes and passkeys used</td><td>Sites where you've used a saved code or passkey, so Keyhitch doesn't suggest setting one up again.</td><td>This profile only</td></tr>
               <tr><td>Hide My Email addresses</td><td>Addresses you made with Keyhitch, so one site's address is never offered on another.</td><td>This profile only</td></tr>
               <tr><td>Generated passwords</td><td>The last five passwords Keyhitch made, in case saving one fails. Each is dropped once it's saved.</td><td>Memory only, gone when the browser quits</td></tr>
+              <tr><td>Breach list</td><td>Recent entries from the public list of breaches, when it was downloaded, and which alerts you hid.</td><td>This profile only</td></tr>
               <tr><td>Update check</td><td>When Keyhitch last checked GitHub for a new version, and the newest version number it found.</td><td>This profile only</td></tr>
               <tr><td>Password health</td><td>See <a href="#health">section 8</a>.</td><td>This profile only</td></tr>
               <tr><td>Session key</td><td>The encrypted session with Apple's helper, so you aren't asked for a code on every page.</td><td>Memory only, gone when the browser quits</td></tr>
@@ -180,6 +181,7 @@
               <tr><td>Appearance and setup</td><td>Light or dark mode, whether setup is done, and when you accepted the notice.</td><td>This profile only</td></tr>
             </tbody>
           </table>
+          <p>In Incognito windows, if you let Keyhitch run there, it doesn't remember learned emails, last-used logins, password health, "Sign in with" buttons, generated passwords or allowed sites. Passwords you save, logins you pin and sites where you turn the list off are still kept. Hide My Email isn't offered there.</p>
           <p>"Chrome sync storage" means Chrome copies it to your Google account and other computers if you've turned on Chrome sync. Google's privacy policy applies to that. If sync is off, it stays on this computer.</p>
         </section>
 
@@ -218,6 +220,7 @@
             <dt>Weak and reused</dt><dd>Worked out on your computer. To spot reuse, it keeps a 32-bit fingerprint of each password, made with a random key created on your computer. Millions of other passwords share every fingerprint, so it can't be turned back into your password.</dd>
             <dt>What it stores</dt><dd>Kept in this profile only. For each login checked, the site, the username, whether the password looked weak and why, its breach count, the fingerprint and when it was checked. Never the password.</dd>
             <dt>Breach check</dt><dd>If "Check if passwords have leaked" is on, Keyhitch works out the SHA-1 hash of the password and sends only its first 5 characters to <a href="https://haveibeenpwned.com/Privacy">Have I Been Pwned</a> (api.pwnedpasswords.com, run by Troy Hunt and served through Cloudflare). The service replies with hundreds of matching hashes, plus padding so the reply's size gives nothing away, and the match is made on your computer. The password and the full hash never leave your computer. Like any website, the service sees your IP address and the time of the request.</dd>
+            <dt>Breach alerts</dt><dd>If "Tell me when a site I use is breached" is on, Keyhitch downloads the whole public list of breaches from Have I Been Pwned (haveibeenpwned.com) every few days and compares it with your sites on your computer. The request is the same for everyone and names none of your sites. The service sees your IP address and the time of the request. An alert means the site was breached, not that your account was included.</dd>
             <dt>Clearing it</dt><dd>Turning password health off deletes everything it stored.</dd>
           </dl>
           <p>Results are a guide, not a security audit. A password that isn't flagged can still be weak or leaked.</p>
@@ -286,7 +289,7 @@
             <thead><tr><th>Company</th><th>Role</th><th>When</th></tr></thead>
             <tbody>
               <tr><td><a href="https://www.apple.com/legal/privacy/">Apple</a></td><td>Stores your passwords in iCloud Keychain. Its helper runs on your Mac.</td><td>Always, on your computer</td></tr>
-              <tr><td><a href="https://haveibeenpwned.com/Privacy">Have I Been Pwned</a> and <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a></td><td>Answers breach checks.</td><td>Only if the breach check is on</td></tr>
+              <tr><td><a href="https://haveibeenpwned.com/Privacy">Have I Been Pwned</a> and <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a></td><td>Answers breach checks and provides the list of breaches.</td><td>Only if the breach check or breach alerts are on</td></tr>
               <tr><td><a href="https://www.apple.com/legal/privacy/">Apple</a> (iCloud)</td><td>Makes Hide My Email addresses.</td><td>Only if you turn Hide My Email on</td></tr>
               <tr><td><a href="https://more.ko-fi.com/privacy">Ko-fi</a>, with <a href="https://www.paypal.com/uk/legalhub/privacy-full">PayPal</a> or <a href="https://stripe.com/gb/privacy">Stripe</a></td><td>Takes donations made on Ko-fi's form, as independent controllers.</td><td>When you open the donate page</td></tr>
               <tr><td><a href="https://www.apple.com/legal/privacy/">Apple</a> (iCloud Mail)</td><td>Delivers and stores email sent to us, including contact form messages, and sends our emails, including donation thank-yous.</td><td>When you email us, use the form or donate</td></tr>
@@ -383,7 +386,7 @@
         <section id="changes">
           <h2 class="d"><span>22</span>Changes to this policy</h2>
           <p>If Keyhitch starts handling data in a new way, we'll update this page first and change the date at the top. The extension carries the same notice. When an update changes how it handles data, it opens the notice, lists what changed and keeps anything new switched off until you accept. Earlier versions are kept in the project's public source history.</p>
-          <p>Version 1.11 (30 December 2026): the extension can warn about lookalike sites and about passwords pasted into the wrong site. Both checks run on your computer. It can also remember "Sign in with" buttons, fill browser sign-in pop-ups, read QR codes, prepare page reports and, if you turn it on, use Hide My Email. The Mac helper accepts Arc, Dia and Vivaldi. Sections 4, 5, 6, 9 and 13 say how.</p>
+          <p>Version 1.11 (30 December 2026): the extension can warn about lookalike sites, passwords pasted into the wrong site and forms that send a password elsewhere. These checks run on your computer. It can also download a public list of breaches to tell you when a site you use is breached, and it no longer remembers things from Incognito windows. It can also remember "Sign in with" buttons, fill browser sign-in pop-ups, read QR codes, prepare page reports and, if you turn it on, use Hide My Email. The Mac helper accepts Arc, Dia and Vivaldi. Sections 4, 5, 6, 8, 9 and 13 say how.</p>
           <p>Version 1.10 (25 December 2026): the Mac app is now signed and notarised. Section 9 says so. Nothing about how data is handled changed.</p>
           <p>Version 1.9 (21 December 2026): after a Ko-fi donation we send you one thank-you email, using the address Ko-fi passes us once and not keeping it. Section 11 says how.</p>
           <p>Version 1.8 (21 December 2026): Ko-fi's form now loads as soon as you open the donate page, without a click first. Our private admin dashboard now keeps a record of each Ko-fi payment, without your email address. Sections 10 and 11 say what that means.</p>

@@ -67,6 +67,7 @@
           <section class="grp" id="security"><h2 class="lbl">Security</h2>
             <label class="row"><span>Warn me about lookalike sites<small>When a sign-in page's address imitates a well-known site or one of mine. Checked on this computer.</small></span><input type="checkbox" class="sw" id="lookalikeWarning" /></label>
             <label class="row"><span>Warn me if I paste a password into the wrong site<small>Covers passwords Keyhitch has checked. Needs password checks on.</small></span><input type="checkbox" class="sw" id="pasteWarning" /></label>
+            <label class="row"><span>Warn me if a form sends my password to another site<small>Before it is sent. Pages that send it with a script can't be checked.</small></span><input type="checkbox" class="sw" id="formWarning" /></label>
             <div class="row more"><span>Sites I said are fine</span><button class="val" type="button" data-open="allowedBox" id="allowedVal">None</button></div>
             <div class="drawer" id="allowedBox" hidden><div id="allowed" class="chips"></div></div>
             <label class="row"><span>Lock when my Mac locks<small>You'll enter a new pairing code after unlocking.</small></span><input type="checkbox" class="sw" id="lockOnScreenLock" /></label>
@@ -84,6 +85,7 @@
           <section class="grp" id="checks"><h2 class="lbl">Password checks</h2>
             <label class="row"><span>Warn about weak or reused passwords<small>Checked when Keyhitch fills, copies or saves one.</small></span><input type="checkbox" class="sw" id="passwordHealth" /></label>
             <label class="row"><span>Check if passwords have leaked<small>Sends only the first 5 characters of a hashed version to Have I Been Pwned, never the password.</small></span><input type="checkbox" class="sw" id="breachCheck" /></label>
+            <label class="row"><span>Tell me when a site I use is breached<small>Downloads the public list from Have I Been Pwned and compares it here, so it never learns which sites I use.</small></span><input type="checkbox" class="sw" id="breachAlerts" /></label>
           </section>
           <section class="grp" id="emails"><h2 class="lbl">Email</h2>
             <label class="row"><span>Suggest my email on sign-up forms</span><input type="checkbox" class="sw" id="offerEmails" /></label>

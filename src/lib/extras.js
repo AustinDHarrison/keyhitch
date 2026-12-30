@@ -16,7 +16,7 @@ const TIPS_HIDDEN_KEY = "signInTipsHidden";
 const HME_KEY = "hmeAddresses";          // addresses made here, so they're never suggested elsewhere
 const RECENT_KEY = "recentGenerated";    // session storage: memory only, gone when Chrome quits
 
-export function installExtras({ session, settings, handlers, inlineTargets, hostOf, activeTab, fillTab, siteOf, extOrigin }) {
+export function installExtras({ isPrivate, session, settings, handlers, inlineTargets, hostOf, activeTab, fillTab, siteOf, extOrigin }) {
   const own = (sender, page) => sender.url?.startsWith(`${extOrigin}src/${page}/`) &&
     (!sender.tab || (sender.frameId === 0 && sender.tab.url?.startsWith(extOrigin)));
   const only = (sender, ...pages) => { if (!pages.some((p) => own(sender, p))) throw new Error("Not allowed here"); };
@@ -212,7 +212,8 @@ export function installExtras({ session, settings, handlers, inlineTargets, host
 
   // ---------- recently made passwords ----------
   const recent = async () => (await chrome.storage.session.get(RECENT_KEY))[RECENT_KEY] ?? [];
-  async function rememberGenerated(password, hostname) {
+  async function rememberGenerated(password, hostname, tabId) {
+    if (await isPrivate(tabId)) return; // nothing is kept from Incognito windows
     const list = (await recent()).filter((r) => r.password !== password);
     await chrome.storage.session.set({ [RECENT_KEY]: [{ password, hostname: hostname ?? "", at: Date.now() }, ...list].slice(0, 5) });
   }
@@ -228,7 +229,7 @@ export function installExtras({ session, settings, handlers, inlineTargets, host
     /** Extra fields for the inline list. */
     async inlineExtras(t) {
       const cfg = await settings();
-      return { provider: cfg.rememberProvider ? await providerFor(t.hostname) : null, hideMyEmail: await hmeOn(), passwordStyle: cfg.passwordStyle };
+      return { provider: cfg.rememberProvider ? await providerFor(t.hostname) : null, hideMyEmail: await hmeOn() && !(await isPrivate(t.tabId)), passwordStyle: cfg.passwordStyle };
     },
     async isPrivateAddress(email) {
       return ((await chrome.storage.local.get(HME_KEY))[HME_KEY] ?? []).includes(email);
@@ -341,7 +342,7 @@ export function installExtras({ session, settings, handlers, inlineTargets, host
       // A "Sign in with ..." button was pressed. Embedded buttons (Google's) count for the page around them.
       async providerUsed({ provider }, sender) {
         const host = hostOf(sender.tab?.url ?? "")?.hostname;
-        if (!host || !PROVIDERS.includes(provider) || !(await settings()).rememberProvider || !(await noticeCurrent())) return {};
+        if (!host || !PROVIDERS.includes(provider) || sender.tab.incognito || !(await settings()).rememberProvider || !(await noticeCurrent())) return {};
         const { [PROVIDER_KEY]: map = {} } = await chrome.storage.local.get(PROVIDER_KEY);
         await chrome.storage.local.set({ [PROVIDER_KEY]: recordProvider(map, siteKey(host), provider) });
         return {};

@@ -28,8 +28,16 @@ the email addresses you enter in its settings, and the address of the page you a
 
 - Phishing warnings compare the address of a sign-in page with a list built into the extension and
   the sites you use with Keyhitch, and compare a password you paste on an unfamiliar site with the
-  fingerprints above. Both run on your computer and send nothing. The pasted text is never stored.
-  Keyhitch keeps only the names of sites you said are fine. Turn them off in Settings › Security.
+  fingerprints above. These checks run on your computer and send nothing. The pasted text is never stored.
+  A sign-in form that would send your password to another site is held in the same way.
+  Keyhitch keeps only the names of sites you said are fine or chose to go on with. Turn the
+  warnings off in Settings › Security.
+- Breach alerts download Have I Been Pwned's whole public list of breaches (haveibeenpwned.com)
+  every few days and compare it with your sites on your computer. The request names none of your
+  sites; the service sees your IP address. Turn them off in Settings › Password checks.
+- In Incognito windows, Keyhitch doesn't remember email addresses, last-used logins, password
+  checks, "Sign in with" buttons, generated passwords or allowed sites. Passwords you save, logins
+  you pin and sites where you turn the list off are still kept. Hide My Email isn't offered there.
 - Update checks: about twice a day (and when you press Check now) Keyhitch asks GitHub
   (api.github.com) for the version number of the newest release. Nothing about you is sent;
   GitHub sees your IP address, as any website does. Turn it off in Settings › Updates. When you

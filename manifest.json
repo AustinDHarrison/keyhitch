@@ -82,7 +82,9 @@
         "src/inline/inline.js",
         "src/ui/*",
         "src/save/save.html",
-        "src/save/save.js"
+        "src/save/save.js",
+        "src/guard/guard.html",
+        "src/guard/guard.js"
       ],
       "matches": [
         "https://*/*",

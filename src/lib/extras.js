@@ -128,7 +128,7 @@ export function installExtras({ session, settings, handlers, inlineTargets, host
     if (details.isProxy || details.tabId < 0) return {};
     const cfg = await settings();
     const site = hostOf(details.url);
-    if (!cfg.browserSignIn || !site?.secure || session.state !== "ready" || details.challenger?.host !== site.hostname) return {};
+    if (!cfg.browserSignIn || !(await noticeCurrent()) || !site?.secure || session.state !== "ready" || details.challenger?.host !== site.hostname) return {};
     if (await isOff(site.hostname)) return {};
     // Asked again right after we answered: the login was wrong. Leave it to Chrome's own box.
     const key = `${details.tabId} ${site.hostname}`;
@@ -203,6 +203,12 @@ export function installExtras({ session, settings, handlers, inlineTargets, host
       return { ...r, site: first.get(g) };
     });
   }
+  /** Do two sites share one set of accounts (Envato and ThemeForest)? */
+  async function linked(a, b) {
+    const groups = await sharedSites().catch(() => ({}));
+    const of = (h) => groups[h.replace(/^www\./, "")] ?? groups[siteOf(h)];
+    return !!of(a) && of(a) === of(b);
+  }
 
   // ---------- recently made passwords ----------
   const recent = async () => (await chrome.storage.session.get(RECENT_KEY))[RECENT_KEY] ?? [];
@@ -218,7 +224,7 @@ export function installExtras({ session, settings, handlers, inlineTargets, host
   const providerFor = async (hostname) => (await chrome.storage.local.get(PROVIDER_KEY))[PROVIDER_KEY]?.[siteKey(hostname)]?.provider ?? null;
 
   return {
-    tips, sameAccounts, sawSignIn, rememberGenerated, forgetGenerated, isOff,
+    tips, sameAccounts, linked, sawSignIn, rememberGenerated, forgetGenerated, isOff,
     /** Extra fields for the inline list. */
     async inlineExtras(t) {
       const cfg = await settings();

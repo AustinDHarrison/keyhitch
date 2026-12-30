@@ -1,0 +1,144 @@
+// Phishing warnings: lookalike addresses, and passwords pasted into the wrong site.
+// The rules are in lookalike.js; this file decides when to warn and remembers what you allowed.
+// Everything is worked out on this computer. No address or password is sent anywhere, and
+// nothing about a page is stored unless you say the site is fine.
+
+import { fingerprint } from "./health.js";
+import { lookalike, pastedFrom, splitHost } from "./lookalike.js";
+import { noticeCurrent } from "./notice.js";
+import { PINS_KEY, USED_KEY } from "./rank.js";
+
+export const ALLOWED_KEY = "allowedSites"; // sites you said are fine: ["example.com"]
+const MAX_TOKENS = 200;
+const siteName = (host) => splitHost(host)?.site ?? host;
+
+/**
+ * @param {object} deps
+ * @param {() => Promise<object>} deps.settings
+ * @param {(url: string) => {hostname: string, secure: boolean}|null} deps.hostOf
+ * @param {() => Promise<object[]>} deps.records password check records
+ * @param {() => Promise<Uint8Array>} deps.healthKey
+ * @param {(hostname: string) => Promise<boolean>} deps.hasLogins false when locked
+ * @param {(a: string, b: string) => Promise<boolean>} [deps.linked] do two sites share accounts?
+ */
+export function createGuard({ settings, hostOf, records, healthKey, hasLogins, linked = async () => false }) {
+  const warnings = new Map(); // token -> { kind, tabId, frameId, host, like }
+  const byTab = new Map();    // tabId -> token of the lookalike warning showing there
+  const verdicts = new Map(); // host -> Promise<result|null>, until something it depends on changes
+
+  const allowed = async () => (await chrome.storage.local.get(ALLOWED_KEY))[ALLOWED_KEY] ?? [];
+  const setAllowed = async (list) => { await chrome.storage.local.set({ [ALLOWED_KEY]: list }); verdicts.clear(); };
+  const allow = async (host) => {
+    const site = siteName(host), list = await allowed();
+    if (!list.includes(site)) await setAllowed([...list, site]);
+  };
+
+  async function judge(host) {
+    if (!(await settings()).lookalikeWarning || !(await noticeCurrent())) return null;
+    if ((await allowed()).includes(siteName(host))) return null;
+    const r = await chrome.storage.local.get([USED_KEY, PINS_KEY]);
+    const known = [...Object.keys(r[USED_KEY] ?? {}), ...Object.keys(r[PINS_KEY] ?? {}), ...(await records()).map((x) => x.hostname)];
+    const hit = lookalike(host, known);
+    // A login already saved for this exact site means you know it.
+    return hit && !(await hasLogins(host).catch(() => false)) ? hit : null;
+  }
+  const verdict = (host) => {
+    if (verdicts.size > 500) verdicts.clear();
+    if (!verdicts.has(host)) verdicts.set(host, judge(host).catch(() => null));
+    return verdicts.get(host);
+  };
+
+  function warn(w) {
+    const token = crypto.randomUUID();
+    warnings.set(token, w);
+    if (warnings.size > MAX_TOKENS) warnings.delete(warnings.keys().next().value);
+    return token;
+  }
+  const toTop = (tabId, msg) => chrome.tabs.sendMessage(tabId, msg, { frameId: 0 }).catch(() => {});
+  const toTab = (tabId, msg) => chrome.tabs.sendMessage(tabId, msg).catch(() => {});
+
+  // Only the tab the page is open in: a page can take our bar out of its own DOM, but not this.
+  const badge = (tabId, on) => {
+    chrome.action.setBadgeText({ tabId, text: on ? "!" : null }).catch(() => {});
+    if (on) chrome.action.setBadgeBackgroundColor({ tabId, color: "#BF2D2D" }).catch(() => {});
+  };
+  function clearTab(tabId) {
+    const token = byTab.get(tabId);
+    if (!token) return;
+    byTab.delete(tabId);
+    warnings.delete(token);
+    badge(tabId, false);
+  }
+
+  const get = (token) => {
+    const w = warnings.get(token);
+    if (!w) throw new Error("Expired");
+    return w;
+  };
+
+  return {
+    clearTab,
+    reset: () => verdicts.clear(),
+    isLookalike: async (host) => !!(await verdict(host)),
+
+    /** For content scripts. */
+    content: {
+      // A page with a sign-in form. Judged by the tab's address, the one you can see.
+      async guardPage(_msg, sender) {
+        const tabId = sender.tab?.id, top = hostOf(sender.tab?.url ?? ""), own = hostOf(sender.url);
+        if (tabId === undefined || !top || !own) return { paste: false };
+        const hit = await verdict(top.hostname);
+        const shown = warnings.get(byTab.get(tabId));
+        if (hit && shown?.host !== top.hostname) {
+          clearTab(tabId);
+          const token = warn({ kind: "lookalike", tabId, host: top.hostname, like: hit.like });
+          byTab.set(tabId, token);
+          badge(tabId, true);
+          toTop(tabId, { type: "guard:show", token });
+        }
+        // Hold pastes only where a warning is possible: a site none of your checked passwords belong to.
+        const cfg = await settings();
+        if (!cfg.pasteWarning || !cfg.passwordHealth || !(await noticeCurrent())) return { paste: false };
+        const all = await records();
+        const site = siteName(own.hostname);
+        return { paste: all.length > 0 && !all.some((r) => siteName(r.hostname) === site) && !(await allowed()).includes(site) };
+      },
+      async guardPaste({ text }, sender) {
+        const own = hostOf(sender.url), tabId = sender.tab?.id;
+        if (!own || tabId === undefined || typeof text !== "string" || !text || text.length > 1024) return { warn: false };
+        const like = pastedFrom(await records(), await fingerprint(await healthKey(), text), own.hostname);
+        if (!like || await linked(like, own.hostname)) return { warn: false };
+        const token = warn({ kind: "paste", tabId, frameId: sender.frameId, host: own.hostname, like });
+        toTop(tabId, { type: "guard:show", token });
+        return { warn: true };
+      },
+    },
+
+    /** For the warning bar, the popup and Settings (extension pages only). */
+    pages: {
+      async guardContext({ token }) { const { kind, host, like } = get(token); return { kind, host, like }; },
+      async guardUi({ token, height }) { toTop(get(token).tabId, { type: "guard:resize", height }); return {}; },
+      async guardAct({ token, action }) {
+        const w = get(token);
+        if (w.kind === "lookalike") {
+          if (action === "allow") await allow(w.host);
+          else if (action === "go") await chrome.tabs.update(w.tabId, { url: `https://${w.like}/` });
+          clearTab(w.tabId);
+          toTab(w.tabId, { type: "guard:close", token, allowed: action === "allow" });
+        } else {
+          if (action === "allow") await allow(w.host);
+          warnings.delete(token);
+          chrome.tabs.sendMessage(w.tabId, { type: "guard:paste", go: action === "allow" }, { frameId: w.frameId }).catch(() => {});
+          toTop(w.tabId, { type: "guard:close", token });
+        }
+        return {};
+      },
+      async guardStatus({ tabId }) {
+        const token = byTab.get(tabId), w = warnings.get(token);
+        return w ? { token, host: w.host, like: w.like } : {};
+      },
+      async allowedSites() { return { sites: await allowed() }; },
+      async allowedSiteRemove({ site }) { await setAllowed((await allowed()).filter((s) => s !== site)); return {}; },
+    },
+  };
+}

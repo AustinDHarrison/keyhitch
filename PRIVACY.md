@@ -26,6 +26,10 @@ the email addresses you enter in its settings, and the address of the page you a
   sees your IP address and the time of the request, as any website does. You can turn this off in
   Settings. Health results are a guide only; an unflagged password may still be weak or leaked.
 
+- Phishing warnings compare the address of a sign-in page with a list built into the extension and
+  the sites you use with Keyhitch, and compare a password you paste on an unfamiliar site with the
+  fingerprints above. Both run on your computer and send nothing. The pasted text is never stored.
+  Keyhitch keeps only the names of sites you said are fine. Turn them off in Settings › Security.
 - Update checks: about twice a day (and when you press Check now) Keyhitch asks GitHub
   (api.github.com) for the version number of the newest release. Nothing about you is sent;
   GitHub sees your IP address, as any website does. Turn it off in Settings › Updates. When you

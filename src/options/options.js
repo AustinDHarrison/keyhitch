@@ -6,6 +6,7 @@ const DEFAULTS = {
   offerToSave: true, saveWithoutAsking: false, passkeys: true, replaceChromePasswords: true, hideChromeMenu: true, hideChromeAddresses: "login", clearClipboardSeconds: 60,
   offerEmails: true, learnEmails: true, passwordHealth: true, breachCheck: true, updateCheck: true,
   quietList: false, passwordStyle: "apple", rememberProvider: true, browserSignIn: true, hideMyEmail: false,
+  lookalikeWarning: true, pasteWarning: true,
 };
 const $ = (id) => document.getElementById(id);
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -126,6 +127,14 @@ $("hideMyEmail").addEventListener("change", async (e) => {
   else if (r.state === "notice") hmeNote.replaceChildren("Read and accept the ", link("updated privacy notice", chrome.runtime.getURL("src/legal/legal.html?updated=1")), " first.");
   else hmeNote.textContent = `Couldn't turn it on. ${r.error ?? ""}`;
 });
+
+async function renderAllowed() {
+  const { sites } = await rpc("allowedSites").catch(() => ({ sites: [] }));
+  $("allowed").replaceChildren(...sites.map((site) =>
+    chip(site, `Warn about ${site} again`, async () => { await rpc("allowedSiteRemove", { site }); renderAllowed(); })));
+  $("allowedVal").textContent = sites.length ? `${sites.length} site${sites.length === 1 ? "" : "s"}` : "None";
+}
+renderAllowed();
 
 const emailsBox = $("myEmails");
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

@@ -14,6 +14,9 @@ export const CHANGES = {
     "When you press Update, Keyhitch Helper downloads its new version from GitHub, checks it and installs it. It contacts nothing else.",
   ],
   3: [
+    "Keyhitch can now warn you about phishing. On pages with a sign-in form, it compares the address with a built-in list of well-known sites and the sites you use with Keyhitch. This happens on your computer, and no address is sent anywhere.",
+    "When you paste a password on a site Keyhitch doesn't know, it checks whether that password belongs to another of your sites before the page gets it. It uses the fingerprints it already keeps for password checks, and doesn't store what you pasted.",
+    "If you say a site is fine, Keyhitch remembers that site in this Chrome profile. Both warnings can be turned off in Settings › Security.",
     "Keyhitch can remember which “Sign in with” button (Google, Apple and so on) you last pressed on each site, so you don't make a second account. It keeps the site and the button's name in this browser only. Turn it off in Settings › Filling, which also deletes the list.",
     "Hide My Email is new and off until you turn it on. It uses this browser's icloud.com sign-in to ask iCloud for a private address, and sends iCloud the site's name as the address's label.",
     "Reading a QR code to set up verification codes takes one picture of the tab, only when you ask. The picture stays on your computer and isn't kept.",

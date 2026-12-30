@@ -11,7 +11,7 @@ const HELPER_DOWNLOAD = "https://github.com/AustinDHarrison/keyhitch/releases/la
 const STORE_ID = "cpadhoekiamjneflelmcdoieicpdelcf";
 const DOWNLOADED = "pb.helperDownloaded";
 const BROWSERS = ["Google/Chrome", "Google/Chrome Beta", "Google/Chrome Canary", "Chromium",
-  "BraveSoftware/Brave-Browser", "Microsoft Edge", "Arc/User Data", "Vivaldi"];
+  "BraveSoftware/Brave-Browser", "Microsoft Edge", "Arc/User Data", "Dia/User Data", "Vivaldi"];
 // Give people time to open the helper before showing a problem.
 const PATIENCE_MS = 20000;
 

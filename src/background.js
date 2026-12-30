@@ -7,6 +7,7 @@ import { NOTICE_VERSION, acceptedVersion, noticeCurrent } from "./lib/notice.js"
 import { CHECK_EVERY_MS, UPDATES_KEY, fetchLatest, summarize as summarizeUpdates } from "./lib/updates.js";
 import { SessionInvalidError } from "./lib/protocol.js";
 import { EXTRA_DEFAULTS, installExtras } from "./lib/extras.js";
+import { createGuard } from "./lib/guard.js";
 
 const session = new SessionManager();
 const DEFAULTS = {
@@ -14,6 +15,7 @@ const DEFAULTS = {
   offerToSave: true, saveWithoutAsking: false, passkeys: true, replaceChromePasswords: true, hideChromeMenu: true, hideChromeAddresses: "login", clearClipboardSeconds: 60,
   offerEmails: true, myEmails: [], learnEmails: true, passwordHealth: true, breachCheck: true, updateCheck: true,
   ...EXTRA_DEFAULTS,
+  lookalikeWarning: true, pasteWarning: true,
 };
 const CODE_HOST = "dev.keyhitch.code";
 const OLD_CODE_HOST = "dev.passbridge.code"; // the helper's host name before the rename to Keyhitch
@@ -484,6 +486,18 @@ async function codeCtx(hostname, tabId, frameId = 0) {
   return ctx;
 }
 
+// ---------- phishing warnings (src/lib/guard.js) ----------
+
+const guard = createGuard({
+  settings, hostOf, healthKey, linked: (a, b) => extras.linked(a, b),
+  records: async () => Object.values((await chrome.storage.local.get(HEALTH_KEY))[HEALTH_KEY] ?? {}),
+  hasLogins: async (hostname) => session.state === "ready" && (await session.loginNames(hostname)).length > 0,
+});
+chrome.tabs.onUpdated.addListener((tabId, info) => { if (info.status === "loading") guard.clearTab(tabId); });
+chrome.tabs.onRemoved.addListener((tabId) => guard.clearTab(tabId));
+chrome.storage.onChanged.addListener(() => guard.reset());
+session.addEventListener("state", () => guard.reset());
+
 // ---------- message API ----------
 
 // The Settings page itself, as its own tab: never a Keyhitch frame embedded in a web page.
@@ -492,6 +506,7 @@ const fromSettingsPage = (sender) => sender.url?.startsWith(`${EXT_ORIGIN}src/op
 const fromExtensionPage = (sender) => sender.id === chrome.runtime.id && sender.url?.startsWith(EXT_ORIGIN);
 
 const handlers = {
+  ...guard.pages,
   // Extension pages (popup, inline frame, options)
   async status() { return session.ensure(); },
   async requestPin({ force }) {
@@ -793,12 +808,15 @@ const handlers = {
 
 // Content scripts may only ask to open the inline UI for their own frame.
 const contentHandlers = {
+  ...guard.content,
   // `asked`: opened from the right-click menu, which works even where the list is off.
   async inlineOpen({ token: old, asked }, sender) {
     const site = hostOf(sender.url);
     if (!asked && !(await settings()).inlineSuggestions) return { enabled: false };
     if (!asked && await extras.isOff(site?.hostname, hostOf(sender.tab?.url ?? "")?.hostname)) return { enabled: false, off: true };
     if (!site?.secure || sender.tab?.id === undefined) return { enabled: false };
+    // Don't offer your email or a new password on a page Keyhitch is warning about.
+    if (await guard.isLookalike(hostOf(sender.tab.url)?.hostname ?? site.hostname)) return { enabled: false };
     // Keep the frame's token if we still know it; a restart or many open tabs can have dropped it.
     const t = inlineTargets.get(old);
     const known = t && t.tabId === sender.tab.id && t.frameId === sender.frameId && t.hostname === site.hostname;

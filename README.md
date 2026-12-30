@@ -264,7 +264,7 @@ scripts/                 helper registration for macOS
 mac/                     Keyhitch Code Helper (Swift): optional automatic code entry
 docs/images/             README pictures
 test/                    offline tests against a mock helper (node test/session.test.mjs)
-test/e2e/                browser tests: the real extension in Chromium with a fake helper (node test/e2e/run.mjs)
+test/e2e/                browser tests: the real extension in Chromium with a fake helper (node test/e2e/run.mjs, node test/e2e/features.mjs)
 ```
 
 ## Left to Apple and Chrome

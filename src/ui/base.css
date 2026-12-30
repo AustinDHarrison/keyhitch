@@ -63,6 +63,7 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; background: var(--bg); color: var(--fg); }
+body { font: inherit; } /* Chrome gives extension pages its own body font at 75% size */
 button, input { font: inherit; color: inherit; letter-spacing: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 1px; }

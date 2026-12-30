@@ -113,6 +113,22 @@
       <li><b>Clearing it.</b> Turning password health off deletes everything it stored.</li>
     </ul>
 
+    <h2 id="phishing">Phishing warnings</h2>
+    <p>Both warnings are on by default once you accept this notice, and can be turned off in Settings › Security.</p>
+    <ul>
+      <li><b>Lookalike sites.</b> On a page with a sign-in form, Keyhitch compares the page's address with a list of
+        well-known sites built into the extension and with the sites you use with Keyhitch. It looks only at the address.</li>
+      <li><b>Pasting into the wrong site.</b> When you paste into a password field on a site Keyhitch has no checked
+        password for, it works out the fingerprint of what you pasted and compares it with the ones kept for password
+        checks. If it belongs to another site, Keyhitch holds the paste and asks you. The pasted text stays in memory for
+        at most 2 minutes and is never stored.</li>
+      <li><b>Nothing is sent.</b> Both checks run on your computer. No address or password goes to any service.</li>
+      <li><b>What is stored.</b> Only the names of sites you said are fine, in this Chrome profile, until you remove them in
+        Settings.</li>
+      <li><b>No guarantee.</b> Keyhitch can miss a phishing site, and it can warn about a genuine one. No warning doesn't
+        mean a site is safe.</li>
+    </ul>
+
     <h2 id="filling">How passwords are filled and copied</h2>
     <ul>
       <li>Keyhitch fills only on secure (https) pages and in frames whose address matches the site, and fetches a

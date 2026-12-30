@@ -80,3 +80,15 @@ main > * { animation: view-in .16s var(--ease); }
 @keyframes view-in { from { opacity: 0; } }
 .fresh .code { animation: code-in .24s var(--ease); }
 @keyframes code-in { from { opacity: 0; transform: translateY(2px); } }
+
+/* Password style switch, recent passwords, "This site" */
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: var(--s3); }
+.seg button { height: 30px; border: 0; border-radius: var(--r-sm); background: transparent; box-shadow: inset 0 0 0 1px var(--line-2); font-weight: 500; font-size: 12.5px; }
+.seg button[aria-pressed="true"] { background: var(--raised); box-shadow: inset 0 0 0 1px var(--fg-2); }
+.gen .section { padding: var(--s4) 0 4px; }
+.gen .row { padding-left: 0; }
+.gen { max-height: 460px; overflow-y: auto; }
+.site-act { width: 100%; border: 0; background: none; text-align: left; }
+.site-act .u, .site-act .s { display: block; }
+.site-act .s { font-family: var(--body); }
+.health .section { padding: var(--s4) 10px 4px; }

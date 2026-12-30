@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Report a page that won't fill</title>
+  <link rel="icon" href="../../icons/32.png" />
+  <script src="../ui/theme.js"></script>
+  <link rel="stylesheet" href="../ui/base.css" />
+  <link rel="stylesheet" href="../ui/page.css" />
+  <style>
+    .report { max-width: 680px; margin: 0 auto; padding: var(--s7) var(--s5); }
+    .report h1 { font: 700 30px/1.1 var(--display); font-stretch: 125%; letter-spacing: -0.03em; margin: 0 0 var(--s3); }
+    .report p { color: var(--fg-2); }
+    .report label { display: block; font-weight: 500; margin: var(--s5) 0 var(--s2); }
+    .report textarea { width: 100%; box-sizing: border-box; padding: var(--s3); border: 0; border-radius: var(--r-md); resize: vertical;
+      background: var(--surface); color: var(--fg); box-shadow: inset 0 0 0 1px var(--line-2); font: 400 14px/1.5 var(--body); }
+    .report #details { font: 500 12px/1.5 var(--mono); }
+    .report .acts { display: flex; gap: var(--s2); margin-top: var(--s4); }
+  </style>
+</head>
+<body>
+  <main class="report">
+    <h1>Report a page that won't fill</h1>
+    <p>This is everything the report holds: the site's name and how its fields are built. It never includes anything typed in them. Change or delete what you like.</p>
+    <label for="note">What went wrong?</label>
+    <textarea id="note" rows="3" placeholder="For example: the list doesn't open on the email field"></textarea>
+    <label for="details">Details</label>
+    <textarea id="details" rows="16" spellcheck="false">Looking at the page…</textarea>
+    <div class="acts">
+      <button class="btn primary" id="send" type="button" disabled>Continue on GitHub</button>
+      <button class="btn" id="copy" type="button" disabled>Copy the report</button>
+    </div>
+    <p id="msg" role="status">Nothing has been sent. GitHub opens with the report filled in, needs a GitHub account, and shows it publicly once you submit. To report privately, copy it into <a href="https://keyhitch.com/contact" target="_blank" rel="noopener">the contact form</a>.</p>
+  </main>
+  <script type="module" src="report.js"></script>
+</body>
+</html>

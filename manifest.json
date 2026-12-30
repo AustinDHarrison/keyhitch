@@ -35,7 +35,12 @@
     "favicon",
     "privacy",
     "offscreen",
-    "clipboardRead"
+    "clipboardRead",
+    "activeTab",
+    "contextMenus",
+    "webRequest",
+    "webRequestAuthProvider",
+    "declarativeNetRequestWithHostAccess"
   ],
   "host_permissions": [
     "https://*/*",
@@ -63,7 +68,8 @@
         "http://127.0.0.1/*"
       ],
       "js": [
-        "src/content/autofill.js"
+        "src/content/autofill.js",
+        "src/content/extras.js"
       ],
       "run_at": "document_start",
       "all_frames": true
@@ -92,6 +98,13 @@
         "mac": "Command+Shift+L"
       },
       "description": "Open Keyhitch"
+    },
+    "fill-login": {
+      "suggested_key": {
+        "default": "Alt+Shift+L",
+        "mac": "MacCtrl+Shift+L"
+      },
+      "description": "Fill my login (press again for the next one)"
     }
   }
 }

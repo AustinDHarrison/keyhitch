@@ -39,7 +39,7 @@
       <button class="btn primary" type="button" id="acceptChanged">Accept</button>
     </div>
     <h1>Privacy and disclaimer</h1>
-    <p class="updated">Last updated 25 December 2026</p>
+    <p class="updated">Last updated 30 December 2026</p>
     <p>The complete privacy policy, covering this extension, the Mac helper, the website and donations, is at <a href="https://keyhitch.com/privacy" target="_blank">keyhitch.com/privacy</a>.</p>
 
     <div class="callout"><p>Keyhitch is an independent, unofficial project. It is <b>not made, endorsed or supported by
@@ -82,7 +82,7 @@
       <li><b>It removes a human check.</b> Typing the code yourself proves a person approved the pairing. With
         automatic entry, any pairing Keyhitch starts on your Mac is approved without you reading the code. Keyhitch
         only starts a pairing when you open it or ask it to fill, and Keyhitch Helper only answers Keyhitch's own
-        host launched by Chrome, Edge or Brave, but you accept this trade-off by turning it on.</li>
+        host launched by Chrome, Edge, Brave, Arc, Dia or Vivaldi, but you accept this trade-off by turning it on.</li>
       <li><b>Edit in Passwords.</b> When you press the edit button on a login in the popup, the helper opens Apple's
         Passwords app and, with the Accessibility permission, types that site's name into the app's search field. It
         types nothing else and reads nothing from the app.</li>
@@ -134,9 +134,32 @@
         breach count and a short fingerprint to spot reuse. Never the password.</li>
       <li>The breach check sends only the first 5 characters of the password's SHA-1 hash to Have I Been Pwned
         (api.pwnedpasswords.com). You can turn it off in Settings.</li>
+      <li>Sign-in memory: the site and the name of the “Sign in with” button you last pressed there. Kept in this browser
+        only, for up to 500 sites. Turning it off in Settings deletes it.</li>
+      <li>Sites where you turned the list off, sites where you've used a saved code or passkey, and addresses made with
+        Hide My Email are remembered in this browser only, so Keyhitch can leave those sites alone, skip needless
+        tips and never offer one site's private address on another.</li>
+      <li>The last five passwords Keyhitch made are held in memory until Chrome quits, in case saving one fails. Each is
+        dropped once it's saved to Apple Passwords. They are never written to disk.</li>
+      <li>Site lists for password rules, linked sites, passkeys and codes ship inside Keyhitch. Looking a site up sends nothing.</li>
+      <li>QR codes: when you ask Keyhitch to set up a verification code, it takes one picture of the tab, finds the QR code on
+        your computer and opens Apple Passwords. The picture and the key aren't kept or sent anywhere.</li>
+      <li>Page reports hold the site's name and how its fields are built, never what's typed in them. You see and can edit the
+        whole report, and it goes only where you send it. A GitHub issue is public.</li>
+      <li>Browser sign-in pop-ups: when a site asks for a name and password through Chrome itself, Keyhitch shows your logins for
+        that site and passes on only the one you pick.</li>
       <li>Update checks ask GitHub (api.github.com) for the newest release's version number, about twice a day and when
         you press Check now. They send nothing about you, though GitHub sees your IP address. Turn them off in Settings ›
         Updates. When you press Update, Keyhitch Helper downloads its new version from GitHub, checks it and installs it.</li>
+    </ul>
+    <h2 id="hme">Hide My Email (optional)</h2>
+    <p>This is off until you turn it on in Settings › Email. If you use it:</p>
+    <ul>
+      <li>Keyhitch sends requests to iCloud (icloud.com) with the icloud.com sign-in already in this browser. Chrome attaches that
+        sign-in; Keyhitch doesn't read, copy or keep it, and never sees your Apple Account password.</li>
+      <li>It asks for a new address when you press Hide My Email on a form, and creates it when you choose to use it. It sends the
+        site's name as the address's label, and a note that it was made with Keyhitch.</li>
+      <li>Apple has no official way for other software to do this. It may stop working at any time.</li>
     </ul>
     <p><b>What it doesn't do.</b> No analytics, tracking or ads, and no servers of its own. Keyhitch doesn't sell or
       share your data or use it for anything except filling and saving your logins.</p>

@@ -6,12 +6,14 @@ import { USED_KEY, recordUse } from "./lib/rank.js";
 import { NOTICE_VERSION, acceptedVersion, noticeCurrent } from "./lib/notice.js";
 import { CHECK_EVERY_MS, UPDATES_KEY, fetchLatest, summarize as summarizeUpdates } from "./lib/updates.js";
 import { SessionInvalidError } from "./lib/protocol.js";
+import { EXTRA_DEFAULTS, installExtras } from "./lib/extras.js";
 
 const session = new SessionManager();
 const DEFAULTS = {
   inlineSuggestions: true, lockOnScreenLock: false, autoLockMinutes: 0, autoCode: false,
   offerToSave: true, saveWithoutAsking: false, passkeys: true, replaceChromePasswords: true, hideChromeMenu: true, hideChromeAddresses: "login", clearClipboardSeconds: 60,
   offerEmails: true, myEmails: [], learnEmails: true, passwordHealth: true, breachCheck: true, updateCheck: true,
+  ...EXTRA_DEFAULTS,
 };
 const CODE_HOST = "dev.keyhitch.code";
 const OLD_CODE_HOST = "dev.passbridge.code"; // the helper's host name before the rename to Keyhitch
@@ -275,6 +277,7 @@ const LEARNED_KEY = "learnedEmails";
 async function learnEmail(username) {
   const email = String(username ?? "").trim().toLowerCase();
   if (!EMAIL_RE.test(email) || !(await settings()).learnEmails) return;
+  if (await extras.isPrivateAddress(email)) return; // a Hide My Email address belongs to one site
   const { [LEARNED_KEY]: list = [] } = await chrome.storage.local.get(LEARNED_KEY);
   const next = [{ email, at: Date.now() }, ...list.filter((e) => e.email !== email)].slice(0, 20);
   await chrome.storage.local.set({ [LEARNED_KEY]: next });
@@ -326,11 +329,13 @@ function checkHealth(hostname, username, password) {
 }
 async function healthSummary() {
   const { [HEALTH_KEY]: all = {} } = await chrome.storage.local.get(HEALTH_KEY);
-  const records = Object.values(all);
+  const saved = Object.values(all);
+  const enabled = (await settings()).passwordHealth;
+  const records = await extras.sameAccounts(saved);
   // Reuse is judged by site (accounts.google.com and google.com count as one).
   const issues = summarize(records.map((r) => ({ ...r, hostname: r.site ?? r.hostname, host: r.hostname })))
     .map((r) => ({ ...r, hostname: r.host }));
-  return { issues, checked: records.length, enabled: (await settings()).passwordHealth };
+  return { issues, tips: enabled ? await extras.tips(saved) : [], checked: records.length, enabled };
 }
 
 // Which login was last used on each site, so the popup can put it first (site and username only).
@@ -393,6 +398,7 @@ async function onCapture({ username, password }, sender) {
       try {
         await session.savePassword(entry.hostname, entry, entry.previous);
         await rememberFill(entry.hostname, entry);
+        await extras.forgetGenerated(entry.password);
         const token = crypto.randomUUID();
         pendingSaves.set(token, { ...entry, password: null, done: true });
         await showSavePrompt(tabId, token);
@@ -495,6 +501,7 @@ const handlers = {
     const ctx = await codeCtx(t?.hostname ?? hostname, t?.tabId ?? tabId, t?.frameId);
     try {
       const codes = await session.oneTimeCodeAccounts(t?.hostname ?? hostname, ctx);
+      if (codes.length) extras.sawSignIn(t?.hostname ?? hostname, "c");
       return { codes: codes.map(({ code, ...rest }) => rest) }; // codes themselves only on request
     } catch (e) {
       console.info("[keyhitch] code lookup failed:", e.message);
@@ -604,6 +611,7 @@ const handlers = {
     const res = await session.savePassword(p.hostname, { username: name, password: p.password },
       name === p.username ? p.previous : null);
     await rememberFill(p.hostname, { username: name, password: p.password });
+    await extras.forgetGenerated(p.password);
     pendingSaves.delete(token);
     return res;
   },
@@ -683,7 +691,7 @@ const handlers = {
   async inlineContext({ token }) {
     const t = inlineTargets.get(token);
     if (!t) throw new Error("Expired");
-    return { hostname: t.hostname, ...(await session.ensure()) };
+    return { hostname: t.hostname, ...(await extras.inlineExtras(t)), ...(await session.ensure()) };
   },
   async inlineFill({ token, login }) {
     const t = inlineTargets.get(token);
@@ -700,6 +708,7 @@ const handlers = {
     const t = inlineTargets.get(token);
     if (!t) throw new Error("Expired");
     await chrome.tabs.sendMessage(t.tabId, { type: "passkey:use" }, { frameId: t.frameId });
+    extras.sawSignIn(t.hostname, "p");
     return {};
   },
   async inlineEmails({ token }) {
@@ -727,6 +736,7 @@ const handlers = {
     const t = inlineTargets.get(token);
     if (!t) throw new Error("Expired");
     if (typeof password !== "string" || password.length < 8) throw new Error("Bad password");
+    await extras.rememberGenerated(password, t.hostname);
     await fillTab(t.tabId, t.hostname, { newPassword: password }, t.frameId);
     chrome.tabs.sendMessage(t.tabId, { type: "inline:close" }, { frameId: t.frameId }).catch(() => {});
     return { filled: true };
@@ -735,6 +745,7 @@ const handlers = {
     const site = hostOf((await chrome.tabs.get(tabId)).url);
     if (site?.hostname !== hostname) throw new Error("The page changed. Reopen and try again.");
     if (!site.secure) throw new Error("Not filling on an insecure (http) page");
+    await extras.rememberGenerated(password, hostname);
     return fillTab(tabId, hostname, { newPassword: password });
   },
   async inlineFillCode({ token, username }) {
@@ -756,9 +767,11 @@ const handlers = {
 
 // Content scripts may only ask to open the inline UI for their own frame.
 const contentHandlers = {
-  async inlineOpen(_msg, sender) {
-    if (!(await settings()).inlineSuggestions) return { enabled: false };
+  // `asked`: opened from the right-click menu, which works even where the list is off.
+  async inlineOpen({ asked }, sender) {
     const site = hostOf(sender.url);
+    if (!asked && !(await settings()).inlineSuggestions) return { enabled: false };
+    if (!asked && await extras.isOff(site?.hostname, hostOf(sender.tab?.url ?? "")?.hostname)) return { enabled: false, off: true };
     if (!site?.secure || sender.tab?.id === undefined) return { enabled: false };
     const token = crypto.randomUUID();
     inlineTargets.set(token, { tabId: sender.tab.id, frameId: sender.frameId, hostname: site.hostname });
@@ -804,6 +817,10 @@ const contentHandlers = {
     return {};
   },
 };
+
+const extras = installExtras({ session, settings, handlers, inlineTargets, hostOf, activeTab, fillTab, siteOf, extOrigin: EXT_ORIGIN });
+Object.assign(handlers, extras.handlers);
+Object.assign(contentHandlers, extras.contentHandlers);
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   const table = fromExtensionPage(sender) ? handlers : sender.tab ? contentHandlers : null;

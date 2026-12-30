@@ -2,7 +2,7 @@ import { h, rpc } from "../ui/rpc.js";
 import { PINS_KEY, USED_KEY, rankLogins } from "../lib/rank.js";
 import { icon } from "../ui/icons.js";
 import { pinView } from "../ui/pin.js";
-import { strongPassword } from "../ui/generator.js";
+import { makePassword } from "../lib/passwords.js";
 import { guardClicks, visibleNow, setPageClear } from "../ui/visibility.js";
 
 // Some pages wrap their sign-in form in effects (fades, transforms) that make Chrome report this
@@ -73,12 +73,13 @@ chrome.runtime.onMessage.addListener((m) => {
 });
 
 // Generator needs no unlock: the password is made here and only saved when you submit.
-function renderGenerator(hostname) {
-  let pw = strongPassword();
+async function renderGenerator(hostname, style) {
+  const make = async () => (await makePassword({ style, hostname, pageRules: params.get("pr") ?? "", maxLength: Number(params.get("ml")) || 0 })).password;
+  let pw = await make();
   const code = h("span", { class: "code", style: "font-size:13px;letter-spacing:.02em" }, pw);
   const use = row(() => pickNew(pw),
     h("div", { class: "txt" }, h("div", { class: "u" }, "Use strong password"), h("div", { class: "s" }, code)),
-    h("button", { class: "icon-btn", title: "Another one", onclick: (e) => { e.stopPropagation(); pw = strongPassword(); code.textContent = pw; } }, icon("refresh", 15)));
+    h("button", { class: "icon-btn", title: "Another one", onclick: async (e) => { e.stopPropagation(); pw = await make(); code.textContent = pw; } }, icon("refresh", 15)));
   rows = [use];
   sel = -1;
   root.replaceChildren(h("div", { class: "list" }, rows),
@@ -90,16 +91,43 @@ async function pickNew(pw) {
   catch (e) { root.replaceChildren(h("div", { class: "err" }, e.message), head("")); }
 }
 
-// Your own email addresses (kept in Keyhitch, no unlock needed).
-async function emailRows(hostname) {
-  let emails = [];
-  try { emails = (await rpc("inlineEmails", { token })).emails; } catch { /* none */ }
-  return emails.map((email) => row(() => pickEmail(email),
-    h("div", { class: "txt" }, h("div", { class: "u" }, email), h("div", { class: "s" }, `Use on ${hostname}`))));
+// Which "Sign in with ..." button you pressed here last. Points at the button; doesn't press it.
+const providerRow = (provider) => (provider ? [row(() => rpc("inlineProvider", { token }).catch(() => {}),
+  h("div", { class: "txt" }, h("div", { class: "u" }, `You used ${provider} here last time`), h("div", { class: "s" }, "Show me the button")))] : []);
+
+// Hide My Email: make an address, look at it, then use it or ask for another.
+function hideMyEmailRow(hostname) {
+  const u = h("div", { class: "u" }, "Hide My Email"), sub = h("div", { class: "s" }, "Make a private address for this site");
+  const again = h("button", { class: "icon-btn", title: "Another one", hidden: true, onclick: (e) => { e.stopPropagation(); offer(); } }, icon("refresh", 15));
+  let address = null, busy = false;
+  const run = async (doing, fn) => {
+    if (busy) return;
+    busy = true;
+    sub.textContent = doing;
+    try { await fn(); } catch (e) { address = null; again.hidden = true; u.textContent = "Hide My Email"; sub.textContent = e.message; }
+    busy = false;
+  };
+  const offer = () => run("Asking iCloud…", async () => {
+    ({ address } = await rpc("inlineHmeOffer", { token }));
+    u.textContent = address;
+    sub.textContent = `Use on ${hostname}. Forwards to you.`;
+    again.hidden = false;
+  });
+  const use = () => run("Creating it…", () => rpc("inlineHmeUse", { token }));
+  return row(() => (address ? use() : offer()), h("div", { class: "txt" }, u, sub), again);
 }
 
-async function renderEmails(hostname) {
-  rows = await emailRows(hostname);
+// Your own email addresses (kept in Keyhitch, no unlock needed).
+async function emailRows(hostname, hme = false) {
+  let emails = [];
+  try { emails = (await rpc("inlineEmails", { token })).emails; } catch { /* none */ }
+  return [...(hme ? [hideMyEmailRow(hostname)] : []), ...emails.map((email) => row(() => pickEmail(email),
+    h("div", { class: "txt" }, h("div", { class: "u" }, email), h("div", { class: "s" }, `Use on ${hostname}`))))];
+}
+
+async function renderEmails(ctx) {
+  const { hostname } = ctx;
+  rows = [...providerRow(ctx.provider), ...(ctx.only ? [] : await emailRows(hostname, ctx.hideMyEmail))];
   sel = -1;
   if (!rows.length) return close();
   root.replaceChildren(h("div", { class: "list" }, rows), head(hostname));
@@ -114,12 +142,12 @@ async function render() {
   if (kind === "email") {
     let ctx = {};
     try { ctx = await rpc("inlineContext", { token }); } catch { return close(); }
-    return renderEmails(ctx.hostname);
+    return renderEmails(ctx);
   }
   if (kind === "new") {
     let ctx = {};
     try { ctx = await rpc("inlineContext", { token }); } catch { return close(); }
-    return renderGenerator(ctx.hostname);
+    return renderGenerator(ctx.hostname, ctx.passwordStyle);
   }
   let ctx;
   try { ctx = await rpc("inlineContext", { token }); }
@@ -144,7 +172,7 @@ async function render() {
 
   if (!items.length && !(kind === "login" && hasPasskey)) {
     // No saved login for this site: on an email field, offer your email addresses instead.
-    if (kind === "login" && emailField) return renderEmails(ctx.hostname);
+    if (kind === "login" && (emailField || ctx.provider)) return emailField ? renderEmails(ctx) : renderEmails({ ...ctx, only: true });
     if (kind !== "otp") return close();
     // Say why instead of flashing and vanishing.
     rows = [];
@@ -174,6 +202,7 @@ async function render() {
         i === 0 && why[items.topReason] ? ` · ${why[items.topReason]}` : "")),
     kind !== "otp" ? h("kbd", {}, "↵") : null));
   if (passkeyRow) rows.unshift(passkeyRow);
+  if (kind === "login") rows.push(...providerRow(ctx.provider));
   sel = rows.length ? 0 : -1;
   root.replaceChildren(h("div", { class: "list" }, rows), head(ctx.hostname));
   highlight();

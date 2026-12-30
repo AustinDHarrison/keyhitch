@@ -18,6 +18,8 @@ let allowedBrowserTeams = [
   "EQHXZ8M8AV", // Google (Chrome, Chrome Beta/Canary)
   "UBF8T346G9", // Microsoft (Edge)
   "KL8N8XSYF4", // Brave
+  "S6N382Y83G", // The Browser Company (Arc, Dia)
+  "4XF3XNRN6Y", // Vivaldi
 ]
 
 enum PeerError: Error, CustomStringConvertible {

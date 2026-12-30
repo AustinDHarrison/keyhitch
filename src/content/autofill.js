@@ -23,6 +23,10 @@
   }
   let lastField = null;
   let host = null, frame = null, frameKind = null, token = null, disabled = false, navigating = false;
+  let siteOff = false, quiet = false; // the list is off on this site / shows as an icon first
+  let askedToken = false;
+  let forced = null;                  // { el, part }: a field picked from the right-click menu
+  let dot = null;                     // quiet mode's icon
 
   const visible = (el) => {
     const r = el.getBoundingClientRect();
@@ -88,7 +92,7 @@
     isPassword(el) || isUsername(el) ? "login" : null);
 
   function fillEmail(email) {
-    const target = lastField?.isConnected && (isEmailField(lastField) || isUsername(lastField)) ? lastField : null;
+    const target = lastField?.isConnected && (forced?.el === lastField || isEmailField(lastField) || isUsername(lastField)) ? lastField : null;
     if (!target) return false;
     setValue(target, email);
     return true;
@@ -96,6 +100,7 @@
 
   // Fill a generated password into the new-password field(s) near the anchor (and its confirm box).
   function fillNewPassword(password) {
+    if (forced?.part === "new" && forced.el.isConnected && !isPassword(forced.el)) { setValue(forced.el, password); return true; }
     const anchor = lastField?.isConnected && isPassword(lastField) ? lastField : null;
     const scope = anchor?.form ?? document;
     const pws = [...scope.querySelectorAll("input[type=password]")].filter((i) => visible(i) && !i.disabled && !i.readOnly);
@@ -136,7 +141,23 @@
     el.dispatchEvent(new Event("change", { bubbles: true }));
   }
 
+  // A field you picked yourself is filled even when Keyhitch wouldn't have recognised it.
+  function fillForced({ username, password }) {
+    const { el, part } = forced;
+    if (part === "password" || isPassword(el)) {
+      if (part !== "password" && username) { const { user } = fieldsNear(el); if (user) setValue(user, username); }
+      setValue(el, password);
+      return true;
+    }
+    if (username) setValue(el, username);
+    const scope = el.form ?? document;
+    const pw = [...scope.querySelectorAll("input[type=password]")].find((i) => visible(i) && !i.disabled && !i.readOnly);
+    if (pw && password) setValue(pw, password);
+    return true;
+  }
+
   function fillLogin({ username, password }) {
+    if (forced?.el === lastField && forced?.el.isConnected) return fillForced({ username, password });
     const anchor = lastField?.isConnected && ["login", "new"].includes(kindOf(lastField)) ? lastField : null;
     const { user, pw } = fieldsNear(anchor);
     if (!user && !pw) return false;
@@ -147,7 +168,7 @@
   }
 
   function fillCode(code) {
-    let target = lastField?.isConnected && isOtp(lastField) ? lastField : null;
+    let target = lastField?.isConnected && (isOtp(lastField) || (forced?.el === lastField && forced?.part === "otp")) ? lastField : null;
     target ??= [...document.querySelectorAll("input")].find((i) => visible(i) && isOtp(i)) ?? null;
     if (!target) return false;
     const boxes = splitBoxes(target);
@@ -162,8 +183,25 @@
   // Chrome open its own passkey/password menu right where Keyhitch's chooser goes. With the
   // setting on (default), Keyhitch removes just that token. The site's own "Sign in with
   // passkey" button still works; only Chrome's dropdown on the field goes away.
-  let hideChromeMenu = true;
-  if (alive()) chrome.storage.sync.get({ hideChromeMenu: true }).then((s) => { hideChromeMenu = s.hideChromeMenu; if (hideChromeMenu) stripAll(); }).catch(() => {});
+  // (Not on sites where you've turned Keyhitch's list off: Chrome's menu is all you have there.)
+  let hideChromeMenu = false;
+  const myKey = location.hostname.toLowerCase().replace(/^www\./, "");
+  if (alive()) Promise.all([chrome.storage.sync.get({ hideChromeMenu: true, quietList: false }), chrome.storage.local.get({ offSites: [] })]).then(([s, l]) => {
+    siteOff = l.offSites.includes(myKey);
+    quiet = s.quietList;
+    hideChromeMenu = s.hideChromeMenu && !siteOff;
+    if (hideChromeMenu) stripAll();
+    if (siteOff) { close(); window.postMessage({ __keyhitchCmd: "passkey-off" }, location.origin); }
+  }).catch(() => {});
+  try {
+    chrome.storage.onChanged.addListener((c, area) => {
+      if (area === "sync" && c.quietList) { quiet = c.quietList.newValue === true; hideDot(); }
+      if (area !== "local" || !c.offSites) return;
+      siteOff = (c.offSites.newValue ?? []).includes(myKey);
+      token = null; // ask the background again: it also knows the page around this frame
+      close();
+    });
+  } catch { /* the extension was reloaded */ }
   function strip(el) {
     if (!hideChromeMenu || !(el instanceof HTMLInputElement)) return;
     const ac = el.getAttribute("autocomplete");
@@ -185,6 +223,7 @@
   // (Used only to switch Chrome's address/email suggestions off on login pages.)
   let reportedLogin = false;
   const checkLoginPage = () => {
+    if (siteOff) return;
     const has = [...document.querySelectorAll("input")].some((i) => visible(i) && (isPassword(i) || isUsername(i) || (isEmailField(i) && isSignUp(i))));
     if (has && !reportedLogin) {
       reportedLogin = true;
@@ -271,6 +310,7 @@
   }
 
   function position() {
+    placeDot();
     if (!host || !lastField) return;
     const anchor = splitBoxes(lastField)?.[0] ?? lastField;
     const r = anchor.getBoundingClientRect();
@@ -283,29 +323,72 @@
   }
 
   function close() {
+    hideDot();
     host?.remove();
     clearInterval(clearTimer);
     host = frame = frameKind = null;
     navigating = false;
   }
 
-  async function open(field, kind) {
-    if (disabled || !alive()) return shutDown();
+  // Quiet mode: a small icon at the end of the field. It holds nothing private, so it lives in
+  // the page (in a closed shadow root); the list still opens in Keyhitch's own frame.
+  function hideDot() { dot?.host.remove(); dot = null; }
+  function placeDot() {
+    if (!dot) return;
+    if (!dot.field.isConnected || !visible(dot.field)) return hideDot();
+    const r = dot.field.getBoundingClientRect();
+    const y = r.top + r.height / 2;
+    // Step left past the site's own icon (a "show password" eye) if one is there.
+    let x = r.right - 26;
+    for (let i = 0; i < 2; i++) {
+      const at = document.elementsFromPoint(x + 10, y).find((el) => el !== dot.host);
+      if (!at || at === dot.field || at.contains(dot.field) || x - 26 < r.left) break;
+      x -= 28;
+    }
+    Object.assign(dot.host.style, { left: `${x}px`, top: `${y - 10}px` });
+  }
+  function showDot(field, kind) {
+    close();
     lastField = field;
+    const el = document.createElement("keyhitch-dot");
+    const b = document.createElement("button");
+    b.type = "button"; b.tabIndex = -1; b.title = "Show Keyhitch (or press ↓)"; b.setAttribute("aria-label", "Show Keyhitch");
+    b.style.cssText = "all:initial;display:grid;place-items:center;width:20px;height:20px;border-radius:4px;background:#D7F55B;color:#12130F;cursor:pointer;box-shadow:0 0 0 1px rgba(0,0,0,.12)";
+    b.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v15h-5.5v-3.5a4.5 4.5 0 0 0-9 0V20H2z" fill="currentColor"/></svg>';
+    b.addEventListener("pointerdown", (e) => { if (!e.isTrusted) return; e.preventDefault(); e.stopPropagation(); hideDot(); open(field, kind); });
+    el.attachShadow({ mode: "closed" }).append(b);
+    Object.assign(el.style, { position: "fixed", zIndex: "2147483646", display: "block", width: "20px", height: "20px" });
+    dot = { host: el, field, kind };
+    document.documentElement.append(el);
+    placeDot();
+  }
+  const suggest = (field, kind) => {
+    if (siteOff || disabled) return;
+    if (quiet) showDot(field, kind); else open(field, kind);
+  };
+
+  async function open(field, kind, part = null) {
+    if ((disabled && !part) || !alive()) return shutDown();
+    lastField = field;
+    forced = part ? { el: field, part } : null;
+    if (askedToken && !part) token = null; // that one came from the menu; the list may be off here
     if (!token) {
       try {
-        const res = await send({ type: "inlineOpen" });
+        const res = await send({ type: "inlineOpen", asked: !!part });
+        if (res?.ok && res.data.off) { siteOff = true; return; }
         if (!res?.ok || !res.data.enabled) { disabled = true; return; }
         token = res.data.token;
+        askedToken = !!part;
       } catch { disabled = true; return; }
+      if (lastField !== field) return; // you've moved on
     }
-    const variant = `${kind}${kind === "login" && isEmailField(field) ? "+e" : ""}`;
+    const variant = `${kind}${kind === "login" && isEmailField(field) ? "+e" : ""}${part ? "!" : ""}`;
     if (host && frameKind !== variant) close();
     if (!host) {
       host = document.createElement("keyhitch-inline");
       const shadow = host.attachShadow({ mode: "closed" });
       frame = document.createElement("iframe");
-      frame.src = chrome.runtime.getURL(`src/inline/inline.html?t=${encodeURIComponent(token)}&k=${kind}${passkeyReady && kind === "login" ? "&pk=1" : ""}${kind === "login" && isEmailField(field) ? "&e=1" : ""}`);
+      frame.src = chrome.runtime.getURL(`src/inline/inline.html?t=${encodeURIComponent(token)}&k=${kind}${passkeyReady && kind === "login" ? "&pk=1" : ""}${kind === "login" && isEmailField(field) ? "&e=1" : ""}${kind === "new" ? newRules(field) : ""}`);
       frameKind = variant;
       Object.assign(frame.style, {
         width: "320px", height: "60px", border: "0", borderRadius: "6px", colorScheme: "normal", display: "block",
@@ -320,16 +403,37 @@
     position();
   }
 
+  // What the site says about new passwords, for the generator.
+  function newRules(field) {
+    const rules = (field.getAttribute("passwordrules") ?? "").slice(0, 300);
+    return `${rules ? `&pr=${encodeURIComponent(rules)}` : ""}${field.maxLength > 0 ? `&ml=${field.maxLength}` : ""}`;
+  }
+
+  // Right-click menu: open the list on the field under the menu.
+  let menuField = null;
+  document.addEventListener("contextmenu", (e) => { if (e.isTrusted) menuField = e.composedPath()[0]; }, true);
+  function openFromMenu(part) {
+    const ok = (el) => el instanceof HTMLInputElement && el.isConnected && !el.disabled && !el.readOnly && (isPassword(el) || textLike(el));
+    const deep = () => { let a = document.activeElement; while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement; return a; };
+    const el = ok(menuField) ? menuField : ok(deep()) ? deep() : null;
+    if (!el || !["login", "password", "otp", "new"].includes(part)) return false;
+    close();
+    el.focus({ preventScroll: true });
+    open(el, part === "password" ? "login" : part, part);
+    return true;
+  }
+
   document.addEventListener("focusin", (e) => {
     const el = e.composedPath()[0];
     strip(el);
+    if (forced?.el === el) return; // the list you asked for is already on its way
     const kind = kindOf(el);
     if (kind) {
       lastField = el;
       const boxes = kind === "otp" ? splitBoxes(el) : null;
       const empty = boxes ? boxes.every((b) => !b.value) : !el.value;
-      if (empty) open(el, kind);
-    } else if (host && el !== host) close();
+      if (empty) suggest(el, kind); else hideDot();
+    } else if ((host || dot) && el !== host) close();
   }, true);
 
   document.addEventListener("pointerdown", (e) => {
@@ -340,6 +444,13 @@
   // Only real key presses: a page can dispatch synthetic keydown events on its own field, and
   // without this check it could pick a row and read what Keyhitch fills.
   document.addEventListener("keydown", (e) => {
+    if (dot && !host && e.isTrusted && e.key === "ArrowDown" && e.composedPath()[0] === dot.field) {
+      const { field, kind } = dot;
+      e.preventDefault();
+      hideDot();
+      return void open(field, kind);
+    }
+    if (dot && e.isTrusted && e.key === "Escape") hideDot();
     if (!host || !e.isTrusted) return;
     if (e.key === "Escape") return close();
     if (e.composedPath()[0] !== lastField) return;
@@ -351,8 +462,10 @@
   }, true);
 
   document.addEventListener("input", (e) => {
+    if (dot && e.composedPath()[0] === dot.field && dot.field.value) hideDot();
     if (host && e.composedPath()[0] === lastField && lastField.value && !navigating) close();
   }, true);
+  window.__keyhitchKind = kindOf; // for content/extras.js (same isolated world; pages can't see it)
   window.addEventListener("scroll", position, { passive: true, capture: true });
   window.addEventListener("resize", position, { passive: true });
 
@@ -433,7 +546,8 @@
     if (msg.type === "fill") {
       if (location.hostname !== msg.hostname) return reply({ filled: false });
       reply({ filled: msg.newPassword ? fillNewPassword(String(msg.newPassword)) : msg.code ? fillCode(String(msg.code)) : msg.email ? fillEmail(String(msg.email)) : fillLogin(msg) });
-    } else if (msg.type === "passkey:use") usePasskey();
+    } else if (msg.type === "menu:open") reply({ opened: openFromMenu(msg.kind) });
+    else if (msg.type === "passkey:use") usePasskey();
     else if (msg.type === "inline:close") close();
     else if (msg.type === "inline:resize" && frame) { frame.style.height = `${Math.min(msg.height, 380)}px`; position(); }
   });

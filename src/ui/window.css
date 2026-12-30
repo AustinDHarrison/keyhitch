@@ -1,0 +1,11 @@
+/* Small windows Keyhitch opens itself: codes from a QR code, browser sign-in. */
+body { padding: var(--s5); }
+h1 { font: 700 19px/1.15 var(--display); font-stretch: 125%; letter-spacing: -0.02em; margin: 0 0 var(--s2); }
+p { margin: 0 0 var(--s4); color: var(--fg-2); line-height: 1.45; }
+dl { margin: 0 0 var(--s4); display: grid; grid-template-columns: auto 1fr; gap: 6px var(--s4); }
+dt { color: var(--fg-2); } dd { margin: 0; font: 500 12.5px var(--mono); overflow-wrap: anywhere; }
+.acts { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+.rows { margin: 0 -10px var(--s4); max-height: 190px; overflow-y: auto; }
+.rows .row { width: 100%; border: 0; background: none; text-align: left; }
+.rows .u, .rows .s { display: block; }
+.bad { color: var(--danger); }

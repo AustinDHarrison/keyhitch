@@ -24,6 +24,7 @@ const stage = join(root, "dist", "stage");
 rmSync(join(root, "dist"), { recursive: true, force: true });
 mkdirSync(stage, { recursive: true });
 for (const dir of ["src", "icons"]) cpSync(join(root, dir), join(stage, dir), { recursive: true });
+for (const f of ["LICENSE", "NOTICE"]) cpSync(join(root, f), join(stage, f));
 delete manifest.key;
 writeFileSync(join(stage, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 

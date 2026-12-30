@@ -12,5 +12,30 @@ src/lib/session.js and src/lib/protocol.js are a port of that work.
 Verification-code commands (16 and 17) and password saving (command 6) follow
 the protocol notes in bendews/apw (https://github.com/bendews/apw).
 
+Also included:
+- src/vendor/jsQR.js: jsQR 1.4.0 (https://github.com/cozmo/jsQR), Apache License 2.0.
+- src/data/password-rules.json and src/data/shared-sites.json: from Apple's
+  password-manager-resources (https://github.com/apple/password-manager-resources),
+  Copyright 2020 - 2026 Apple Inc., MIT License. Reformatted.
+- src/data/sign-in-options.json: data sourced from 2FA Directory by 2factorauth
+  (https://2fa.directory), Copyright 2021 2factorauth and contributors, MIT License; and from
+  the Passkeys Directory by 2factorauth (https://passkeys.2fa.directory), CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/). Merged and reduced to what each site offers.
+- src/data/words.txt: the EFF large wordlist by the Electronic Frontier Foundation
+  (https://www.eff.org/dice), CC BY 3.0 US (https://creativecommons.org/licenses/by/3.0/us/).
+
+MIT License (for the parts marked so above): Permission is hereby granted, free of charge, to
+any person obtaining a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+Software, and to permit persons to whom the Software is furnished to do so, subject to the
+following conditions: The above copyright notice and this permission notice shall be included
+in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS",
+WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
 Apple, iCloud, iCloud Keychain and macOS are trademarks of Apple Inc.
 Keyhitch is not affiliated with, endorsed by or supported by Apple.

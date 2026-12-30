@@ -1,7 +1,7 @@
 import { groupCode, h, rpc, siteIcon, totpRemaining } from "../ui/rpc.js";
 import { icon } from "../ui/icons.js";
 import { pinView } from "../ui/pin.js";
-import { strongPassword } from "../ui/generator.js";
+import { makePassword } from "../lib/passwords.js";
 import { PINS_KEY, USED_KEY, rankLogins } from "../lib/rank.js";
 
 const $ = (id) => document.getElementById(id);
@@ -22,9 +22,10 @@ const codesExpired = () => revealed.size > 0 && windowNow() !== revealedWindow;
 
 $("lock").append(icon("lock", 16));
 $("gen").append(icon("wand", 16));
+$("more").append(icon("more", 16));
 $("settings").append(icon("gear", 16));
 
-let health = { issues: [], checked: 0 };
+let health = { issues: [], tips: [], checked: 0 };
 const issueFor = (hostname, username) => health.issues.find((i) => i.username === username &&
   (i.hostname === hostname || i.hostname.endsWith(`.${hostname}`) || hostname.endsWith(`.${i.hostname}`)));
 const ISSUE_LABEL = { breached: "Leaked", reused: "Reused", weak: "Weak" };
@@ -367,27 +368,76 @@ async function showList() {
 // Password generator (works locked or unlocked; nothing is saved until you submit a form).
 let lastView = null;
 const back = () => h("button", { class: "icon-btn", title: "Back", "aria-label": "Back", onclick: () => lastView?.() }, icon("arrowLeft", 15));
-function showGenerator() {
+async function showGenerator() {
   if (main.querySelector(".gen")) return lastView?.();
   setTitle("Strong password");
-  let pw = strongPassword();
+  let { passwordStyle: style } = await chrome.storage.sync.get({ passwordStyle: "apple" });
+  let pw = "", siteRules = false;
+  const rulesNote = h("div", { class: "note" });
+  const make = async () => {
+    ({ password: pw, siteRules } = await makePassword({ style, hostname: site.hostname }));
+    paint();
+    rulesNote.textContent = siteRules ? `Made to fit ${site.hostname}'s password rules.` : "";
+    rulesNote.hidden = !siteRules;
+  };
   const pwEl = h("div", { class: "pw" });
   const paint = () => pwEl.replaceChildren(...[...pw].map((c) => (/\d/.test(c) ? h("span", { class: "dg" }, c) : c)));
-  paint();
+  await make();
+  const styles = h("div", { class: "seg", role: "group", "aria-label": "Style" }, ...[["apple", "Letters and digits"], ["words", "Words"]].map(([v, label]) => {
+    const b = h("button", { type: "button", "aria-pressed": String(v === style), onclick: () => {
+      style = v;
+      chrome.storage.sync.set({ passwordStyle: v });
+      styles.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      make();
+    } }, label);
+    return b;
+  }));
+  const recentBox = h("div");
+  rpc("recentGenerated").then(({ list }) => {
+    if (!list.length) return;
+    recentBox.append(h("div", { class: "section eyebrow" }, "Made since Chrome opened"), ...list.map((r) => h("div", { class: "row", onclick: () => copyText(r.password, "password") },
+      h("div", { class: "txt" }, h("div", { class: "u" }, r.hostname || "Copied"), h("div", { class: "s" }, `${r.password.slice(0, 4)}…, ${new Date(r.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`)),
+      h("button", { class: "icon-btn", title: "Copy this password", "aria-label": "Copy this password", onclick: (e) => { e.stopPropagation(); copyText(r.password, "password"); } }, icon("copy", 15)))));
+  }).catch(() => {});
   const canFill = site.secure && site.tabId !== undefined;
   main.replaceChildren(h("div", { class: "pane gen" },
     h("div", { class: "pane-head" }, back(), h("b", {}, "Strong password")),
-    pwEl,
+    styles, pwEl, rulesNote,
     h("div", { class: `row-btns ${canFill ? "" : "two"}` },
-      h("button", { class: "key", onclick: () => { pw = strongPassword(); paint(); } }, h("span", {}, "New"), icon("refresh", 14)),
-      h("button", { class: "key", onclick: async () => { await copyText(pw, "password"); } }, h("span", {}, "Copy"), h("kbd", {}, "⌘C")),
+      h("button", { class: "key", onclick: make }, h("span", {}, "New"), icon("refresh", 14)),
+      h("button", { class: "key", onclick: async () => { await copyText(pw, "password"); rpc("generated", { password: pw, hostname: site.hostname }).catch(() => {}); } }, h("span", {}, "Copy"), h("kbd", {}, "⌘C")),
       canFill ? h("button", { class: "key primary", onclick: async () => {
         try { await rpc("fillNew", { tabId: site.tabId, hostname: site.hostname, password: pw }); window.close(); }
         catch (e) { toast(e.message, false); }
       } }, h("span", {}, "Fill"), h("kbd", {}, "↵")) : null),
-    h("div", { class: "note" }, "Fill puts it in this page's new-password fields. When you submit the form, Keyhitch offers to save it to Apple Passwords.")));
+    h("div", { class: "note" }, "Fill puts it in this page's new-password fields. When you submit the form, Keyhitch offers to save it to Apple Passwords."),
+    recentBox));
 }
 $("gen").addEventListener("click", showGenerator);
+
+// Things to do with the site you're on.
+async function showSite() {
+  if (main.querySelector(".site")) return lastView?.();
+  setTitle("This site");
+  const host = site.hostname;
+  const info = host ? await rpc("siteInfo", { hostname: host }).catch(() => null) : null;
+  const act = (title, sub, onclick) => h("button", { class: "row site-act", type: "button", onclick },
+    h("span", { class: "txt" }, h("span", { class: "u" }, title), h("span", { class: "s" }, sub)));
+  const go = (type) => async () => { try { await rpc(type); window.close(); } catch (e) { toast(e.message, false); } };
+  const rows = !info ? [h("div", { class: "empty" }, "Open a website to see what you can do there.")] : [
+    act(info.off ? "Show my logins under fields here" : "Don't show my logins under fields here",
+      info.off ? `The list is off on ${host}` : "The popup and right-click menu still work", async () => {
+        await rpc("siteToggle", { hostname: host, off: !info.off });
+        main.replaceChildren();
+        await showSite();
+      }),
+    act("Set up a verification code", "Reads the QR code on this page and opens Apple Passwords", go("startQr")),
+    act("Report a page that won't fill", "You see everything before it's sent", go("startReport")),
+  ];
+  if (info?.provider) rows.unshift(h("div", { class: "note", style: "margin:0;padding:4px 10px 8px" }, `You used Sign in with ${info.provider} here last time.`));
+  main.replaceChildren(h("div", { class: "pane site" }, h("div", { class: "pane-head" }, back(), h("b", {}, host ?? "This site")), rows));
+}
+$("more").addEventListener("click", showSite);
 
 // Password health: issues found in passwords Keyhitch has filled, copied, saved or checked.
 async function showHealth() {
@@ -427,7 +477,16 @@ async function showHealth() {
           chrome.tabs.create({ url: `https://${i.hostname}/.well-known/change-password` }) }, "Change password"),
         h("button", { class: "icon-btn", title: "Hide for now (it comes back if the password is still a problem next time)", "aria-label": "Dismiss", onclick: async () => {
           health = await rpc("healthForget", { hostname: i.hostname, username: i.username }); paint(); } }, "✕"))))
-      : [h("div", { class: "empty" }, health.checked ? "No problems found in the passwords checked so far." : "Nothing checked yet. Passwords are checked as you use them.")]));
+      : health.tips?.length ? [] : [h("div", { class: "empty" }, health.checked ? "No problems found in the passwords checked so far." : "Nothing checked yet. Passwords are checked as you use them.")]));
+    // Sites you use that offer a safer way in. The list ships with Keyhitch; nothing is looked up.
+    if (health.tips?.length) list.append(h("div", { class: "section eyebrow" }, h("span", {}, "Safer ways to sign in"), h("span", {}, String(health.tips.length))),
+      ...health.tips.slice(0, 20).map((t) => h("div", { class: "row health-row" },
+        h("div", { class: "txt" }, h("div", { class: "u" }, t.site),
+          h("div", { class: "s" }, t.passkey ? "Lets you sign in with a passkey" : "Supports verification codes, which Apple Passwords can store")),
+        h("div", { class: "acts" },
+          t.help ? h("button", { class: "btn", title: "Opens the site's own help page", onclick: () => chrome.tabs.create({ url: t.help }) }, "How to") : null,
+          h("button", { class: "icon-btn", title: "Don't suggest this", "aria-label": "Don't suggest this", onclick: async () => {
+            health = await rpc("tipHide", { site: t.site }); paint(); } }, "✕")))));
   };
   main.replaceChildren(h("div", { class: "pane health" },
     h("div", { class: "pane-head" }, back(), h("b", {}, "Password checks")),

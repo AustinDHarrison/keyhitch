@@ -23,6 +23,7 @@ BROWSER_DIRS=(
   "$HOME/Library/Application Support/BraveSoftware/Brave-Browser"
   "$HOME/Library/Application Support/Microsoft Edge"
   "$HOME/Library/Application Support/Arc/User Data"
+  "$HOME/Library/Application Support/Dia/User Data"
   "$HOME/Library/Application Support/Vivaldi"
 )
 

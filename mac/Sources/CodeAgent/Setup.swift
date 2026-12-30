@@ -15,7 +15,7 @@ enum Setup {
   static let browsers: [(folder: String, name: String)] = [
     ("Google/Chrome", "Chrome"), ("Google/Chrome Beta", "Chrome Beta"), ("Google/Chrome Canary", "Chrome Canary"),
     ("Chromium", "Chromium"), ("BraveSoftware/Brave-Browser", "Brave"), ("Microsoft Edge", "Edge"),
-    ("Arc/User Data", "Arc"), ("Vivaldi", "Vivaldi"),
+    ("Arc/User Data", "Arc"), ("Dia/User Data", "Dia"), ("Vivaldi", "Vivaldi"),
   ]
 
   static var home: URL { FileManager.default.homeDirectoryForCurrentUser }

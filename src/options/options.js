@@ -5,6 +5,7 @@ const DEFAULTS = {
   inlineSuggestions: true, lockOnScreenLock: false, autoLockMinutes: 0, autoCode: false,
   offerToSave: true, saveWithoutAsking: false, passkeys: true, replaceChromePasswords: true, hideChromeMenu: true, hideChromeAddresses: "login", clearClipboardSeconds: 60,
   offerEmails: true, learnEmails: true, passwordHealth: true, breachCheck: true, updateCheck: true,
+  quietList: false, passwordStyle: "apple", rememberProvider: true, browserSignIn: true, hideMyEmail: false,
 };
 const $ = (id) => document.getElementById(id);
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -45,6 +46,7 @@ for (const b of document.querySelectorAll("[data-open]")) {
 chrome.commands.getAll().then((cmds) => {
   const key = cmds.find((c) => c.name === "_execute_action")?.shortcut;
   $("shortcut").textContent = key ? key.replace(/\+/g, "") : "Not set";
+  $("fillShortcut").textContent = cmds.find((c) => c.name === "fill-login")?.shortcut?.replace(/\+/g, "") || "Not set";
 }).catch(() => {});
 
 // ---------- status: the setup chain, one line ----------
@@ -101,6 +103,29 @@ async function renderNever() {
   $("neverVal").textContent = sites.length ? `${sites.length} site${sites.length === 1 ? "" : "s"}` : "None";
 }
 renderNever();
+
+async function renderOff() {
+  const { sites } = await rpc("siteList").catch(() => ({ sites: [] }));
+  $("offList").replaceChildren(...sites.map((host) =>
+    chip(host, `Show the list on ${host} again`, async () => { await rpc("siteToggle", { hostname: host, off: false }); renderOff(); })));
+  $("offVal").textContent = sites.length ? `${sites.length} site${sites.length === 1 ? "" : "s"}` : "None";
+}
+renderOff();
+
+// Hide My Email only stays on if iCloud answers.
+const hmeNote = $("hmeNote"), hmeText = hmeNote.textContent;
+$("hideMyEmail").addEventListener("change", async (e) => {
+  if (!e.target.checked) { hmeNote.textContent = hmeText; return; }
+  hmeNote.textContent = "Asking iCloud…";
+  const r = await rpc("hmeCheck").catch((err) => ({ state: "error", error: err.message }));
+  if (r.state === "ok") { hmeNote.textContent = "Ready. Look for it on sign-up forms."; return; }
+  e.target.checked = false;
+  chrome.storage.sync.set({ hideMyEmail: false });
+  const link = (text, href) => { const a = document.createElement("a"); a.textContent = text; a.href = href; a.target = "_blank"; return a; };
+  if (r.state === "signed-out") hmeNote.replaceChildren("You're signed out of iCloud here. ", link("Sign in to icloud.com", "https://www.icloud.com/"), ", then turn this on again.");
+  else if (r.state === "notice") hmeNote.replaceChildren("Read and accept the ", link("updated privacy notice", chrome.runtime.getURL("src/legal/legal.html?updated=1")), " first.");
+  else hmeNote.textContent = `Couldn't turn it on. ${r.error ?? ""}`;
+});
 
 const emailsBox = $("myEmails");
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

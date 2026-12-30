@@ -6,7 +6,7 @@ const LOWER = "abcdefghijkmnopqrstuvwxyz"; // no l (confusable)
 const UPPER = "ABCDEFGHJKLMNPQRSTUVWXYZ";  // no I, O
 const DIGIT = "23456789";                  // no 0, 1
 
-function randInt(n) {
+export function randInt(n) {
   const max = Math.floor(0x100000000 / n) * n;
   const buf = new Uint32Array(1);
   do crypto.getRandomValues(buf); while (buf[0] >= max);

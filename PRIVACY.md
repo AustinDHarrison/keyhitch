@@ -31,6 +31,18 @@ the email addresses you enter in its settings, and the address of the page you a
   GitHub sees your IP address, as any website does. Turn it off in Settings › Updates. When you
   press Update, Keyhitch Helper downloads its new version from the same GitHub release.
 
+- Remembered in this browser only, never synced: the "Sign in with" button you last pressed on each
+  site (can be turned off, which deletes it), sites where you turned the list off, sites where you've
+  used a saved code or passkey, and addresses made with Hide My Email.
+- The last five generated passwords are held in memory until Chrome quits, and dropped once saved.
+- Setting up a code from a QR code takes one picture of the tab when you ask, reads it on your
+  computer and discards it.
+- A page report holds the site's name and how its fields are built, never what's typed in them. You
+  see all of it first, and it goes only where you send it. GitHub issues are public.
+- Hide My Email (optional, off by default) sends requests to icloud.com using the sign-in already in
+  your browser. Keyhitch doesn't read or keep that sign-in. It sends the site's name as the
+  address's label.
+
 **What it doesn't do.** No analytics, no tracking, no ads, no servers of its own. Keyhitch does
 not sell or share data, and does not use it for anything except filling and saving your logins.
 

@@ -5,13 +5,19 @@
 // the change is listed at the top until they accept it. A new data-handling feature must not
 // switch itself on until noticeCurrent() is true, so the notice comes before the change.
 
-export const NOTICE_VERSION = 2;
+export const NOTICE_VERSION = 3;
 
 /** What changed in each version, in plain words. Shown above the notice after an update. */
 export const CHANGES = {
   2: [
     "Keyhitch now checks GitHub for a newer version about twice a day. It asks only for the newest version number and sends nothing about you; GitHub sees your IP address, as with any website. You can turn this off in Settings › Updates.",
     "When you press Update, Keyhitch Helper downloads its new version from GitHub, checks it and installs it. It contacts nothing else.",
+  ],
+  3: [
+    "Keyhitch can remember which “Sign in with” button (Google, Apple and so on) you last pressed on each site, so you don't make a second account. It keeps the site and the button's name in this browser only. Turn it off in Settings › Filling, which also deletes the list.",
+    "Hide My Email is new and off until you turn it on. It uses this browser's icloud.com sign-in to ask iCloud for a private address, and sends iCloud the site's name as the address's label.",
+    "Reading a QR code to set up verification codes takes one picture of the tab, only when you ask. The picture stays on your computer and isn't kept.",
+    "Reporting a page that won't fill shows you the whole report first. Nothing is sent unless you send it.",
   ],
 };
 

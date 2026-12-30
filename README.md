@@ -75,7 +75,7 @@ Apple Passwords, and Chrome's own "Save password?" prompt stays out of the way u
 ## Install
 
 You need a Mac with macOS 14 (Sonoma) or later and iCloud Keychain turned on. Keyhitch works in
-Chrome, Edge and Brave.
+Chrome, Edge, Brave, Arc, Dia and Vivaldi.
 
 1. **Add the extension.** Download this repository (or `git clone https://github.com/AustinDHarrison/keyhitch`),
    open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick the folder.
@@ -115,7 +115,8 @@ To see the first run again without losing your setup, run `./scripts/first-run-s
 a throwaway Chrome profile and puts your real setup back when that window quits (or with `--restore`).
 
 You need a Mac with macOS 14 (Sonoma) or later and iCloud Keychain turned on. Keyhitch works in
-Chrome, Edge and Brave.
+Chrome, Edge, Brave, Arc, Dia and Vivaldi (the last three are new and need the newest Keyhitch Helper for
+automatic code entry).
 
 ### 1. Get the code
 
@@ -222,6 +223,24 @@ binary. As a fallback, the extension also tries `com.apple.passwordmanager`.
   never in Settings), but only if it's still what's on the clipboard.
 - **Autofill safety:** fills only on https (or localhost), only into frames whose hostname
   matches the site, and fetches the password only at the moment you fill or copy.
+
+- **Quiet mode and per-site off:** Settings can show a small icon in the field instead of opening the
+  list. The ⋯ button in the popup turns the list off for one site.
+- **Fill with one shortcut:** ⌃⇧L fills the login the popup would put first. Press it again for the next one.
+- **Right-click menu:** fill a login, only the password, a code or a new password into any field, even
+  one Keyhitch doesn't recognise.
+- **Codes from a QR code:** right-click a site's QR code to open it in Apple Passwords. It's read on
+  your Mac with [jsQR](https://github.com/cozmo/jsQR).
+- **Password rules:** generated passwords follow the site's own rules or
+  [Apple's public list](https://github.com/apple/password-manager-resources). Words are an option too.
+- **Safer sign-in tips:** Password checks points out sites you use that offer passkeys or codes, from the
+  [2FA Directory](https://2fa.directory) and [Passkeys Directory](https://passkeys.2fa.directory) lists
+  that ship with Keyhitch.
+- **"Sign in with" memory:** reminds you which button you used last on a site.
+- **Browser sign-in pop-ups:** on https sites that use Chrome's plain name and password box, pick a saved login.
+- **Hide My Email (optional):** makes a private address on sign-up forms, using your icloud.com sign-in.
+  Needs iCloud+. It uses the same requests as icloud.com's own page, which Apple can change at any time.
+- **Reporting a page:** the ⋯ button builds a report of how a form is made, for you to check and send.
 
 ## Releases and auto-update
 

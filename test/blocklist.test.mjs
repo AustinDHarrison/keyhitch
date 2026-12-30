@@ -14,14 +14,14 @@ assert.deepEqual(candidates("x.fake.web.app"), ["x.fake.web.app", "fake.web.app"
 const dir = mkdtempSync(join(tmpdir(), "keyhitch-list-"));
 const script = fileURLToPath(new URL("../scripts/build-phishing-list.mjs", import.meta.url));
 const many = Array.from({ length: 3000 }, (_, i) => `site${i}.example`);
-writeFileSync(join(dir, "d.txt"), ["www.evil.example", "fake.web.app", "web.app", "popular7.test", "docs.google.com", "bad host", "", ...many].join("\n"));
+writeFileSync(join(dir, "d.txt"), ["www.evil.example", "fake.web.app", "web.app", "popular7.test", "docs.google.com", "bad host", "", "bucket1.s3.amazonaws.com", "amazonaws.com", "203.0.113.9", ...many].join("\n"));
 writeFileSync(join(dir, "p.csv"), Array.from({ length: 1500 }, (_, i) => `${i + 1},popular${i}.test`).join("\r\n"));
 const build = (min, ...extra) => execFileSync(process.execPath, [script, "d.txt", "p.csv", ...extra], { cwd: dir, env: { ...process.env, MIN_ENTRIES: String(min) }, stdio: "pipe" });
 build(100);
 const info = JSON.parse(readFileSync(join(dir, "dist-list/phishing-list.json"), "utf8")), bin = new Uint8Array(readFileSync(join(dir, "dist-list/phishing-list.bin")));
-assert.equal(info.count, 3002);
-for (const h of ["evil.example", "www.evil.example", "login.evil.example", "fake.web.app", "site0.example", "site2999.example"]) assert.ok(await listed(bin, h), h);
-for (const h of ["example.com", "other.web.app", "web.app", "popular7.test", "docs.google.com", "site3000.example"]) assert.ok(!(await listed(bin, h)), h);
+assert.equal(info.count, 3004);
+for (const h of ["evil.example", "www.evil.example", "login.evil.example", "fake.web.app", "bucket1.s3.amazonaws.com", "203.0.113.9", "site0.example", "site2999.example"]) assert.ok(await listed(bin, h), h);
+for (const h of ["example.com", "other.web.app", "web.app", "amazonaws.com", "bucket2.s3.amazonaws.com", "203.0.113.8", "popular7.test", "docs.google.com", "site3000.example"]) assert.ok(!(await listed(bin, h)), h);
 assert.ok(!(await listed(new Uint8Array(), "evil.example")));
 
 // Broken inputs leave the old list alone.

@@ -44,6 +44,10 @@ if CommandLine.arguments.contains("--dump") {
   exit(0)
 }
 
+// Chrome can quit while a request is waiting (up to 30 s for a code). Writing the reply to the
+// closed socket would otherwise end the agent.
+signal(SIGPIPE, SIG_IGN)
+
 CodeReader.promptForAccess()
 
 let peerCheck: PeerCheck

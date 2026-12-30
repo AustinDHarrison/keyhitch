@@ -9,7 +9,10 @@ const de = (s) => fromHex(s);
 export class MockHelper {
   pin = String(Math.floor(100000 + Math.random() * 900000));
   sessions = 0;
-  constructor(send) { this.send = send; this.K = null; }
+  constructor(send, { site = "github.com", logins } = {}) {
+    this.send = send; this.K = null; this.site = site;
+    this.logins = logins ?? [{ username: "octocat", password: "hunter2" }];
+  }
   async onMessage(m) {
     if (m.cmd === 14) return this.send({ cmd: 14, capabilities: { secretSessionVersion: 1, shouldUseBase64: false } });
     if (m.cmd === 2 && m.msg.QID === "m0") {
@@ -48,14 +51,15 @@ export class MockHelper {
       }
       const otpHost = req.frameURLs ? new URL(req.frameURLs[0]).hostname : null;
       const res = otpHost !== null
-        ? (otpHost === "github.com"
+        ? (otpHost === this.site
           ? { STATUS: 0, RequiresUserAuthenticationToFill: true, Entries: [
-              { username: "octocat", domain: "github.com", source: "totp", code: m.cmd === 17 && req.username === "octocat" && req.ACT === 2 ? "123456" : null },
-              { username: "second", domain: "github.com", source: "totp", code: m.cmd === 17 && req.username === "second" && req.ACT === 2 ? "654321" : null },
-              { username: "nocode", domain: "github.com", source: "totp", code: null }] }
+              { username: "octocat", domain: this.site, source: "totp", code: m.cmd === 17 && req.username === "octocat" && req.ACT === 2 ? "123456" : null },
+              { username: "second", domain: this.site, source: "totp", code: m.cmd === 17 && req.username === "second" && req.ACT === 2 ? "654321" : null },
+              { username: "nocode", domain: this.site, source: "totp", code: null }] }
           : { STATUS: 3 })
-        : req.URL === "github.com"
-        ? { STATUS: 0, Entries: m.cmd === 4 ? [{ USR: "octocat", sites: ["github.com"] }] : [{ USR: req.USR, PWD: "hunter2", sites: ["github.com"] }] }
+        : req.URL === this.site && (m.cmd === 4 || this.logins.some((l) => l.username === req.USR))
+        ? { STATUS: 0, Entries: m.cmd === 4 ? this.logins.map((l) => ({ USR: l.username, sites: [this.site] }))
+          : this.logins.filter((l) => l.username === req.USR).map((l) => ({ USR: l.username, PWD: l.password, sites: [this.site] })) }
         : { STATUS: 3, Entries: [] };
       const iv = randomBytes(16);
       const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(res))));

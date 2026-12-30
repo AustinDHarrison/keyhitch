@@ -145,8 +145,18 @@ export class SessionManager extends EventTarget {
   }
 
   /** Step 2: prove knowledge of the PIN; on success the session key is cached in memory. */
+  // One at a time: the code can be typed and filled in by the Mac helper at the same moment, and
+  // a second try after the first one worked would throw the new session away.
+  #submitting = null;
   async submitPin(pin) {
     if (!/^\d{6}$/.test(pin)) throw new Error("Enter the 6-digit code");
+    while (this.#submitting) await this.#submitting.catch(() => {});
+    if (this.state === "ready") return;
+    this.#submitting = this.#submitPin(pin).finally(() => { this.#submitting = null; });
+    return this.#submitting;
+  }
+
+  async #submitPin(pin) {
     const srp = this.srp;
     if (!srp?.B) throw new Error("Request a code first");
     try {
@@ -166,6 +176,7 @@ export class SessionManager extends EventTarget {
       if (pake.ErrCode === 1) throw new Error("That code didn't match. Try again.");
       if (pake.ErrCode !== 0) throw new Error(`Verification failed (code ${pake.ErrCode})`);
       if (!(await srp.verifyHAMK(M, srp.deserialize(pake.HAMK)))) throw new Error("Helper proof mismatch");
+      if (this.srp !== srp) throw new Error("A newer code was requested. Enter that one.");
     } catch (e) {
       srp.K = undefined;
       throw e;
@@ -195,6 +206,7 @@ export class SessionManager extends EventTarget {
     if (!payload) return { STATUS: reply.STATUS ?? QueryStatus.NO_RESULTS };
     if (typeof payload === "string") payload = JSON.parse(payload);
     const smsg = typeof payload.SMSG === "string" ? JSON.parse(payload.SMSG) : payload.SMSG;
+    if (!smsg) return { STATUS: payload.STATUS ?? reply.STATUS ?? QueryStatus.GENERIC_ERROR };
     if (smsg.TID !== srp.username) throw new SessionInvalidError("Reply was for another session");
     let res;
     try { res = await srp.decrypt(srp.deserialize(smsg.SDATA)); }
@@ -232,6 +244,11 @@ export class SessionManager extends EventTarget {
       if (res.STATUS !== QueryStatus.SUCCESS) throw statusError(res.STATUS);
       const e = res.Entries?.[0];
       if (!e) throw new Error("No password returned");
+      // After a request timed out (say, Touch ID left waiting), its reply can turn up as the answer
+      // to this one. Never hand over another login's password.
+      if (this.helper.overdue.has(Command.GET_PASSWORD_FOR_LOGIN_NAME) && !sameEntry(e, login)) {
+        throw new Error("That was the answer to an earlier request. Try again.");
+      }
       return { username: e.USR, password: e.PWD };
     });
   }
@@ -331,6 +348,11 @@ export class SessionManager extends EventTarget {
   }
 
 
+}
+
+function sameEntry(e, login) {
+  if ((e.USR ?? "").toLowerCase() !== (login.username ?? "").toLowerCase()) return false;
+  return !e.sites?.length || !login.sites?.length || e.sites.some((s) => login.sites.includes(s));
 }
 
 // Replies carry either an Entries array or Entry_0, Entry_1, ... keys.

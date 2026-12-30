@@ -13,7 +13,6 @@
   function shutDown() {
     if (dead) return;
     dead = true;
-    disabled = true;
     try { close(); } catch { /* ignore */ }
   }
   function send(msg) {
@@ -22,7 +21,10 @@
     catch { shutDown(); return Promise.resolve(null); }
   }
   let lastField = null;
-  let host = null, frame = null, frameKind = null, token = null, disabled = false, navigating = false;
+  let host = null, frame = null, frameKind = null, token = null, navigating = false, filling = false, openId = 0;
+  // Fields seen as passwords. "Show password" buttons turn them into text fields; they're still passwords.
+  const secrets = new WeakSet();
+  const noteSecret = (el) => { if (isPassword(el)) secrets.add(el); };
 
   const visible = (el) => {
     const r = el.getBoundingClientRect();
@@ -43,9 +45,10 @@
     return false;
   };
   const hintOf = (el) => `${el.name} ${el.id} ${el.placeholder} ${el.getAttribute("aria-label") ?? ""} ${el.labels?.[0]?.textContent ?? ""}`;
-  const textLike = (el) => el instanceof HTMLInputElement && ["text", "email", "tel", "number", ""].includes(el.type);
+  const textLike = (el) => el instanceof HTMLInputElement && ["text", "email", "tel", "number", ""].includes(el.type) && !secrets.has(el);
 
   const isPassword = (el) => el instanceof HTMLInputElement && el.type === "password";
+  const isSecret = (el) => isPassword(el) || (el instanceof HTMLInputElement && el.type === "text" && secrets.has(el));
 
   // Codes that aren't sign-in codes: checkout, address and payment fields.
   const NOT_OTP_HINT = /zip|postal|post.?code|promo|coupon|discount|voucher|gift|redeem|referr|invit|country|area.?code|dial|sort.?code|swift|bic\b|iban|routing|tracking|product|sku|cvc|cvv|csc|captcha/i;
@@ -61,6 +64,8 @@
     return OTP_HINT.test(hintOf(el)) && (max <= 0 || (max >= 4 && max <= 10));
   };
 
+  // Whole words, so "design" or "blog" on a contact page doesn't count.
+  const ACCOUNT_TEXT = /\b(sign|log)[\s-]?(in|on|into|up)\b|\blogin\b|\bregister\b|create (an |your )?account|einlogg|inlogg|logga in|zalog/i;
   const isUsername = (el) => {
     if (!textLike(el) || el.type === "number" || isOtp(el)) return false;
     const ac = (el.autocomplete || "").toLowerCase();
@@ -70,10 +75,39 @@
     if (!ac.includes("email") && el.type !== "email" && !USER_HINT.test(hintOf(el))) return false;
     const scope = el.form ?? document;
     return !!scope.querySelector("input[type=password]") ||
-      /sign|log/i.test(`${scope.textContent?.slice(0, 2000) ?? ""} ${document.title}`);
+      ACCOUNT_TEXT.test(`${scope.textContent?.slice(0, 2000) ?? ""} ${document.title}`);
   };
 
-  const NEW_HINT = /sign.?up|create (an |your )?account|register|join|new password|choose a password|set a password|change password|reset password/i;
+  const SIGN_IN = /\b(sign|log)[\s-]?(in|on|into)\b|\blogin\b/i;
+  const SIGN_UP = /sign.?up|create (an |your |a )?(new )?account|\bregister\b|\bjoin\b|new password|(choose|set|change|reset|create) (a |your )?password/i;
+  // The form's own words, without links and buttons: "No account? Sign up" sits on most sign-in forms.
+  function ownText(scope) {
+    const top = scope === document ? document.body : scope;
+    if (!top) return "";
+    const walk = document.createTreeWalker(top, NodeFilter.SHOW_TEXT);
+    let out = "";
+    for (let i = 0; i < 600 && out.length < 3000 && walk.nextNode(); i++) {
+      if (!walk.currentNode.parentElement?.closest("a, button, [role=button], script, style, noscript")) out += `${walk.currentNode.data} `;
+    }
+    return out;
+  }
+  /** Is this field on a form for a new account or password? Unclear forms count as sign-in, which also offers emails. */
+  function isSignUp(el) {
+    const scope = el.form ?? document;
+    if (scope.querySelector("input[autocomplete~='new-password']")) return true;
+    if ([...scope.querySelectorAll("input[type=password]")].filter(visible).length >= 2) return true;
+    if (scope.querySelector("input[autocomplete~='current-password']")) return false;
+    if (SIGN_UP.test(hintOf(el))) return true;
+    // The first button after the field that says either one.
+    for (const b of scope.querySelectorAll("button, input[type=submit], [role=button]")) {
+      if (!(el.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+      const text = `${b.textContent ?? ""} ${b.value ?? ""} ${b.getAttribute("aria-label") ?? ""}`;
+      if (SIGN_IN.test(text)) return false;
+      if (SIGN_UP.test(text)) return true;
+    }
+    const text = ownText(scope);
+    return !SIGN_IN.test(text) && SIGN_UP.test(text);
+  }
   function isNewPassword(el) {
     if (!isPassword(el)) return false;
     const ac = (el.autocomplete || "").toLowerCase();
@@ -82,20 +116,13 @@
     const scope = el.form ?? document;
     const pws = [...scope.querySelectorAll("input[type=password]")].filter(visible);
     if (pws.length >= 2) return pws.indexOf(el) > 0 || pws.length === 2; // sign-up (pw + confirm) or change (current, new, confirm)
-    return NEW_HINT.test(`${hintOf(el)} ${(scope.textContent ?? "").slice(0, 3000)}`);
+    return isSignUp(el);
   }
 
   // Email fields on a sign-up form: Keyhitch offers your own email addresses instead of
   // saved logins. (Other email fields, like checkout forms, are left to Chrome.)
   const isEmailField = (el) => textLike(el) && el.type !== "number" && !isOtp(el) &&
     (el.type === "email" || /\bemail\b/i.test(el.autocomplete || "") || /e-?mail/i.test(hintOf(el)));
-  const isSignUp = (el) => {
-    const scope = el.form ?? document;
-    if (scope.querySelector("input[autocomplete~='new-password']")) return true;
-    const pws = [...scope.querySelectorAll("input[type=password]")].filter(visible);
-    if (pws.length >= 2) return true;
-    return /sign.?up|create (an |your )?account|register|join/i.test(`${hintOf(el)} ${(scope.textContent ?? "").slice(0, 3000)}`);
-  };
   const kindOf = (el) => (isOtp(el) ? "otp" : isNewPassword(el) ? "new" :
     isEmailField(el) && isSignUp(el) ? "email" :
     isPassword(el) || isUsername(el) ? "login" : null);
@@ -131,12 +158,14 @@
     const scope = anchor?.form ?? document;
     // The field you picked is always used; any other one has to be visible to you.
     const inputs = [...scope.querySelectorAll("input")].filter((i) => visible(i) && !i.disabled && !i.readOnly && (i === anchor || !hiddenFromYou(i)));
-    const passwords = inputs.filter(isPassword);
-    const pw = anchor && isPassword(anchor) ? anchor : passwords[0] ?? null;
+    const passwords = inputs.filter(isSecret);
+    const pw = anchor && isSecret(anchor) ? anchor : passwords[0] ?? null;
     let user = anchor && isUsername(anchor) ? anchor : null;
     if (!user) {
       const before = pw ? inputs.slice(0, inputs.indexOf(pw)) : inputs;
-      user = before.reverse().find(isUsername) ?? null;
+      user = before.reverse().find(isUsername) ??
+        // Nothing says "username" (say, "Customer number"): the text field just before the password.
+        (pw?.form ? before.find((i) => i.form === pw.form && textLike(i) && !isOtp(i) && !/captcha|search/i.test(hintOf(i))) : null) ?? null;
     }
     return { user, pw };
   }
@@ -197,11 +226,11 @@
 
   // ----- tell the background whether this page has a login form -----
   // (Used only to switch Chrome's address/email suggestions off on login pages.)
-  let reportedLogin = false;
+  let reportedLogin = null; // the address it was reported for (single-page sites change it without loading)
   const checkLoginPage = () => {
     const has = [...document.querySelectorAll("input")].some((i) => visible(i) && (isPassword(i) || isUsername(i) || (isEmailField(i) && isSignUp(i))));
-    if (has && !reportedLogin) {
-      reportedLogin = true;
+    if (has && reportedLogin !== location.href) {
+      reportedLogin = location.href;
       send({ type: "guardPage" }).then((r) => { holdPastes = !!r?.data?.paste; holdForms = !!r?.data?.forms; }).catch(() => {});
       send({ type: "loginPage", has: true }).then((r) => {
         // Sites often focus the email field on load, before Chrome's address menu was switched
@@ -215,12 +244,12 @@
     }
   };
   let loginCheckTimer = null;
-  new MutationObserver(() => { if (!reportedLogin) { clearTimeout(loginCheckTimer); loginCheckTimer = setTimeout(checkLoginPage, 250); } })
+  new MutationObserver(() => { if (reportedLogin !== location.href) { clearTimeout(loginCheckTimer); loginCheckTimer = setTimeout(checkLoginPage, 250); } })
     .observe(document.documentElement, { subtree: true, childList: true });
   document.addEventListener("DOMContentLoaded", checkLoginPage);
   document.addEventListener("readystatechange", checkLoginPage);
   addEventListener("pageshow", checkLoginPage);
-  document.addEventListener("focusin", (e) => { if (!reportedLogin && ["login", "new", "email"].includes(kindOf(e.composedPath()[0]))) checkLoginPage(); }, true);
+  document.addEventListener("focusin", (e) => { if (reportedLogin !== location.href && ["login", "new", "email"].includes(kindOf(e.composedPath()[0]))) checkLoginPage(); }, true);
 
   // ----- phishing warnings (see lib/guard.js) -----
 
@@ -233,7 +262,7 @@
   }
   window.addEventListener("paste", async (e) => {
     const el = e.composedPath()[0];
-    if (!holdPastes || dead || !e.isTrusted || !isPassword(el) || el.disabled || el.readOnly) return;
+    if (!holdPastes || dead || !e.isTrusted || !isSecret(el) || el.disabled || el.readOnly) return;
     const text = e.clipboardData?.getData("text/plain");
     if (!text) return;
     e.preventDefault();
@@ -254,7 +283,7 @@
     const form = e.target, btn = e.submitter;
     if (passForm === form) { passForm = null; return; }
     if (!holdForms || dead || !(form instanceof HTMLFormElement)) return;
-    if (![...form.querySelectorAll("input[type=password]")].some((i) => i.value)) return;
+    if (![...form.querySelectorAll("input")].some((i) => isSecret(i) && i.value)) return;
     const to = btn?.hasAttribute("formaction") ? btn.formAction : own(HTMLFormElement.prototype, "action").call(form);
     let dest;
     try { dest = new URL(to, location.href); } catch { return; }
@@ -306,8 +335,9 @@
     if (e.data.__keyhitch === "passkey-ready") passkeyReady = true;
     else if (e.data.__keyhitch === "passkey-gone") passkeyReady = false;
   });
-  if (alive()) chrome.storage.sync.get({ passkeys: true }).then(({ passkeys }) => {
-    if (!passkeys) window.postMessage({ __keyhitchCmd: "passkey-off" }, location.origin);
+  // With the list off there is nowhere to offer the passkey, so Chrome keeps its own request.
+  if (alive()) chrome.storage.sync.get({ passkeys: true, inlineSuggestions: true }).then(({ passkeys, inlineSuggestions }) => {
+    if (!passkeys || !inlineSuggestions) window.postMessage({ __keyhitchCmd: "passkey-off" }, location.origin);
   }).catch(() => {});
   function usePasskey() {
     close();
@@ -354,11 +384,16 @@
   function watchClear() {
     clearInterval(clearTimer);
     lastClear = null;
+    clearTicks = 0;
     clearTimer = setInterval(() => {
       if (!host) { clearInterval(clearTimer); return; }
+      // The field can go away or move without any event (next step of a sign-in, a banner loading).
+      if (!lastField?.isConnected || !visible(lastField)) return close();
+      position();
       const c = pageClear();
-      // Send changes at once, and repeat every second so a frame that just loaded hears it.
-      if (c !== lastClear || ++clearTicks % 7 === 0) { lastClear = c; send({ type: "inlineClear", token, clear: c }).catch(() => {}); }
+      // Send changes at once. Repeat often at first, so a frame that is still loading hears it
+      // without delay, then every second.
+      if (c !== lastClear || ++clearTicks < 14 || clearTicks % 7 === 0) { lastClear = c; send({ type: "inlineClear", token, clear: c }).catch(() => {}); }
     }, 150);
   }
 
@@ -366,38 +401,43 @@
     if (!host || !lastField) return;
     const anchor = splitBoxes(lastField)?.[0] ?? lastField;
     const r = anchor.getBoundingClientRect();
-    const below = window.innerHeight - r.bottom > 240 || r.top < 240;
-    Object.assign(host.style, {
+    const under = window.innerHeight - r.bottom, need = Math.max(240, (frame?.offsetHeight ?? 0) + 12);
+    const below = under > need || under >= r.top;
+    const want = {
       left: `${Math.max(8, Math.min(r.left, window.innerWidth - 328))}px`,
       top: below ? `${r.bottom + 6}px` : "auto",
       bottom: below ? "auto" : `${window.innerHeight - r.top + 6}px`,
-    });
+    };
+    for (const [k, v] of Object.entries(want)) if (host.style[k] !== v) host.style[k] = v;
   }
+  // The most height the list can use on either side of the field.
+  const roomFor = (el) => { const r = el.getBoundingClientRect(); return Math.round(Math.max(120, Math.min(380, Math.max(window.innerHeight - r.bottom, r.top) - 12))); };
 
   function close() {
     host?.remove();
     clearInterval(clearTimer);
     host = frame = frameKind = null;
     navigating = false;
+    openId++; // drop an open() that is still waiting
   }
 
+  const isEmpty = (el) => (splitBoxes(el) ?? [el]).every((b) => !b.value);
+
   async function open(field, kind) {
-    if (disabled || !alive()) return shutDown();
+    if (dead || !alive()) return shutDown();
     lastField = field;
-    if (!token) {
-      try {
-        const res = await send({ type: "inlineOpen" });
-        if (!res?.ok || !res.data.enabled) { disabled = true; return; }
-        token = res.data.token;
-      } catch { disabled = true; return; }
-    }
     const variant = `${kind}${kind === "login" && isEmailField(field) ? "+e" : ""}`;
     if (host && frameKind !== variant) close();
     if (!host) {
+      // Ask every time: the setting may have changed, and the background forgets tokens when it restarts.
+      const id = ++openId;
+      const res = await send({ type: "inlineOpen", token }).catch(() => null);
+      if (id !== openId || !res?.ok || !res.data.enabled || !field.isConnected || !isEmpty(field)) return;
+      token = res.data.token;
       host = document.createElement("keyhitch-inline");
       const shadow = host.attachShadow({ mode: "closed" });
       frame = document.createElement("iframe");
-      frame.src = chrome.runtime.getURL(`src/inline/inline.html?t=${encodeURIComponent(token)}&k=${kind}${passkeyReady && kind === "login" ? "&pk=1" : ""}${kind === "login" && isEmailField(field) ? "&e=1" : ""}`);
+      frame.src = chrome.runtime.getURL(`src/inline/inline.html?t=${encodeURIComponent(token)}&k=${kind}${passkeyReady && kind === "login" ? "&pk=1" : ""}${kind === "login" && isEmailField(field) ? "&e=1" : ""}&h=${roomFor(field)}`);
       frameKind = variant;
       Object.assign(frame.style, {
         width: "320px", height: "60px", border: "0", borderRadius: "6px", colorScheme: "normal", display: "block",
@@ -415,17 +455,21 @@
   document.addEventListener("focusin", (e) => {
     const el = e.composedPath()[0];
     strip(el);
+    noteSecret(el);
+    if (filling) return;
     const kind = kindOf(el);
     if (kind) {
       lastField = el;
-      const boxes = kind === "otp" ? splitBoxes(el) : null;
-      const empty = boxes ? boxes.every((b) => !b.value) : !el.value;
-      if (empty) open(el, kind);
-    } else if (host && el !== host) close();
+      if (isEmpty(el)) open(el, kind);
+    } else if (el !== host) close();
   }, true);
 
   document.addEventListener("pointerdown", (e) => {
-    if (host && !e.composedPath().includes(host) && !kindOf(e.composedPath()[0])) close();
+    if (e.composedPath().includes(host)) return;
+    const el = e.composedPath()[0], kind = kindOf(el);
+    if (!kind) { if (host) close(); }
+    // Clicking the field you're already in brings the list back (after Esc, for example).
+    else if (!host && el.getRootNode().activeElement === el && isEmpty(el)) open(el, kind);
   }, true);
 
   // Keyboard: ↓/↑ to move through the chooser, ↵ to pick (only after you've moved), Esc to close.
@@ -443,6 +487,7 @@
   }, true);
 
   document.addEventListener("input", (e) => {
+    noteSecret(e.composedPath()[0]);
     if (host && e.composedPath()[0] === lastField && lastField.value && !navigating) close();
   }, true);
   window.addEventListener("scroll", position, { passive: true, capture: true });
@@ -451,7 +496,7 @@
   // ----- noticing new / changed passwords -----
 
   function pickPassword(scope) {
-    const pws = [...scope.querySelectorAll("input[type=password]")].filter((i) => i.value);
+    const pws = [...scope.querySelectorAll("input")].filter((i) => isSecret(i) && i.value);
     if (!pws.length) return null;
     const fresh = pws.find((i) => (i.autocomplete || "").includes("new-password"));
     if (fresh) return fresh;
@@ -471,10 +516,12 @@
       return;
     }
     const { user } = fieldsNear(pw);
-    const key = `${user?.value ?? ""}\n${pw.value}`;
+    // Two-step sign-ins often keep the username in a hidden field for password managers.
+    const username = user?.value || scope.querySelector("input[autocomplete~='username']")?.value || "";
+    const key = `${username}\n${pw.value}`;
     if (key === lastSent) return;
     lastSent = key;
-    send({ type: "capture", username: user?.value ?? "", password: pw.value }).catch(() => {});
+    send({ type: "capture", username, password: pw.value }).catch(() => {});
   }
 
   const SUBMIT_TEXT = /sign.?in|log.?in|continue|next|submit|create|register|sign.?up|save|update|change/i;
@@ -484,11 +531,11 @@
       (el.matches?.("button, input[type=submit], [role=button]")));
     if (!btn) return;
     const text = `${btn.textContent ?? ""} ${btn.value ?? ""} ${btn.getAttribute("aria-label") ?? ""}`;
-    if (btn.type === "submit" || SUBMIT_TEXT.test(text)) capture(btn);
+    if ((btn.type === "submit" && btn.form) || SUBMIT_TEXT.test(text)) capture(btn);
   }, true);
   document.addEventListener("keydown", (e) => {
     const el = e.composedPath()[0];
-    if (e.key === "Enter" && !navigating && el instanceof HTMLInputElement && (isPassword(el) || isUsername(el))) capture(el);
+    if (e.key === "Enter" && !navigating && el instanceof HTMLInputElement && (isSecret(el) || isUsername(el))) capture(el);
   }, true);
 
   // ----- save prompt (top frame only) -----
@@ -526,14 +573,18 @@
     if (msg.type === "guard:resize") { if (guardBar) guardBar.frame.style.height = `${Math.min(msg.height, 200)}px`; return; }
     if (msg.type === "guard:close") {
       if (msg.token === guardToken) closeGuard();
-      if (msg.allowed && !dead) { disabled = false; token = null; } // the login list may show again
       return;
     }
     if (msg.type === "guard:paste") { const p = heldPaste; heldPaste = null; if (msg.go && p) insert(p); return; }
     if (msg.type === "guard:form") { const f = heldForm; heldForm = null; if (msg.go && f) submit(f); return; }
     if (msg.type === "fill") {
       if (location.hostname !== msg.hostname) return reply({ filled: false });
-      reply({ filled: msg.newPassword ? fillNewPassword(String(msg.newPassword)) : msg.code ? fillCode(String(msg.code)) : msg.email ? fillEmail(String(msg.email)) : fillLogin(msg) });
+      filling = true; // moving between fields while filling must not reopen the list
+      let filled = false;
+      try { filled = msg.newPassword ? fillNewPassword(String(msg.newPassword)) : msg.code ? fillCode(String(msg.code)) : msg.email ? fillEmail(String(msg.email)) : fillLogin(msg); }
+      finally { filling = false; }
+      if (filled) close();
+      reply({ filled });
     } else if (msg.type === "passkey:use") usePasskey();
     else if (msg.type === "inline:close") close();
     else if (msg.type === "inline:resize" && frame) { frame.style.height = `${Math.min(msg.height, 380)}px`; position(); }

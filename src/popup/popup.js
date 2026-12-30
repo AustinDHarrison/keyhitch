@@ -383,8 +383,8 @@ function showGenerator() {
     pwEl,
     h("div", { class: `row-btns ${canFill ? "" : "two"}` },
       h("button", { class: "key", onclick: () => { pw = strongPassword(); paint(); } }, h("span", {}, "New"), icon("refresh", 14)),
-      h("button", { class: "key", onclick: async () => { await copyText(pw, "password"); } }, h("span", {}, "Copy"), h("kbd", {}, "⌘C")),
-      canFill ? h("button", { class: "key primary", onclick: async () => {
+      h("button", { class: "key", "data-key": "copy", onclick: async () => { await copyText(pw, "password"); } }, h("span", {}, "Copy"), h("kbd", {}, "⌘C")),
+      canFill ? h("button", { class: "key primary", "data-key": "fill", onclick: async () => {
         try { await rpc("fillNew", { tabId: site.tabId, hostname: site.hostname, password: pw }); window.close(); }
         catch (e) { toast(e.message, false); }
       } }, h("span", {}, "Fill"), h("kbd", {}, "↵")) : null),
@@ -441,7 +441,13 @@ async function showHealth() {
 }
 $("health").addEventListener("click", showHealth);
 document.addEventListener("keydown", (e) => {
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "g") { e.preventDefault(); showGenerator(); }
+  const mod = e.metaKey || e.ctrlKey;
+  if (mod && e.key.toLowerCase() === "g") { e.preventDefault(); return showGenerator(); }
+  // The generator's own shortcuts, as shown on its buttons.
+  const gen = main.querySelector(".gen");
+  if (!gen) return;
+  if (mod && !e.shiftKey && e.key.toLowerCase() === "c" && getSelection().isCollapsed) { e.preventDefault(); gen.querySelector("[data-key=copy]").click(); }
+  else if (e.key === "Enter" && !e.target.closest("button")) gen.querySelector("[data-key=fill]")?.click();
 });
 
 // Copy, then ask the background to clear the clipboard later (Settings > Clear clipboard).

@@ -13,6 +13,8 @@ export class HelperPort extends EventTarget {
   host = null;
   #queue = Promise.resolve();
   #waiters = new Set();
+  #late = []; // replies still owed for requests that timed out: { cmds, until }
+  overdue = new Set(); // commands that timed out on this port and may still be answered
 
   get connected() { return this.port !== null; }
 
@@ -42,6 +44,7 @@ export class HelperPort extends EventTarget {
     this.host = host;
     port.onMessage.addListener((msg) => {
       if (port !== this.port) return;
+      if (this.#isLate(msg)) return;
       for (const w of this.#waiters) if (w.match(msg)) return;
       // Unsolicited message (e.g. RELOGIN_NEEDED, state changes) or a reply we didn't expect.
       console.info("[keyhitch] helper message not matched to a request: cmd", msg?.cmd);
@@ -55,12 +58,25 @@ export class HelperPort extends EventTarget {
     });
   }
 
+  // Replies only carry a command number. A login list that arrives after its request timed out
+  // must not answer the next request, which may be for another site.
+  #isLate(msg) {
+    this.#late = this.#late.filter((l) => l.until > Date.now());
+    const i = this.#late.findIndex((l) => l.cmds.includes(msg?.cmd));
+    if (i < 0) return false;
+    this.#late.splice(i, 1);
+    for (const w of this.#waiters) w.skipped = true;
+    return true;
+  }
+
   #drop(err = new Error("Helper disconnected")) {
     try { this.port?.disconnect(); } catch {}
     this.port = null;
     this.host = null;
     for (const w of this.#waiters) w.fail(err);
     this.#waiters.clear();
+    this.#late = [];
+    this.overdue.clear();
   }
 
   /**
@@ -80,7 +96,13 @@ export class HelperPort extends EventTarget {
       };
       const done = () => { clearTimeout(timer); this.#waiters.delete(w); };
       this.#waiters.add(w);
-      if (timeoutMs) timer = setTimeout(() => { done(); reject(new Error("Helper timed out")); }, timeoutMs);
+      if (timeoutMs) timer = setTimeout(() => {
+        done();
+        this.overdue.add(cmd);
+        // If a reply was skipped while this one waited, that was probably its own: expect no more.
+        if (replyCmds.includes(Command.GET_LOGIN_NAMES_FOR_URL) && !w.skipped) this.#late.push({ cmds: replyCmds, until: Date.now() + 60000 });
+        reject(new Error("Helper timed out"));
+      }, timeoutMs);
       this.port.postMessage({ cmd, ...body });
     });
     const p = this.#queue.then(run, run);

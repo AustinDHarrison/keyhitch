@@ -211,12 +211,15 @@ async function activeTab() {
 // Send credentials only to frames whose own hostname matches the credential's site.
 async function fillTab(tabId, hostname, payload, onlyFrameId) {
   let frames = await chrome.webNavigation.getAllFrames({ tabId });
-  frames = frames.filter((f) => hostOf(f.url)?.hostname === hostname &&
+  frames = frames.filter((f) => hostOf(f.url)?.hostname === hostname && hostOf(f.url).secure &&
     (onlyFrameId === undefined || f.frameId === onlyFrameId));
   if (!frames.length) throw new Error(`No ${hostname} page in this tab to fill`);
+  let answered = false;
   const results = await Promise.all(frames.map((f) =>
     chrome.tabs.sendMessage(tabId, { type: "fill", hostname, ...payload }, { frameId: f.frameId })
-      .catch(() => ({ filled: false }))));
+      .then((r) => { answered = true; return r; }, () => ({ filled: false }))));
+  // Tabs opened before Keyhitch was installed or updated don't have its script yet.
+  if (!answered) throw new Error("Reload this page, then try again");
   if (!results.some((r) => r?.filled)) {
     throw new Error(payload.code ? "Couldn't find a code field on this page" :
       payload.newPassword ? "Couldn't find a new-password field on this page" :
@@ -308,6 +311,14 @@ async function healthKey() {
   return key;
 }
 let healthQueue = Promise.resolve();
+// "www.example.com", "example.com" and "login.example.com" with one username are one login here,
+// so a new password replaces the old record instead of leaving its warning behind.
+const bare = (host) => host.replace(/^www\./, "");
+const sameLogin = (r, host, username) => {
+  const a = bare(r.hostname ?? "");
+  return r.username === username && (a === host || a.endsWith(`.${host}`) || host.endsWith(`.${a}`));
+};
+const savedHost = (site, fallback) => (site && hostOf(/^https?:/.test(site) ? site : `https://${site}`)?.hostname) || fallback;
 function checkHealth(hostname, username, password) {
   healthQueue = healthQueue.then(async () => {
     const cfg = await settings();
@@ -317,10 +328,13 @@ function checkHealth(hostname, username, password) {
     let breached = null;
     if (cfg.breachCheck) { try { breached = await breachCount(password); } catch { /* offline: try next time */ } }
     const { [HEALTH_KEY]: all = {} } = await chrome.storage.local.get(HEALTH_KEY);
+    hostname = bare(hostname);
     const id = `${hostname}|${username ?? ""}`;
-    const prev = all[id];
+    const old = Object.keys(all).filter((k) => sameLogin(all[k], hostname, username ?? ""));
+    const prev = old.map((k) => all[k]).find((r) => r.fp === fp);
+    for (const k of old) delete all[k];
     all[id] = { hostname, site: siteOf(hostname), username: username ?? "", weak, reasons, fp,
-      breached: breached ?? (prev?.fp === fp ? prev.breached : null), checkedAt: Date.now() };
+      breached: breached ?? (prev?.breached ?? null), checkedAt: Date.now() };
     const ids = Object.keys(all);
     if (ids.length > 3000) ids.sort((a, b) => all[a].checkedAt - all[b].checkedAt).slice(0, ids.length - 3000).forEach((k) => delete all[k]);
     await chrome.storage.local.set({ [HEALTH_KEY]: all });
@@ -371,11 +385,11 @@ function rememberUse(hostname, username) {
   return usedQueue;
 }
 
-async function rememberFill(hostname, creds, tabId) {
+async function rememberFill(hostname, creds, site, tabId) {
   if (!(await isPrivate(tabId))) {
     learnEmail(creds.username).catch(() => {});
     rememberUse(hostname, creds.username);
-    checkHealth(hostname, creds.username, creds.password);
+    checkHealth(savedHost(site, hostname), creds.username, creds.password);
   }
   for (const [k, t] of recentFills) if (Date.now() - t > 30 * 60000) recentFills.delete(k);
   recentFills.set(await fillHash(hostname, creds.username, creds.password), Date.now());
@@ -384,11 +398,19 @@ async function rememberFill(hostname, creds, tabId) {
 async function classify(hostname, username, password) {
   if (recentFills.has(await fillHash(hostname, username, password))) return { kind: "same" };
   const logins = await session.loginNames(hostname);
-  const existing = logins.find((l) => l.username === username);
+  const same = (a, b) => (a ?? "").trim().toLowerCase() === (b ?? "").trim().toLowerCase();
+  let existing = logins.find((l) => l.username === username) ?? logins.find((l) => same(l.username, username));
+  // Change-password forms rarely name the account: take the only login, or the one last used here.
+  // `guessed` makes sure the prompt is shown, so you can see which one it is.
+  const guessed = !existing && !username;
+  if (guessed) {
+    const used = (await chrome.storage.local.get(USED_KEY))[USED_KEY]?.[hostname]?.username;
+    existing = logins.length === 1 ? logins[0] : used ? logins.find((l) => same(l.username, used)) : undefined;
+  }
   if (!existing) return { kind: "new", previous: null };
   const current = await session.password(hostname, existing);
   if (current.password === password) return { kind: "same" };
-  return { kind: "update", previous: current };
+  return { kind: "update", previous: current, username: existing.username, site: existing.sites?.[0], guessed };
 }
 
 async function showSavePrompt(tabId, token) {
@@ -413,15 +435,17 @@ async function onCapture({ username, password }, sender) {
   const entry = { tabId, hostname: site.hostname, username, password, previous: null, kind: "new", at: Date.now() };
 
   if (session.state === "ready") {
+    let sure = false; // knows whether this is a new or an existing login
     try {
       const c = await classify(site.hostname, username, password);
       if (c.kind === "same") return {};
       Object.assign(entry, c);
+      sure = !!entry.username && !c.guessed;
     } catch { /* fall through and ask */ }
-    if (cfg.saveWithoutAsking) {
+    if (cfg.saveWithoutAsking && sure) {
       try {
         await session.savePassword(entry.hostname, entry, entry.previous);
-        await rememberFill(entry.hostname, entry, tabId);
+        await rememberFill(entry.hostname, entry, entry.site, tabId);
         const token = crypto.randomUUID();
         pendingSaves.set(token, { ...entry, password: null, done: true });
         await showSavePrompt(tabId, token);
@@ -534,6 +558,7 @@ const handlers = {
   async codes({ hostname, tabId, token }) {
     await session.ensure();
     const t = token ? inlineTargets.get(token) : null;
+    if (token && !t) throw new Error("Expired");
     const ctx = await codeCtx(t?.hostname ?? hostname, t?.tabId ?? tabId, t?.frameId);
     try {
       const codes = await session.oneTimeCodeAccounts(t?.hostname ?? hostname, ctx);
@@ -573,7 +598,7 @@ const handlers = {
     if (site?.hostname !== hostname) throw new Error("The page changed. Reopen and try again.");
     if (!site.secure) throw new Error("Not filling on an insecure (http) page");
     const creds = await session.password(hostname, login, { tabId });
-    await rememberFill(hostname, creds, tabId);
+    await rememberFill(hostname, creds, login.sites?.[0], tabId);
     return fillTab(tabId, hostname, creds);
   },
   async copy({ hostname, login, field }) {
@@ -581,7 +606,7 @@ const handlers = {
     if (field === "username") return { text: login.username };
     const { password } = await session.password(hostname, login);
     if (!(await isPrivate())) {
-      checkHealth(hostname, login.username, password);
+      checkHealth(savedHost(login.sites?.[0], hostname), login.username, password);
       rememberUse(hostname, login.username);
     }
     return { text: password }; // only ever returned to our own popup
@@ -598,7 +623,7 @@ const handlers = {
     for (const l of logins) {
       try {
         const { username, password } = await session.password(hostname, l);
-        await checkHealth(l.sites?.[0] ? hostOf(`https://${l.sites[0]}`)?.hostname ?? hostname : hostname, username, password);
+        await checkHealth(savedHost(l.sites?.[0], hostname), username, password);
       } catch (e) { if (e instanceof SessionInvalidError || session.state !== "ready") throw e; }
     }
     return { checkedNow: logins.length, ...(await healthSummary()) };
@@ -645,7 +670,8 @@ const handlers = {
     saveTokenTab.set(token, p.tabId);
     if (saveTokenTab.size > 100) saveTokenTab.delete(saveTokenTab.keys().next().value);
     if (p.done) pendingSaves.delete(token); // show "Saved" once
-    return { kind: p.done ? "saved" : p.kind, hostname: p.hostname, username: p.username, state: session.state };
+    const kind = p.done ? "saved" : session.state !== "ready" ? "locked" : p.kind;
+    return { kind, hostname: p.hostname, username: p.username, state: session.state };
   },
   async saveConfirm({ token, username }) {
     const p = pendingSaves.get(token);
@@ -653,7 +679,7 @@ const handlers = {
     const name = typeof username === "string" ? username.trim() : p.username;
     const res = await session.savePassword(p.hostname, { username: name, password: p.password },
       name === p.username ? p.previous : null);
-    await rememberFill(p.hostname, { username: name, password: p.password }, p.tabId);
+    await rememberFill(p.hostname, { username: name, password: p.password }, p.site, p.tabId);
     pendingSaves.delete(token);
     return res;
   },
@@ -740,7 +766,7 @@ const handlers = {
     if (!t) throw new Error("Expired");
     lastUsed = Date.now();
     const creds = await session.password(t.hostname, login, { tabId: t.tabId, frameId: t.frameId });
-    await rememberFill(t.hostname, creds, t.tabId);
+    await rememberFill(t.hostname, creds, login.sites?.[0], t.tabId);
     await fillTab(t.tabId, t.hostname, creds, t.frameId);
     chrome.tabs.sendMessage(t.tabId, { type: "inline:close" }, { frameId: t.frameId }).catch(() => {});
     return { filled: true };
@@ -807,13 +833,17 @@ const handlers = {
 // Content scripts may only ask to open the inline UI for their own frame.
 const contentHandlers = {
   ...guard.content,
-  async inlineOpen(_msg, sender) {
+  async inlineOpen({ token: old }, sender) {
     if (!(await settings()).inlineSuggestions) return { enabled: false };
     const site = hostOf(sender.url);
     if (!site?.secure || sender.tab?.id === undefined) return { enabled: false };
     // Don't offer your email or a new password on a page Keyhitch is warning about.
     if (await guard.isLookalike(hostOf(sender.tab.url)?.hostname ?? site.hostname, sender.tab.incognito)) return { enabled: false };
-    const token = crypto.randomUUID();
+    // Keep the frame's token if we still know it; a restart or many open tabs can have dropped it.
+    const t = inlineTargets.get(old);
+    const known = t && t.tabId === sender.tab.id && t.frameId === sender.frameId && t.hostname === site.hostname;
+    const token = known ? old : crypto.randomUUID();
+    inlineTargets.delete(token); // back to the end of the line
     inlineTargets.set(token, { tabId: sender.tab.id, frameId: sender.frameId, hostname: site.hostname });
     if (inlineTargets.size > 200) inlineTargets.delete(inlineTargets.keys().next().value);
     return { enabled: true, token };

@@ -59,7 +59,6 @@ export function createGuard({ settings, hostOf, records, healthKey, hasLogins })
     return token;
   }
   const toTop = (tabId, msg) => chrome.tabs.sendMessage(tabId, msg, { frameId: 0 }).catch(() => {});
-  const toTab = (tabId, msg) => chrome.tabs.sendMessage(tabId, msg).catch(() => {});
 
   // Only the tab the page is open in: a page can take our bar out of its own DOM, but not this.
   const badge = (tabId, on) => {
@@ -141,7 +140,7 @@ export function createGuard({ settings, hostOf, records, healthKey, hasLogins })
           if (action === "allow") await allow(w.host, w.priv);
           else if (action === "go") await chrome.tabs.update(w.tabId, { url: `https://${w.like}/` });
           clearTab(w.tabId);
-          toTab(w.tabId, { type: "guard:close", token, allowed: action === "allow" });
+          toTop(w.tabId, { type: "guard:close", token });
         } else {
           if (action === "allow") await allow(w.host, w.priv);
           warnings.delete(token);

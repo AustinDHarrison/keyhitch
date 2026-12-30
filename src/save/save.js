@@ -58,6 +58,7 @@ async function render() {
       await rpc("saveConfirm", { token, username: user.value });
       done(isUpdate ? "Password updated in Apple Passwords" : "Saved to Apple Passwords");
     } catch (e) {
+      if (e.state && e.state !== "ready") return render(); // locked meanwhile: offer to unlock
       err.hidden = false; err.textContent = e.message;
       save.disabled = false; save.textContent = isUpdate ? "Update" : "Save";
     }
@@ -74,7 +75,7 @@ async function render() {
       h("button", { class: "btn", onclick: () => dismiss() }, "Not now"),
       save)),
     err);
-  save.focus();
+  // No focus() here: it would pull the cursor out of whatever you're typing on the page.
 }
 
 render();
